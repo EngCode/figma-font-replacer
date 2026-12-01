@@ -1,9 +1,9 @@
-﻿# Font Swap
+# Font Swap
 
 [![CI](https://github.com/EngCode/figma-font-replacer/actions/workflows/ci.yml/badge.svg)](https://github.com/EngCode/figma-font-replacer/actions/workflows/ci.yml)
 [![Release](https://github.com/EngCode/figma-font-replacer/actions/workflows/release.yml/badge.svg)](https://github.com/EngCode/figma-font-replacer/actions/workflows/release.yml)
 
-A Figma plugin to **audit and replace fonts** across text nodes â€” safely, with a
+A Figma plugin to **audit and replace fonts** across text nodes — safely, with a
 dry-run preview, a per-node plan, and one native undo step. No network access, no
 font downloads, no telemetry.
 
@@ -43,23 +43,23 @@ font downloads, no telemetry.
 
 ## Status
 
-`v0.1.0` â€” MVP core and audit export are shipped; the hard phases are still open.
+`v0.1.0` — MVP core and audit export are shipped; the hard phases are still open.
 Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` onward).
 
-| Phase | Scope                                                                | State                                                 |
-| ----- | -------------------------------------------------------------------- | ----------------------------------------------------- |
-| P0    | Scaffold, contracts, gateway seam, UI shell                          | âœ… shipped                                           |
-| P1    | Plugin bootstrap, real Figma gateway, connected shell                | âœ… shipped                                           |
-| P2    | Font inventory: scan, progress, cancel, search, locate               | âœ… shipped                                           |
-| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | âœ… shipped                                           |
-| P4    | Missing-font detection and mixed-node run inspector                  | âœ… shipped                                           |
-| P5    | Preview, audit report, settings, MVP release                         | ðŸš§ report/CSV + settings shipped; QA pending        |
-| P6    | Mixed-font segment resolution and per-range apply                    | ðŸš§ segment review + range apply shipped; QA pending |
-| P7    | Missing-font substitution workflow                                   | â³                                                    |
-| P8    | Text Style definition updates                                        | â³                                                    |
-| P9    | Font variables (per mode)                                            | â³                                                    |
-| P10   | Component-instance policy engine                                     | â³                                                    |
-| P11   | Performance hardening and v1.0                                       | â³                                                    |
+| Phase | Scope                                                                | State                                               |
+| ----- | -------------------------------------------------------------------- | --------------------------------------------------- |
+| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ shipped                                          |
+| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ shipped                                          |
+| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ shipped                                          |
+| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ shipped                                          |
+| P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped                                          |
+| P5    | Preview, audit report, settings, MVP release                         | 🚧 report/CSV + settings shipped; QA pending        |
+| P6    | Mixed-font segment resolution and per-range apply                    | 🚧 segment review + range apply shipped; QA pending |
+| P7    | Missing-font substitution workflow                                   | 🚧 substitute scorer shipped; wizard pending        |
+| P8    | Text Style definition updates                                        | ⏳                                                  |
+| P9    | Font variables (per mode)                                            | ⏳                                                  |
+| P10   | Component-instance policy engine                                     | ⏳                                                  |
+| P11   | Performance hardening and v1.0                                       | ⏳                                                  |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -69,7 +69,7 @@ acceptance checklists.
 ## Requirements
 
 - **Node.js 20+** (developed on Node 24).
-- **pnpm 12+** â€” the lockfile is `lockfileVersion 9.0`; the repo was developed on
+- **pnpm 12+** — the lockfile is `lockfileVersion 9.0`; the repo was developed on
   pnpm 12.15. `pnpm-workspace.yaml` allows the `esbuild` build script.
 - **Figma desktop app** for manual testing. The plugin is not published to the
   Figma Community yet; load it from `manifest.json`.
@@ -111,10 +111,10 @@ Figma's plugin iframe cannot fetch sibling assets from the sandbox.
 ## Load the plugin in Figma
 
 1. `pnpm build` (or leave `pnpm watch` running).
-2. Figma desktop â†’ **Menu â†’ Plugins â†’ Development â†’ Import plugin from
-   manifestâ€¦**
+2. Figma desktop → **Menu → Plugins → Development → Import plugin from
+   manifest…**
 3. Pick `manifest.json` from this repository.
-4. Run **Font Swap** from **Plugins â†’ Development**.
+4. Run **Font Swap** from **Plugins → Development**.
 
 The manifest requests `documentAccess: "dynamic-page"` and denies all network
 domains. The plugin only reads the current document and writes after you press
@@ -166,7 +166,8 @@ Mixed-font nodes resolve per range through `resolveSegments`. Mappings can point
 different runs at different targets; the Replace tab adds a segment review where each
 range can be excluded or given its own target. Unmapped or missing-target ranges stay
 in the review but are not written. Missing fonts are detected and surfaced but never
-used as replacement targets (P7).
+used as replacement targets (P7); `substitute.ts` ranks candidates by family alias,
+weight, slant, width and style tokens for the resolution wizard.
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
@@ -182,7 +183,8 @@ does it write nodes; the awaited writes are then committed with a single
 re-reads the node: a deleted node becomes `node-deleted`, and a node whose font no
 longer matches the plan's `from` becomes `node-changed` instead of being overwritten.
 Whole-node entries call `setNodeFont`; mixed nodes call `setNodeRangeFont` for each
-coalesced range. Failures do not abort the run, and the summary reconciles
+range target. Every target is preloaded and the whole run is still one undo step.
+Failures do not abort the run, and the summary reconciles
 `changed + skipped + failed = total`.
 
 File-wide runs and plans above 25 changes require an explicit confirmation. After a
@@ -233,6 +235,7 @@ src/
     aggregate.ts          usage aggregation + missing-font detection
     planner.ts            pure pairwise/consolidate replacement planner
     segments.ts           per-range resolution for mixed-font nodes
+    substitute.ts         deterministic missing-font candidate ranking
     report.ts             deterministic audit text + RFC 4180 CSV
   plugin/
     code.ts               entry: showUI + inbound message dispatch
@@ -307,8 +310,8 @@ Settings are stored per user in `figma.clientStorage` under
 | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
 | `scope`             | `selection` | `selection`, `page` or `file`.                                                                        |
 | `mappings`          | `[]`        | Persisted mappings; restoring them into the Replace tab is still pending.                             |
-| `uiWidth`           | `720`       | Clamped to 360â€“1400.                                                                                |
-| `uiHeight`          | `560`       | Clamped to 320â€“1000.                                                                                |
+| `uiWidth`           | `720`       | Clamped to 360–1400.                                                                                  |
+| `uiHeight`          | `560`       | Clamped to 320–1000.                                                                                  |
 | `showMixed`         | `true`      | Filter mixed-only font groups in the inventory.                                                       |
 | `instancePolicy`    | `skip`      | `skip`, `overrides-only` or `all`; only `skip` is fully wired until P10.                              |
 | `styleLinkedPolicy` | `skip`      | `skip` or `replace`; `replace` writes a local override on style-linked text (P8 updates definitions). |
@@ -358,8 +361,8 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 151 Vitest specs. Pure logic runs in a plain Node environment;
-the three UI specs opt into jsdom with Testing Library â€” no Figma runtime anywhere:
+`pnpm test` runs 163 Vitest specs. Pure logic runs in a plain Node environment;
+the three UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                  | Covers                                                         |
 | --------------------- | -------------------------------------------------------------- |
@@ -369,6 +372,7 @@ the three UI specs opt into jsdom with Testing Library â€” no Figma runtime
 | `inventory.test.ts`   | Snapshot mapping, chunked scan, progress, cancel.              |
 | `planner.test.ts`     | Skip reasons, pairwise/consolidate totals, determinism.        |
 | `segments.test.ts`    | Gap-free runs, overlap normalisation, exclusions, coalescing.  |
+| `substitute.test.ts`  | Weight/slant/width/alias ranking, malformed style safety.      |
 | `report.test.ts`      | RFC 4180 escaping snapshots, deterministic text/CSV output.    |
 | `apply.test.ts`       | Preload, stale-node guard, range writes, partial failures.     |
 | `fakeGateway.test.ts` | Tree traversal, scopes, mutations, styled runs, metadata.      |
@@ -388,10 +392,11 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **83.78% statements / 82.72% branches /
-84.14% functions**. The safety-critical modules are above 90% statements â€”
-`report.ts` 100%, `segments.ts` 98.4%, `planner.ts` 94.3%, `apply.ts` 94.9%,
-`ReplacePanel.tsx` 91.9%, `router.ts` 92.4%. Coverage is reported, not gated.
+Coverage baseline (`pnpm coverage`, v8): **84.69% statements / 83.00% branches /
+85.31% functions**. The safety-critical modules are above 90% statements —
+`report.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%, `planner.ts` 94.3%,
+`apply.ts` 94.9%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%. Coverage is reported,
+not gated.
 
 ---
 
@@ -428,7 +433,8 @@ These are intentional, not bugs:
 
 - Mixed-font nodes are reviewed per range; unmapped or missing-target ranges stay in
   the review but are not written until a target is chosen.
-- Missing fonts are **detected and counted**, not resolved (P7).
+- Missing fonts are **detected, counted and ranked**, not resolved automatically (P7);
+  the resolution wizard lands in FSW-241.
 - Text Style definitions and font variables are **read-only** (P8/P9), so style-linked
   nodes are skipped unless you explicitly opt into creating local overrides.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
@@ -468,7 +474,7 @@ These are intentional, not bugs:
 
 ## Project documents
 
-- [`docs/PLAN.md`](docs/PLAN.md) â€” phases, contracts, deliverables, acceptance.
-- [`docs/QA.md`](docs/QA.md) â€” smoke matrix, harness results and desktop sign-off.
-- [`docs/RELEASE.md`](docs/RELEASE.md) â€” release gates, checklist and rollback.
-- `docs/PERF.md` â€” performance budgets (arrives with P11-T1).
+- [`docs/PLAN.md`](docs/PLAN.md) — phases, contracts, deliverables, acceptance.
+- [`docs/QA.md`](docs/QA.md) — smoke matrix, harness results and desktop sign-off.
+- [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
+- `docs/PERF.md` — performance budgets (arrives with P11-T1).

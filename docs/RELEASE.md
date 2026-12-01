@@ -1,18 +1,18 @@
-﻿# Release checklist
+# Release checklist
 
 Use this before tagging a release. The QA evidence lives in [QA.md](QA.md); a tag is
 allowed only after the Figma desktop table is complete.
 
 ## Current readiness
 
-| Gate                        | State                                                  |
-| --------------------------- | ------------------------------------------------------ |
-| Automated suite             | âœ… 151/151 pass                                       |
-| Typecheck / lint / build    | âœ… pass                                               |
-| Clean clone (`pnpm verify`) | âœ… on `dd50548`; rerun after the P6 push              |
-| Browser harness pass        | âœ… scan, plan, mixed segments, apply, report copy/CSV |
-| Figma desktop pass          | â³ pending (Figma 126.11.11)                           |
-| QA sign-off in `docs/QA.md` | â³ pending                                             |
+| Gate                        | State                                                 |
+| --------------------------- | ----------------------------------------------------- |
+| Automated suite             | ✅ 163/163 pass                                       |
+| Typecheck / lint / build    | ✅ pass                                               |
+| Clean clone (`pnpm verify`) | ✅ on `dd50548`; rerun after the P6/P7 push           |
+| Browser harness pass        | ✅ scan, plan, mixed segments, apply, report copy/CSV |
+| Figma desktop pass          | ⏳ pending (Figma 126.11.11)                          |
+| QA sign-off in `docs/QA.md` | ⏳ pending                                            |
 
 Do **not** tag `v0.2.0` until the two pending gates are checked.
 
@@ -42,7 +42,8 @@ pnpm lint
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on
 2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 151 tests; rerun `pnpm verify` from a clean clone after the P6 push.
+The current suite has 163 tests; rerun `pnpm verify` from a clean clone after the
+P6/P7 push.
 
 ## 4. Manual Figma import
 
