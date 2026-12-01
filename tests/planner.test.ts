@@ -157,7 +157,29 @@ describe('buildPlan', () => {
       rangeTargets: [{ start: 0, end: 3, to: POPPINS_BOLD }],
     });
     expect(entry?.segments).toHaveLength(2);
-    expect(entry?.segments?.at(1)).toMatchObject({ action: 'skip', reason: 'no-mapping', excluded: false });
+    expect(entry?.segments?.at(1)).toMatchObject({
+      action: 'skip',
+      reason: 'missing-source-font',
+      excluded: false,
+    });
+  });
+
+  it('surfaces an unresolved missing source font', () => {
+    const missing = node({ fonts: [MISSING_SANS], hasMissingFont: true });
+    const result = plan([missing]);
+    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'missing-source-font' });
+  });
+
+  it('replaces a missing source font when a target is mapped', () => {
+    const missing = node({ fonts: [MISSING_SANS], hasMissingFont: true });
+    const result = plan([missing], {
+      mappings: [{ fromKey: 'missing sans::regular', to: POPPINS_BOLD }],
+    });
+    expect(result.entries.at(0)).toMatchObject({
+      action: 'replace',
+      to: POPPINS_BOLD,
+      wholeNode: true,
+    });
   });
 
   it('reports a missing target font for a mixed node', () => {
@@ -183,7 +205,7 @@ describe('buildPlan', () => {
   });
 
   it('skips nodes without a mapping', () => {
-    const result = plan([node({ fonts: [{ family: 'Roboto', style: 'Regular' }] })]);
+    const result = plan([node({ fonts: [INTER_BOLD] })]);
     expect(result.entries.at(0)?.reason).toBe('no-mapping');
   });
 

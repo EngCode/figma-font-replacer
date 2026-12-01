@@ -58,6 +58,9 @@ function mixedSkipReason(segments: ResolvedSegment[]): SkipReason {
   if (segments.length === 0) return 'mixed-fonts';
   if (segments.every((segment) => segment.reason === 'excluded')) return 'excluded';
   const actionable = segments.filter((segment) => segment.reason !== 'already-target');
+  if (actionable.length > 0 && actionable.every((segment) => segment.reason === 'missing-source-font')) {
+    return 'missing-source-font';
+  }
   if (actionable.length > 0 && actionable.every((segment) => segment.reason === 'missing-target-font')) {
     return 'missing-target-font';
   }
@@ -210,7 +213,7 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
     const sourceKey = makeFontKey(source);
     const target = targetBySource.get(sourceKey);
     if (!target) {
-      entries.push(skip('no-mapping'));
+      entries.push(skip(availableKeys.has(sourceKey) ? 'no-mapping' : 'missing-source-font'));
       continue;
     }
 

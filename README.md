@@ -55,7 +55,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped                                          |
 | P5    | Preview, audit report, settings, MVP release                         | 🚧 report/CSV + settings shipped; QA pending        |
 | P6    | Mixed-font segment resolution and per-range apply                    | 🚧 segment review + range apply shipped; QA pending |
-| P7    | Missing-font substitution workflow                                   | 🚧 substitute scorer shipped; wizard pending        |
+| P7    | Missing-font substitution workflow                                   | 🚧 wizard shipped; ignore list pending              |
 | P8    | Text Style definition updates                                        | ⏳                                                  |
 | P9    | Font variables (per mode)                                            | ⏳                                                  |
 | P10   | Component-instance policy engine                                     | ⏳                                                  |
@@ -165,9 +165,10 @@ a typed reason:
 Mixed-font nodes resolve per range through `resolveSegments`. Mappings can point
 different runs at different targets; the Replace tab adds a segment review where each
 range can be excluded or given its own target. Unmapped or missing-target ranges stay
-in the review but are not written. Missing fonts are detected and surfaced but never
-used as replacement targets (P7); `substitute.ts` ranks candidates by family alias,
-weight, slant, width and style tokens for the resolution wizard.
+in the review but are not written. Missing fonts are detected, ranked by
+`substitute.ts`, and resolved in the Replace tab: the wizard suggests substitutes and
+lets you confirm or override each one. A missing font with no mapping stays as
+`missing-source-font`, and any such entry blocks apply until the plan is clean.
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
@@ -254,6 +255,7 @@ src/
     clipboard.ts          clipboard copy + in-memory file download
     components/           Tabs, StatusHeader, FontPicker, Panel, ReportPanel, tables
     components/SegmentReview.tsx  per-range target and exclusion editor
+    components/MissingFontWizard.tsx  suggested substitutes + apply gate
     dev/mockTransport.ts  browser harness (same router, FakeGateway)
 tests/                    Vitest specs, no Figma runtime
 ```
@@ -361,25 +363,26 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 163 Vitest specs. Pure logic runs in a plain Node environment;
-the three UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
+`pnpm test` runs 171 Vitest specs. Pure logic runs in a plain Node environment;
+the four UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
-| Spec                  | Covers                                                         |
-| --------------------- | -------------------------------------------------------------- |
-| `fontKey.test.ts`     | Key normalisation, comparison, uniqueness.                     |
-| `messages.test.ts`    | Request/response validators, malformed payloads.               |
-| `aggregate.test.ts`   | Usage aggregation, missing fonts, mixed counts.                |
-| `inventory.test.ts`   | Snapshot mapping, chunked scan, progress, cancel.              |
-| `planner.test.ts`     | Skip reasons, pairwise/consolidate totals, determinism.        |
-| `segments.test.ts`    | Gap-free runs, overlap normalisation, exclusions, coalescing.  |
-| `substitute.test.ts`  | Weight/slant/width/alias ranking, malformed style safety.      |
-| `report.test.ts`      | RFC 4180 escaping snapshots, deterministic text/CSV output.    |
-| `apply.test.ts`       | Preload, stale-node guard, range writes, partial failures.     |
-| `fakeGateway.test.ts` | Tree traversal, scopes, mutations, styled runs, metadata.      |
-| `router.test.ts`      | Every request, settings, export, mixed plan/apply, errors.     |
-| `ui/replacePanel`     | Plan invalidation, confirmation, rescan, report copy/download. |
-| `ui/policy`           | Style-linked and instance settings reach the next plan.        |
-| `ui/segmentReview`    | Per-range target edits, exclusions, coverage summary.          |
+| Spec                   | Covers                                                         |
+| ---------------------- | -------------------------------------------------------------- |
+| `fontKey.test.ts`      | Key normalisation, comparison, uniqueness.                     |
+| `messages.test.ts`     | Request/response validators, malformed payloads.               |
+| `aggregate.test.ts`    | Usage aggregation, missing fonts, mixed counts.                |
+| `inventory.test.ts`    | Snapshot mapping, chunked scan, progress, cancel.              |
+| `planner.test.ts`      | Skip reasons, pairwise/consolidate totals, determinism.        |
+| `segments.test.ts`     | Gap-free runs, overlap normalisation, exclusions, coalescing.  |
+| `substitute.test.ts`   | Weight/slant/width/alias ranking, malformed style safety.      |
+| `report.test.ts`       | RFC 4180 escaping snapshots, deterministic text/CSV output.    |
+| `apply.test.ts`        | Preload, stale-node guard, range writes, partial failures.     |
+| `fakeGateway.test.ts`  | Tree traversal, scopes, mutations, styled runs, metadata.      |
+| `router.test.ts`       | Every request, settings, export, mixed plan/apply, errors.     |
+| `ui/replacePanel`      | Plan invalidation, confirmation, rescan, report copy/download. |
+| `ui/policy`            | Style-linked and instance settings reach the next plan.        |
+| `ui/segmentReview`     | Per-range target edits, exclusions, coverage summary.          |
+| `ui/missingFontWizard` | Suggestions, resolved state and the missing-source apply gate. |
 
 Key invariants asserted by the suite:
 
@@ -392,9 +395,9 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **84.69% statements / 83.00% branches /
-85.31% functions**. The safety-critical modules are above 90% statements —
-`report.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%, `planner.ts` 94.3%,
+Coverage baseline (`pnpm coverage`, v8): **84.91% statements / 83.42% branches /
+84.61% functions**. The safety-critical modules are above 90% statements —
+`report.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%, `planner.ts` 93.9%,
 `apply.ts` 94.9%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%. Coverage is reported,
 not gated.
 
@@ -433,8 +436,8 @@ These are intentional, not bugs:
 
 - Mixed-font nodes are reviewed per range; unmapped or missing-target ranges stay in
   the review but are not written until a target is chosen.
-- Missing fonts are **detected, counted and ranked**, not resolved automatically (P7);
-  the resolution wizard lands in FSW-241.
+- Missing fonts are **detected, ranked and resolved through the wizard**; the
+  persistent ignore list lands in FSW-242.
 - Text Style definitions and font variables are **read-only** (P8/P9), so style-linked
   nodes are skipped unless you explicitly opt into creating local overrides.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but

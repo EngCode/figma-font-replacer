@@ -10,7 +10,8 @@ import { makeFontKey } from './fontKey';
  * target of a range or exclude it; exclusions win over overrides.
  */
 
-export type SegmentSkipReason = 'excluded' | 'no-mapping' | 'already-target' | 'missing-target-font';
+export type SegmentSkipReason =
+  'excluded' | 'no-mapping' | 'missing-source-font' | 'already-target' | 'missing-target-font';
 
 export interface ResolvedSegment {
   start: number;
@@ -251,7 +252,9 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
       const sourceKey = makeFontKey(run.font);
       const target = override?.to ?? targets.get(sourceKey);
       if (!target) {
-        add({ start, end, font: run.font, text, target: null, action: 'skip', reason: 'no-mapping' });
+        const reason: SegmentSkipReason =
+          available && !available.has(sourceKey) ? 'missing-source-font' : 'no-mapping';
+        add({ start, end, font: run.font, text, target: null, action: 'skip', reason });
         continue;
       }
 

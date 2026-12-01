@@ -295,6 +295,62 @@ describe('PluginRouter', () => {
     expect(gateway.undoLabels).toHaveLength(1);
   });
 
+  it('blocks apply while a missing source font is unresolved', async () => {
+    const { router, gateway } = setup();
+    const response = (await router.handle({
+      type: 'apply',
+      plan: testPlan([
+        planEntry({ nodeId: 't1' }),
+        planEntry({ nodeId: 'missing', action: 'skip', reason: 'missing-source-font', to: null }),
+      ]),
+      confirm: true,
+    })) as Extract<PluginResponse, { type: 'error' }>;
+
+    expect(response.type).toBe('error');
+    expect(response.error.code).toBe('apply-failed');
+    expect(response.error.message).toContain('missing font');
+    expect(gateway.writes).toHaveLength(0);
+  });
+
+  it('applies a mapped missing source font in one undo step', async () => {
+    const missingTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'missing',
+          name: 'Missing',
+          type: 'TEXT',
+          text: { characters: 'Hello', fonts: [MISSING_SANS] },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({
+      tree: missingTree,
+      availableFonts: [INTER_REGULAR, POPPINS_BOLD],
+    });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const planned = (await router.handle({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [{ fromKey: 'missing sans::regular', to: POPPINS_BOLD }],
+    })) as Extract<PluginResponse, { type: 'planResult' }>;
+    expect(planned.plan.entries.at(0)).toMatchObject({ action: 'replace', to: POPPINS_BOLD });
+
+    const applied = (await router.handle({
+      type: 'apply',
+      plan: planned.plan,
+      confirm: true,
+    })) as Extract<PluginResponse, { type: 'applyResult' }>;
+
+    expect(applied.summary).toMatchObject({ changed: 1, failed: 0 });
+    expect((await gateway.readNode('missing'))?.fonts).toEqual([POPPINS_BOLD]);
+    expect(gateway.undoLabels).toHaveLength(1);
+  });
+
   it('uses the instance setting when planning', async () => {
     const instanceTree: FakeNodeSpec = {
       id: 'page',

@@ -261,6 +261,20 @@ describe('resolveSegments', () => {
     expectCoverage(result, 6);
   });
 
+  it('marks an unavailable source without a mapping as missing-source-font', () => {
+    const result = resolveSegments({
+      runs: [run(0, 4, INTER_REGULAR)],
+      mappings: [],
+      availableFonts: [POPPINS_BOLD],
+      characterCount: 4,
+    });
+
+    expect(result.segments).toMatchObject([
+      { start: 0, end: 4, action: 'skip', reason: 'missing-source-font' },
+    ]);
+    expectCoverage(result, 4);
+  });
+
   it('lets an explicit exclusion win over a target override', () => {
     const result = resolveSegments({
       runs: [run(0, 6, INTER_REGULAR)],

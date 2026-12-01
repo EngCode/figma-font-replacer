@@ -16,10 +16,10 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 163/163 pass in 14 files
+- `pnpm test` — 171/171 pass in 15 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 84.69% statements / 83.00% branches / 85.31% functions
+- `pnpm coverage` — 84.91% statements / 83.42% branches / 84.61% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -50,15 +50,17 @@ pending.
 
 ## P6/P7 addendum (2026-12-02, local commits)
 
-| Check                          | Result                                                                 |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| Mixed plan (same target)       | ✅ Hero body replaced as ranges; 2 changes, 0 failures, one undo       |
-| Per-range targets              | ✅ Hero body previewed as 2 targets in the browser harness             |
-| Exclude a segment              | ✅ 0–14 excluded → 13/27 chars replace; replan updated totals          |
-| Re-include and apply           | ✅ 27/27 restored; applied 2 changes; report shows `replace Hero body` |
-| Keyboard / accessible controls | ✅ native checkbox + combobox; labels unique per range                 |
-| Substitute scorer              | ✅ weight, italic/oblique, width, alias and style-token tables         |
-| Malformed style safety         | ✅ empty/garbage styles rank without throwing or changing order        |
+| Check                          | Result                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| Mixed plan (same target)       | ✅ Hero body replaced as ranges; 2 changes, 0 failures, one undo          |
+| Per-range targets              | ✅ Hero body previewed as 2 targets in the browser harness                |
+| Exclude a segment              | ✅ 0–14 excluded → 13/27 chars replace; replan updated totals             |
+| Re-include and apply           | ✅ 27/27 restored; applied 2 changes; report shows `replace Hero body`    |
+| Keyboard / accessible controls | ✅ native checkbox + combobox; labels unique per range                    |
+| Substitute scorer              | ✅ weight, italic/oblique, width, alias and style-token tables            |
+| Malformed style safety         | ✅ empty/garbage styles rank without throwing or changing order           |
+| Missing-font wizard            | ✅ Missing Sans → Inter Regular; Legal copy planned and applied, 1 undo   |
+| Unresolved apply gate          | ✅ a plan with `missing-source-font` disables Apply and router refuses it |
 
 ## Figma desktop pass (required before tagging)
 

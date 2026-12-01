@@ -12,6 +12,7 @@ import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { describeSkipReason } from '../../shared/planner';
 import { FontPicker } from './FontPicker';
 import { SegmentReview } from './SegmentReview';
+import { MissingFontWizard } from './MissingFontWizard';
 
 export interface ReplacePanelProps {
   fonts: FontRef[];
@@ -55,6 +56,7 @@ export function ReplacePanel({
   }, [fonts]);
 
   const sources = useMemo(() => (scan ? scan.groups.filter((group) => group.count > 0) : []), [scan]);
+  const missingGroups = useMemo(() => (scan ? scan.groups.filter((group) => group.missing) : []), [scan]);
 
   const mappings = useMemo<Mapping[]>(() => {
     const out: Mapping[] = [];
@@ -80,6 +82,24 @@ export function ReplacePanel({
     setTargets(next);
   };
 
+  const chooseTarget = (fromKey: FontKey, font: FontRef): void => {
+    setConsolidate(null);
+    setSegmentOverrides({});
+    onReset();
+    setTargets((current) => ({ ...current, [fromKey]: makeFontKey(font) }));
+  };
+
+  const clearTarget = (fromKey: FontKey): void => {
+    setConsolidate(null);
+    setSegmentOverrides({});
+    onReset();
+    setTargets((current) => {
+      const next = { ...current };
+      delete next[fromKey];
+      return next;
+    });
+  };
+
   const skipCounts = useMemo(() => {
     if (!plan) return [] as Array<{ reason: string; count: number }>;
     const counts = new Map<string, number>();
@@ -92,10 +112,24 @@ export function ReplacePanel({
   }, [plan]);
 
   const applyCount = plan?.totals.replace ?? 0;
+  const unresolvedMissing =
+    plan?.entries.some(
+      (entry) =>
+        (entry.action === 'skip' && entry.reason === 'missing-source-font') ||
+        entry.segments?.some((segment) => segment.reason === 'missing-source-font'),
+    ) ?? false;
+  const unresolvedCount =
+    plan?.entries.reduce(
+      (count, entry) =>
+        count +
+        (entry.reason === 'missing-source-font' ? 1 : 0) +
+        (entry.segments?.filter((segment) => segment.reason === 'missing-source-font').length ?? 0),
+      0,
+    ) ?? 0;
   const needsConfirmation = plan !== null && (plan.scope === 'file' || applyCount > CONFIRM_THRESHOLD);
 
   const requestApply = (): void => {
-    if (!plan) return;
+    if (!plan || unresolvedMissing) return;
     if (needsConfirmation) {
       setConfirming(true);
       return;
@@ -142,6 +176,14 @@ export function ReplacePanel({
         />
       </div>
 
+      <MissingFontWizard
+        groups={missingGroups}
+        fonts={fonts}
+        targets={targets}
+        busy={busy}
+        onChoose={chooseTarget}
+      />
+
       <table className="table table--mapping">
         <thead>
           <tr>
@@ -170,16 +212,11 @@ export function ReplacePanel({
                   value={targets[group.key] ?? ''}
                   onChange={(event) => {
                     const value = event.target.value;
+                    const font = value ? fontByKey.get(value) : undefined;
                     // A plan belongs to the mappings that produced it. Editing a
                     // target must invalidate it so Apply cannot use old mappings.
-                    setSegmentOverrides({});
-                    onReset();
-                    setTargets((current) => {
-                      const next = { ...current };
-                      if (value) next[group.key] = value;
-                      else delete next[group.key];
-                      return next;
-                    });
+                    if (font) chooseTarget(group.key, font);
+                    else clearTarget(group.key);
                   }}
                 >
                   <option value="">Keep as is</option>
@@ -208,7 +245,7 @@ export function ReplacePanel({
           type="button"
           className="button"
           onClick={requestApply}
-          disabled={busy || !plan || plan.totals.replace === 0}
+          disabled={busy || !plan || plan.totals.replace === 0 || unresolvedMissing}
         >
           {needsConfirmation ? 'Review' : 'Apply'} {applyCount} change{applyCount === 1 ? '' : 's'}
         </button>
@@ -217,10 +254,12 @@ export function ReplacePanel({
             Reset
           </button>
         ) : null}
-        <span className="replace__hint">
-          {mappings.length === 0
-            ? 'Choose at least one target font.'
-            : `${mappings.length} source font(s) mapped.`}
+        <span className={`replace__hint${unresolvedMissing ? ' replace__hint--warn' : ''}`}>
+          {unresolvedMissing
+            ? `Resolve ${unresolvedCount} missing source font${unresolvedCount === 1 ? '' : 's'} above before applying.`
+            : mappings.length === 0
+              ? 'Choose at least one target font.'
+              : `${mappings.length} source font(s) mapped.`}
         </span>
       </div>
 
