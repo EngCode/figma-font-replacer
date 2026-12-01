@@ -7,7 +7,7 @@ import {
   describeSkipReason,
   planEntriesByAction,
 } from '../src/shared/planner';
-import { AVAILABLE_FONTS, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD } from './helpers';
+import { AVAILABLE_FONTS, INTER_BOLD, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD } from './helpers';
 
 function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
   return {
@@ -58,6 +58,104 @@ describe('buildPlan', () => {
     const result = plan([node({ isMixed: true, fonts: [INTER_REGULAR, POPPINS_BOLD] })]);
     expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'mixed-fonts' });
     expect(result.totals.replace).toBe(0);
+  });
+
+  it('plans a mixed node as one target when every mapped run agrees', () => {
+    const mixed = node({
+      characterCount: 9,
+      fonts: [INTER_REGULAR, INTER_BOLD, POPPINS_BOLD],
+      isMixed: true,
+    });
+    const runs = [
+      { start: 0, end: 3, font: INTER_REGULAR, text: 'abc' },
+      { start: 3, end: 6, font: INTER_BOLD, text: 'def' },
+      { start: 6, end: 9, font: POPPINS_BOLD, text: 'ghi' },
+    ];
+    const result = plan([mixed], {
+      mappings: [
+        { fromKey: 'inter::regular', to: POPPINS_BOLD },
+        { fromKey: 'inter::bold', to: POPPINS_BOLD },
+      ],
+      runsByNode: { n1: runs },
+    });
+
+    expect(result.entries.at(0)).toMatchObject({
+      action: 'replace',
+      wholeNode: false,
+      to: POPPINS_BOLD,
+      ranges: [{ start: 0, end: 6 }],
+    });
+    expect(result.totals).toEqual({ total: 1, replace: 1, skip: 0 });
+  });
+
+  it('keeps runs already using the target font untouched', () => {
+    const mixed = node({
+      characterCount: 6,
+      fonts: [POPPINS_BOLD, INTER_REGULAR],
+      isMixed: true,
+    });
+    const runs = [
+      { start: 0, end: 3, font: POPPINS_BOLD, text: 'abc' },
+      { start: 3, end: 6, font: INTER_REGULAR, text: 'def' },
+    ];
+    const result = plan([mixed], { runsByNode: { n1: runs } });
+
+    expect(result.entries.at(0)).toMatchObject({
+      action: 'replace',
+      wholeNode: false,
+      to: POPPINS_BOLD,
+      ranges: [{ start: 3, end: 6 }],
+    });
+  });
+
+  it('skips mixed nodes whose mappings disagree on the target', () => {
+    const mixed = node({ isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
+    const result = plan([mixed], {
+      mappings: [
+        { fromKey: 'inter::regular', to: POPPINS_BOLD },
+        { fromKey: 'inter::bold', to: INTER_REGULAR },
+      ],
+      runsByNode: {
+        n1: [
+          { start: 0, end: 3, font: INTER_REGULAR, text: 'abc' },
+          { start: 3, end: 6, font: INTER_BOLD, text: 'def' },
+        ],
+      },
+    });
+
+    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'mixed-fonts' });
+  });
+
+  it('skips mixed nodes when a run has no mapping', () => {
+    const mixed = node({ isMixed: true, fonts: [INTER_REGULAR, MISSING_SANS] });
+    const result = plan([mixed], {
+      runsByNode: {
+        n1: [
+          { start: 0, end: 3, font: INTER_REGULAR, text: 'abc' },
+          { start: 3, end: 6, font: MISSING_SANS, text: 'def' },
+        ],
+      },
+    });
+
+    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'mixed-fonts' });
+  });
+
+  it('reports a missing target font for a mixed node', () => {
+    const mixed = node({ isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
+    const result = plan([mixed], {
+      mappings: [
+        { fromKey: 'inter::regular', to: MISSING_SANS },
+        { fromKey: 'inter::bold', to: MISSING_SANS },
+      ],
+      runsByNode: {
+        n1: [
+          { start: 0, end: 3, font: INTER_REGULAR, text: 'abc' },
+          { start: 3, end: 6, font: INTER_BOLD, text: 'def' },
+        ],
+      },
+    });
+
+    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'missing-target-font' });
   });
 
   it('skips empty text nodes', () => {
@@ -150,7 +248,7 @@ describe('consolidateMappings', () => {
 
 describe('describeSkipReason', () => {
   it('explains every reason', () => {
-    expect(describeSkipReason('mixed-fonts')).toContain('P6');
+    expect(describeSkipReason('mixed-fonts')).toContain('single target');
     expect(describeSkipReason(undefined)).toBe('Skipped');
     expect(describeSkipReason('instance-main')).toContain('component');
     expect(describeSkipReason('locked')).toContain('Locked');

@@ -8,7 +8,13 @@ import type {
 } from '../../shared/contracts';
 import { DEFAULT_SETTINGS } from '../../shared/contracts';
 import { makeFontKey, uniqueFonts } from '../../shared/fontKey';
-import { GatewayError, type FontGateway, type NotifyOptions, type TextNodeRead, type TextNodeRef } from './types';
+import {
+  GatewayError,
+  type FontGateway,
+  type NotifyOptions,
+  type TextNodeRead,
+  type TextNodeRef,
+} from './types';
 
 export type FakeNodeType = 'FRAME' | 'GROUP' | 'COMPONENT' | 'INSTANCE' | 'PAGE' | 'TEXT';
 
@@ -111,7 +117,9 @@ export class FakeGateway implements FontGateway {
       const roots = this.selectedIds
         .map((id) => this.findById(this.tree, id))
         .filter((node): node is FakeNodeSpec => node !== null);
-      return roots.flatMap((node) => this.collectText(node)).map((node) => ({ id: node.id, name: node.name }));
+      return roots
+        .flatMap((node) => this.collectText(node))
+        .map((node) => ({ id: node.id, name: node.name }));
     }
     return this.collectText(this.tree).map((node) => ({ id: node.id, name: node.name }));
   }
@@ -137,9 +145,11 @@ export class FakeGateway implements FontGateway {
 
   async readRuns(nodeId: string): Promise<TextRun[] | null> {
     const found = this.locate(this.tree, nodeId, false);
-    if (!found || found.node.type !== 'TEXT') return null;
-    const spec = found.node.text;
-    if (!spec) return null;
+    if (!found || found.node.type !== 'TEXT' || !found.node.text) return null;
+    return this.runsForSpec(found.node.text);
+  }
+
+  private runsForSpec(spec: FakeTextSpec): TextRun[] {
     const characters = spec.characters ?? '';
     if (characters.length === 0) return [];
 
@@ -179,6 +189,7 @@ export class FakeGateway implements FontGateway {
       throw new GatewayError('node-locked', `Text node "${found.node.name}" is locked.`);
     }
     found.node.text.fonts = [font];
+    found.node.text.runs = undefined;
     this.writes.push({ kind: 'font', nodeId, font });
   }
 
@@ -187,6 +198,25 @@ export class FakeGateway implements FontGateway {
     if (!found || found.node.type !== 'TEXT' || !found.node.text) {
       throw new GatewayError('node-deleted', `Text node "${nodeId}" no longer exists.`);
     }
+    if (found.node.text.locked) {
+      throw new GatewayError('node-locked', `Text node "${found.node.name}" is locked.`);
+    }
+
+    const spec = found.node.text;
+    const runs = this.runsForSpec(spec);
+    const next: Array<{ start: number; end: number; font: FontRef }> = [];
+    for (const run of runs) {
+      if (run.end <= start || run.start >= end) {
+        next.push({ start: run.start, end: run.end, font: run.font });
+        continue;
+      }
+      if (run.start < start) next.push({ start: run.start, end: start, font: run.font });
+      next.push({ start: Math.max(run.start, start), end: Math.min(run.end, end), font });
+      if (run.end > end) next.push({ start: end, end: run.end, font: run.font });
+    }
+
+    spec.runs = next;
+    spec.fonts = uniqueFonts(next.map((run) => run.font));
     this.writes.push({ kind: 'range', nodeId, font, start, end });
   }
 

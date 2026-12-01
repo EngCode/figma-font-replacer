@@ -2,6 +2,7 @@ import type { PluginSettings } from '../shared/contracts';
 import type { PluginError } from '../shared/contracts';
 import type { PluginResponse } from '../shared/messages';
 import type { UiRequest } from '../shared/messages';
+import type { TextRun } from '../shared/contracts';
 import { GatewayError, type FontGateway } from './gateway/types';
 import { applyPlan } from './services/apply';
 import { scanFonts } from './services/inventory';
@@ -115,12 +116,28 @@ export class PluginRouter {
         // treat it as skip so a stale stored value cannot rewrite every instance.
         const instancePolicy =
           settings.instancePolicy === 'overrides-only' ? 'skip' : settings.instancePolicy;
+
+        // Runs are only needed for mixed nodes that survive the policy filters.
+        const runsByNode: Record<string, TextRun[]> = {};
+        for (const node of summary.nodes) {
+          if (!node.isMixed || node.isLocked || node.characterCount <= 0) continue;
+          if (node.isInstanceText && instancePolicy === 'skip') continue;
+          if (node.textStyleId !== null && settings.styleLinkedPolicy === 'skip') continue;
+          try {
+            const runs = await this.gateway.readRuns(node.nodeId);
+            if (runs) runsByNode[node.nodeId] = runs;
+          } catch {
+            // A failed run read leaves the node skipped as mixed; the rest of the plan proceeds.
+          }
+        }
+
         const plan = buildPlan({
           mode: request.mode,
           scope: request.scope,
           nodes: summary.nodes,
           mappings: request.mappings,
           availableFonts: summary.availableFonts,
+          runsByNode,
           instancePolicy,
           styleLinkedPolicy: settings.styleLinkedPolicy,
         });

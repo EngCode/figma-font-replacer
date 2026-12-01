@@ -44,9 +44,9 @@ function toApplyError(entry: ReplacementPlanEntry, error: unknown): ApplyError {
  * Failures never abort the run: a locked node or a failed font load is recorded
  * in `summary.errors` and the remaining nodes still change.
  *
- * Whole-node entries are revalidated against the live document before writing.
- * If a node disappeared or now uses a different font than the plan's `from`,
- * it is reported as `node-deleted` / `node-changed` instead of being overwritten.
+ * Every entry is revalidated against the live document before writing. If a node
+ * disappeared or now uses a different font than the plan's `from`, it is reported
+ * as `node-deleted` / `node-changed` instead of being overwritten.
  */
 export async function applyPlan(
   gateway: FontGateway,
@@ -101,28 +101,29 @@ export async function applyPlan(
 
     try {
       let canWrite = true;
-      if (entry.wholeNode) {
-        const current = await gateway.readNode(entry.nodeId);
-        if (!current) {
-          failed += 1;
-          canWrite = false;
-          errors.push({
-            nodeId: entry.nodeId,
-            nodeName: entry.nodeName,
-            code: 'node-deleted',
-            message: `Text node "${entry.nodeName}" no longer exists.`,
-          });
-        } else if (!sameFontSet(current.fonts, entry.from)) {
-          failed += 1;
-          canWrite = false;
-          const currentLabel = current.fonts.map(fontLabel).join(', ') || 'no font';
-          errors.push({
-            nodeId: entry.nodeId,
-            nodeName: entry.nodeName,
-            code: 'node-changed',
-            message: `Font changed since this plan was made (now ${currentLabel}). Re-run Preview.`,
-          });
-        }
+      // Revalidate every entry against the live document. Range entries use the
+      // node's current font set; a collaborator edit still turns into node-changed
+      // instead of writing stale offsets.
+      const current = await gateway.readNode(entry.nodeId);
+      if (!current) {
+        failed += 1;
+        canWrite = false;
+        errors.push({
+          nodeId: entry.nodeId,
+          nodeName: entry.nodeName,
+          code: 'node-deleted',
+          message: `Text node "${entry.nodeName}" no longer exists.`,
+        });
+      } else if (!sameFontSet(current.fonts, entry.from)) {
+        failed += 1;
+        canWrite = false;
+        const currentLabel = current.fonts.map(fontLabel).join(', ') || 'no font';
+        errors.push({
+          nodeId: entry.nodeId,
+          nodeName: entry.nodeName,
+          code: 'node-changed',
+          message: `Font changed since this plan was made (now ${currentLabel}). Re-run Preview.`,
+        });
       }
 
       if (canWrite) {

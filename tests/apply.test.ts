@@ -3,7 +3,15 @@ import type { FontRef, ReplacementPlan } from '../src/shared/contracts';
 import { makeFontKey } from '../src/shared/fontKey';
 import { FakeGateway, type FakeNodeSpec } from '../src/plugin/gateway/fakeGateway';
 import { applyPlan } from '../src/plugin/services/apply';
-import { AVAILABLE_FONTS, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD, planEntry, testPlan } from './helpers';
+import {
+  AVAILABLE_FONTS,
+  INTER_BOLD,
+  INTER_REGULAR,
+  MISSING_SANS,
+  POPPINS_BOLD,
+  planEntry,
+  testPlan,
+} from './helpers';
 
 const tree: FakeNodeSpec = {
   id: 'page',
@@ -75,6 +83,61 @@ describe('applyPlan', () => {
     const entry = planEntry({ nodeId: 'a', wholeNode: false, ranges: [{ start: 0, end: 2 }] });
     await applyPlan(gw, testPlan([entry]));
     expect(gw.writes).toEqual([{ kind: 'range', nodeId: 'a', font: POPPINS_BOLD, start: 0, end: 2 }]);
+  });
+
+  it('turns a 3-font range plan into one font with one undo step', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'mixed',
+            name: 'Mixed',
+            type: 'TEXT',
+            text: {
+              characters: 'abcdefghi',
+              fonts: [INTER_REGULAR, INTER_BOLD, POPPINS_BOLD],
+              runs: [
+                { start: 0, end: 3, font: INTER_REGULAR },
+                { start: 3, end: 6, font: INTER_BOLD },
+                { start: 6, end: 9, font: POPPINS_BOLD },
+              ],
+            },
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+    });
+    const entry = planEntry({
+      nodeId: 'mixed',
+      from: [INTER_REGULAR, INTER_BOLD, POPPINS_BOLD],
+      wholeNode: false,
+      ranges: [{ start: 0, end: 6 }],
+    });
+
+    const summary = await applyPlan(gw, testPlan([entry]));
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
+    expect((await gw.readNode('mixed'))?.fonts).toEqual([POPPINS_BOLD]);
+    expect(gw.writes).toEqual([{ kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 0, end: 6 }]);
+    expect(gw.undoLabels).toEqual(['Font Swap: 1 node']);
+  });
+
+  it('refuses a stale range plan before writing', async () => {
+    const gw = gateway();
+    const entry = planEntry({
+      nodeId: 'a',
+      from: [INTER_REGULAR, INTER_BOLD],
+      wholeNode: false,
+      ranges: [{ start: 0, end: 2 }],
+    });
+    const summary = await applyPlan(gw, testPlan([entry]));
+
+    expect(summary).toMatchObject({ changed: 0, failed: 1, skipped: 0 });
+    expect(summary.errors.at(0)).toMatchObject({ nodeId: 'a', code: 'node-changed' });
+    expect(gw.writes).toHaveLength(0);
   });
 
   it('reports locked nodes without aborting the run', async () => {

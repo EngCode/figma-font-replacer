@@ -9,9 +9,11 @@ import type {
   SkipReason,
   StyleLinkedPolicy,
   TextNodeSnapshot,
+  TextRun,
 } from './contracts';
 import { makeFontKey } from './fontKey';
 import type { FontRef } from './contracts';
+import { resolveSegments } from './segments';
 
 export interface PlanInput {
   mode: PlanMode;
@@ -21,6 +23,8 @@ export interface PlanInput {
   availableFonts: FontRef[];
   /** Nodes the user explicitly excluded in the UI. */
   excludedNodeIds?: string[];
+  /** Font runs for mixed nodes, fetched on demand by the router. */
+  runsByNode?: Record<string, TextRun[]>;
   instancePolicy?: InstancePolicy;
   styleLinkedPolicy?: StyleLinkedPolicy;
   now?: () => number;
@@ -32,6 +36,57 @@ function normalizeMappings(mappings: Mapping[]): Mapping[] {
     if (!bySource.has(mapping.fromKey)) bySource.set(mapping.fromKey, mapping);
   }
   return [...bySource.values()].sort((a, b) => (a.fromKey < b.fromKey ? -1 : a.fromKey > b.fromKey ? 1 : 0));
+}
+
+type MixedResolution =
+  { target: FontRef; ranges: Array<{ start: number; end: number }> } | { reason: SkipReason };
+
+/**
+ * A mixed node can only become one font in a single entry, because the plan
+ * contract carries one `to` per node. Every mapped font must therefore agree on
+ * the same target; runs already using that target are left alone.
+ */
+function resolveMixedNode(
+  node: TextNodeSnapshot,
+  mappings: Mapping[],
+  targetBySource: Map<FontKey, FontRef>,
+  availableKeys: Set<FontKey>,
+  runs: TextRun[] | undefined,
+): MixedResolution {
+  if (!runs || runs.length === 0) return { reason: 'mixed-fonts' };
+
+  const targets = new Map<FontKey, FontRef>();
+  for (const font of node.fonts) {
+    const target = targetBySource.get(makeFontKey(font));
+    if (target) targets.set(makeFontKey(target), target);
+  }
+  if (targets.size !== 1) return { reason: 'mixed-fonts' };
+
+  const [targetKey, target] = [...targets.entries()][0]!;
+  if (!availableKeys.has(targetKey)) return { reason: 'missing-target-font' };
+
+  const withSelf = mappings.some((mapping) => mapping.fromKey === targetKey)
+    ? mappings
+    : [...mappings, { fromKey: targetKey, to: target }];
+
+  const resolution = resolveSegments({
+    runs,
+    mappings: withSelf,
+    characterCount: node.characterCount,
+  });
+  if (resolution.replacements.length !== 1) return { reason: 'mixed-fonts' };
+
+  const group = resolution.replacements[0];
+  if (!group || group.ranges.length === 0) return { reason: 'mixed-fonts' };
+  for (const segment of resolution.segments) {
+    if (segment.action === 'replace') {
+      if (!segment.target || makeFontKey(segment.target) !== targetKey) return { reason: 'mixed-fonts' };
+    } else if (segment.reason !== 'already-target') {
+      return { reason: 'mixed-fonts' };
+    }
+  }
+
+  return { target: group.target, ranges: group.ranges };
 }
 
 /**
@@ -75,10 +130,6 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
       entries.push(skip('empty-text'));
       continue;
     }
-    if (node.isMixed) {
-      entries.push(skip('mixed-fonts'));
-      continue;
-    }
     if (node.isInstanceText && instancePolicy === 'skip') {
       entries.push(skip('instance-main'));
       continue;
@@ -89,6 +140,29 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
     }
     if (node.textStyleId !== null && styleLinkedPolicy === 'skip') {
       entries.push(skip('style-linked'));
+      continue;
+    }
+    if (node.isMixed) {
+      const mixed = resolveMixedNode(
+        node,
+        mappings,
+        targetBySource,
+        availableKeys,
+        input.runsByNode?.[node.nodeId],
+      );
+      if ('reason' in mixed) {
+        entries.push(skip(mixed.reason));
+        continue;
+      }
+      entries.push({
+        nodeId: node.nodeId,
+        nodeName: node.name,
+        from: node.fonts,
+        to: mixed.target,
+        action: 'replace',
+        wholeNode: false,
+        ranges: mixed.ranges,
+      });
       continue;
     }
 
@@ -141,7 +215,7 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
 export function describeSkipReason(reason: SkipReason | undefined): string {
   switch (reason) {
     case 'mixed-fonts':
-      return 'Mixed fonts — segment rewrite arrives in P6';
+      return 'Mixed fonts — no single target for every run';
     case 'no-mapping':
       return 'No target font chosen';
     case 'missing-target-font':

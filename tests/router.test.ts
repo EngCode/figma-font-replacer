@@ -140,6 +140,75 @@ describe('PluginRouter', () => {
     expect(second.plan.entries.at(0)?.action).toBe('replace');
   });
 
+  it('fetches mixed-node runs and emits a range plan', async () => {
+    const mixedTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'mixed',
+          name: 'Mixed',
+          type: 'TEXT',
+          text: { characters: 'abcdef', fonts: [INTER_REGULAR, POPPINS_BOLD] },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: mixedTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const response = (await router.handle({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+    })) as Extract<PluginResponse, { type: 'planResult' }>;
+
+    expect(response.plan.entries.at(0)).toMatchObject({
+      nodeId: 'mixed',
+      action: 'replace',
+      wholeNode: false,
+      to: POPPINS_BOLD,
+      ranges: [{ start: 0, end: 3 }],
+    });
+    expect(gateway.writes).toHaveLength(0);
+  });
+
+  it('plans and applies a mixed node as one font in one undo step', async () => {
+    const mixedTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'mixed',
+          name: 'Mixed',
+          type: 'TEXT',
+          text: { characters: 'abcdef', fonts: [INTER_REGULAR, POPPINS_BOLD] },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: mixedTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const planned = (await router.handle({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+    })) as Extract<PluginResponse, { type: 'planResult' }>;
+
+    const applied = (await router.handle({
+      type: 'apply',
+      plan: planned.plan,
+      confirm: true,
+    })) as Extract<PluginResponse, { type: 'applyResult' }>;
+
+    expect(applied.summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
+    expect((await gateway.readNode('mixed'))?.fonts).toEqual([POPPINS_BOLD]);
+    expect(gateway.undoLabels).toHaveLength(1);
+  });
+
   it('uses the instance setting when planning', async () => {
     const instanceTree: FakeNodeSpec = {
       id: 'page',
