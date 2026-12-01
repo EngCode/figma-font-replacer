@@ -1,6 +1,7 @@
 import type {
   DocumentInfo,
   FontRef,
+  FontVariablesSnapshot,
   PluginSettings,
   ScanScope,
   TextRun,
@@ -54,6 +55,10 @@ export interface FontGateway {
   /** Updates a local text style's font; remote/library styles must throw style-remote. */
   setTextStyleFont(styleId: string, font: FontRef): Promise<void>;
 
+  /** Font-family/style/weight variables bound on text nodes or styles, with modes. */
+  listFontVariables(): Promise<FontVariablesSnapshot>;
+  setVariableValueForMode(variableId: string, modeId: string, value: string | number): Promise<void>;
+
   notify(message: string, options?: NotifyOptions): void;
   /** Groups all mutations performed since the last call into one undo step. */
   commitUndo(label: string): void;
@@ -73,6 +78,9 @@ export class GatewayError extends Error {
     | 'instance-text'
     | 'style-remote'
     | 'style-not-found'
+    | 'variable-not-found'
+    | 'variable-unsupported'
+    | 'variable-mode-not-found'
     | 'internal';
 
   constructor(code: GatewayError['code'], message: string) {

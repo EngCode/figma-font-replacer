@@ -1,6 +1,9 @@
 import type {
   DocumentInfo,
   FontRef,
+  FontVariableCollection,
+  FontVariableField,
+  FontVariablesSnapshot,
   PluginSettings,
   ScanScope,
   TextRun,
@@ -196,6 +199,112 @@ export class FigmaGateway implements FontGateway {
       throw new GatewayError('style-remote', `Text style "${style.name}" is remote or from a library.`);
     }
     style.fontName = { family: font.family, style: font.style };
+  }
+
+  async listFontVariables(): Promise<FontVariablesSnapshot> {
+    await figma.loadAllPagesAsync();
+
+    const fieldsByVariable = new Map<string, Set<FontVariableField>>();
+    const collectBindings = (bound: unknown): void => {
+      if (!bound || typeof bound !== 'object') return;
+      for (const field of ['fontFamily', 'fontStyle', 'fontWeight'] as const) {
+        const value = (bound as Record<string, unknown>)[field];
+        const aliases = Array.isArray(value) ? value : value ? [value] : [];
+        for (const alias of aliases) {
+          if (typeof alias !== 'object' || alias === null || !('id' in alias)) continue;
+          const id = (alias as { id?: unknown }).id;
+          if (typeof id !== 'string') continue;
+          const fields = fieldsByVariable.get(id) ?? new Set<FontVariableField>();
+          fields.add(field);
+          fieldsByVariable.set(id, fields);
+        }
+      }
+    };
+
+    const textNodes = figma.root.findAll((node) => node.type === 'TEXT') as TextNode[];
+    for (const node of textNodes) collectBindings(node.boundVariables);
+    for (const style of await figma.getLocalTextStylesAsync()) collectBindings(style.boundVariables);
+
+    const [collections, variables] = await Promise.all([
+      figma.variables.getLocalVariableCollectionsAsync(),
+      figma.variables.getLocalVariablesAsync(),
+    ]);
+    const collectionById = new Map(collections.map((collection) => [collection.id, collection]));
+    const byCollection = new Map<string, FontVariableCollection>();
+    const unsupported: FontVariablesSnapshot['unsupported'] = [];
+
+    for (const variable of variables) {
+      const collection = collectionById.get(variable.variableCollectionId);
+      if (!collection) continue;
+      const fields = fieldsByVariable.get(variable.id);
+      if (!fields || fields.size === 0) {
+        unsupported.push({
+          id: variable.id,
+          name: variable.name,
+          resolvedType: variable.resolvedType,
+          reason: 'not-bound-to-font',
+        });
+        continue;
+      }
+      const supported = [...fields].every((field) =>
+        field === 'fontWeight' ? variable.resolvedType === 'FLOAT' : variable.resolvedType === 'STRING',
+      );
+      if (!supported) {
+        unsupported.push({
+          id: variable.id,
+          name: variable.name,
+          resolvedType: variable.resolvedType,
+          reason: 'unsupported-type',
+        });
+        continue;
+      }
+
+      let target = byCollection.get(collection.id);
+      if (!target) {
+        target = {
+          id: collection.id,
+          name: collection.name,
+          modes: collection.modes.map((mode) => ({ modeId: mode.modeId, name: mode.name })),
+          variables: [],
+        };
+        byCollection.set(collection.id, target);
+      }
+      target.variables.push({
+        id: variable.id,
+        name: variable.name,
+        collectionId: collection.id,
+        collectionName: collection.name,
+        resolvedType: variable.resolvedType,
+        fields: [...fields],
+        valuesByMode: collection.modes.map((mode) => {
+          const value = variable.valuesByMode[mode.modeId];
+          return {
+            modeId: mode.modeId,
+            modeName: mode.name,
+            value: typeof value === 'string' || typeof value === 'number' ? value : null,
+          };
+        }),
+      });
+    }
+
+    return { collections: [...byCollection.values()], unsupported };
+  }
+
+  async setVariableValueForMode(variableId: string, modeId: string, value: string | number): Promise<void> {
+    const variable = await figma.variables.getVariableByIdAsync(variableId);
+    if (!variable) {
+      throw new GatewayError('variable-not-found', `Variable "${variableId}" no longer exists.`);
+    }
+    if (variable.resolvedType !== 'STRING' && variable.resolvedType !== 'FLOAT') {
+      throw new GatewayError(
+        'variable-unsupported',
+        `Variable "${variable.name}" has unsupported type ${variable.resolvedType}.`,
+      );
+    }
+    if (!(modeId in variable.valuesByMode)) {
+      throw new GatewayError('variable-mode-not-found', `Mode "${modeId}" is not valid for this variable.`);
+    }
+    variable.setValueForMode(modeId, value);
   }
 
   notify(message: string, options?: NotifyOptions): void {

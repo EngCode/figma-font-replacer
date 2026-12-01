@@ -1,6 +1,9 @@
 import type {
   DocumentInfo,
   FontRef,
+  FontVariableCollection,
+  FontVariableField,
+  FontVariablesSnapshot,
   PluginSettings,
   ScanScope,
   TextRun,
@@ -27,6 +30,8 @@ export interface FakeTextSpec {
   textStyleId?: string | null;
   locked?: boolean;
   visible?: boolean;
+  /** Variable IDs bound to this node's text fields. */
+  boundVariables?: Partial<Record<'fontFamily' | 'fontStyle' | 'fontWeight', string[]>>;
 }
 
 export interface FakeNodeSpec {
@@ -35,6 +40,21 @@ export interface FakeNodeSpec {
   type: FakeNodeType;
   children?: FakeNodeSpec[];
   text?: FakeTextSpec;
+}
+
+export interface FakeVariableSpec {
+  id: string;
+  name: string;
+  collectionId: string;
+  resolvedType: string;
+  valuesByMode: Record<string, string | number | boolean>;
+}
+
+export interface FakeVariableCollectionSpec {
+  id: string;
+  name: string;
+  modes: Array<{ modeId: string; name: string }>;
+  variables: FakeVariableSpec[];
 }
 
 export interface FakeGatewayOptions {
@@ -46,6 +66,7 @@ export interface FakeGatewayOptions {
   pageId?: string;
   textStyles?: TextStyleInfo[];
   settings?: PluginSettings | null;
+  variableCollections?: FakeVariableCollectionSpec[];
 }
 
 export interface FakeWrite {
@@ -67,6 +88,7 @@ export class FakeGateway implements FontGateway {
   readonly notifications: Array<{ message: string; error: boolean }> = [];
   readonly undoLabels: string[] = [];
   readonly resizes: Array<{ width: number; height: number }> = [];
+  readonly variableWrites: Array<{ variableId: string; modeId: string; value: string | number }> = [];
   selectedIds: string[];
   settings: PluginSettings | null;
 
@@ -76,6 +98,7 @@ export class FakeGateway implements FontGateway {
   private readonly pageName: string;
   private readonly pageId: string;
   private readonly styles: TextStyleInfo[];
+  private readonly variableCollections: FakeVariableCollectionSpec[];
 
   constructor(options: FakeGatewayOptions) {
     // Deep-copy the spec: gateways mutate their own tree, callers reuse fixtures.
@@ -87,6 +110,9 @@ export class FakeGateway implements FontGateway {
     this.pageId = options.pageId ?? 'page-1';
     this.styles = options.textStyles ?? [];
     this.settings = options.settings ?? null;
+    this.variableCollections = JSON.parse(
+      JSON.stringify(options.variableCollections ?? []),
+    ) as FakeVariableCollectionSpec[];
   }
 
   async getDocumentInfo(): Promise<DocumentInfo> {
@@ -245,6 +271,103 @@ export class FakeGateway implements FontGateway {
       }
     }
     this.writes.push({ kind: 'style', nodeId: styleId, styleId, font });
+  }
+
+  async listFontVariables(): Promise<FontVariablesSnapshot> {
+    const fieldsByVariable = new Map<string, Set<FontVariableField>>();
+    const addBindings = (
+      bindings: Partial<Record<'fontFamily' | 'fontStyle' | 'fontWeight', string[]>> | undefined,
+    ): void => {
+      if (!bindings) return;
+      for (const field of ['fontFamily', 'fontStyle', 'fontWeight'] as const) {
+        for (const id of bindings[field] ?? []) {
+          const fields = fieldsByVariable.get(id) ?? new Set<FontVariableField>();
+          fields.add(field);
+          fieldsByVariable.set(id, fields);
+        }
+      }
+    };
+
+    for (const node of this.collectText(this.tree)) addBindings(node.text?.boundVariables);
+
+    const byCollection = new Map<string, FontVariableCollection>();
+    const unsupported: FontVariablesSnapshot['unsupported'] = [];
+
+    for (const collection of this.variableCollections) {
+      for (const variable of collection.variables) {
+        const fields = fieldsByVariable.get(variable.id);
+        if (!fields || fields.size === 0) {
+          unsupported.push({
+            id: variable.id,
+            name: variable.name,
+            resolvedType: variable.resolvedType,
+            reason: 'not-bound-to-font',
+          });
+          continue;
+        }
+        const supported = [...fields].every((field) =>
+          field === 'fontWeight' ? variable.resolvedType === 'FLOAT' : variable.resolvedType === 'STRING',
+        );
+        if (!supported) {
+          unsupported.push({
+            id: variable.id,
+            name: variable.name,
+            resolvedType: variable.resolvedType,
+            reason: 'unsupported-type',
+          });
+          continue;
+        }
+
+        let target = byCollection.get(collection.id);
+        if (!target) {
+          target = {
+            id: collection.id,
+            name: collection.name,
+            modes: collection.modes.map((mode) => ({ modeId: mode.modeId, name: mode.name })),
+            variables: [],
+          };
+          byCollection.set(collection.id, target);
+        }
+        target.variables.push({
+          id: variable.id,
+          name: variable.name,
+          collectionId: collection.id,
+          collectionName: collection.name,
+          resolvedType: variable.resolvedType,
+          fields: [...fields],
+          valuesByMode: collection.modes.map((mode) => {
+            const value = variable.valuesByMode[mode.modeId];
+            return {
+              modeId: mode.modeId,
+              modeName: mode.name,
+              value: typeof value === 'string' || typeof value === 'number' ? value : null,
+            };
+          }),
+        });
+      }
+    }
+
+    return { collections: [...byCollection.values()], unsupported };
+  }
+
+  async setVariableValueForMode(variableId: string, modeId: string, value: string | number): Promise<void> {
+    for (const collection of this.variableCollections) {
+      const variable = collection.variables.find((candidate) => candidate.id === variableId);
+      if (!variable) continue;
+      if (variable.resolvedType !== 'STRING' && variable.resolvedType !== 'FLOAT') {
+        throw new GatewayError(
+          'variable-unsupported',
+          `Variable "${variable.name}" has unsupported type ${variable.resolvedType}.`,
+        );
+      }
+      if (!collection.modes.some((mode) => mode.modeId === modeId)) {
+        throw new GatewayError('variable-mode-not-found', `Mode "${modeId}" is not valid for this variable.`);
+      }
+      variable.valuesByMode[modeId] = value;
+      this.variableWrites.push({ variableId, modeId, value });
+      return;
+    }
+    throw new GatewayError('variable-not-found', `Variable "${variableId}" no longer exists.`);
   }
 
   notify(message: string, options?: NotifyOptions): void {

@@ -203,6 +203,9 @@ export type PluginErrorCode =
   | 'node-changed'
   | 'style-remote'
   | 'style-not-found'
+  | 'variable-not-found'
+  | 'variable-unsupported'
+  | 'variable-mode-not-found'
   | 'instance-text'
   | 'not-implemented'
   | 'cancelled'
@@ -262,6 +265,70 @@ export interface StyleApplySummary {
   total: number;
   updated: number;
   skipped: number;
+  failed: number;
+  durationMs: number;
+  errors: ApplyError[];
+}
+
+export type FontVariableField = 'fontFamily' | 'fontStyle' | 'fontWeight';
+
+export interface FontVariableMode {
+  modeId: string;
+  name: string;
+}
+
+export interface FontVariableModeValue {
+  modeId: string;
+  modeName: string;
+  value: string | number | null;
+}
+
+export interface FontVariableInfo {
+  id: string;
+  name: string;
+  collectionId: string;
+  collectionName: string;
+  resolvedType: string;
+  /** Text fields this variable is bound to. */
+  fields: FontVariableField[];
+  valuesByMode: FontVariableModeValue[];
+}
+
+export interface FontVariableCollection {
+  id: string;
+  name: string;
+  modes: FontVariableMode[];
+  variables: FontVariableInfo[];
+}
+
+export interface UnsupportedVariable {
+  id: string;
+  name: string;
+  resolvedType: string;
+  reason: 'not-bound-to-font' | 'unsupported-type';
+}
+
+export interface FontVariablesSnapshot {
+  collections: FontVariableCollection[];
+  unsupported: UnsupportedVariable[];
+}
+
+export interface VariableValueUpdate {
+  variableId: string;
+  variableName: string;
+  modeId: string;
+  modeName: string;
+  value: string | number;
+}
+
+export interface VariableUpdatePlan {
+  entries: VariableValueUpdate[];
+  totals: { total: number; update: number };
+}
+
+export interface VariableApplySummary {
+  total: number;
+  updated: number;
   failed: number;
   durationMs: number;
   errors: ApplyError[];
