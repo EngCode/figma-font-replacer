@@ -376,6 +376,97 @@ describe('PluginRouter', () => {
     expect(gateway.undoLabels).toHaveLength(1);
   });
 
+  it('honours overrides-only and push-to-main policies', async () => {
+    const policyTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'component',
+          name: 'Card',
+          type: 'COMPONENT',
+          children: [
+            { id: 'main', name: 'Main', type: 'TEXT', text: { characters: 'Main', fonts: [INTER_REGULAR] } },
+          ],
+        },
+        {
+          id: 'instance',
+          name: 'Card instance',
+          type: 'INSTANCE',
+          children: [
+            {
+              id: 'inherited',
+              name: 'Inherited',
+              type: 'TEXT',
+              text: { characters: 'Inherited', fonts: [INTER_REGULAR] },
+            },
+            {
+              id: 'override',
+              name: 'Override',
+              type: 'TEXT',
+              text: { characters: 'Override', fonts: [INTER_REGULAR], fontOverride: true },
+            },
+            {
+              id: 'nested-instance',
+              name: 'Nested instance',
+              type: 'INSTANCE',
+              children: [
+                {
+                  id: 'nested',
+                  name: 'Nested text',
+                  type: 'TEXT',
+                  text: { characters: 'Nested', fonts: [INTER_REGULAR], fontOverride: true },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: policyTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+    const request = {
+      type: 'plan' as const,
+      mode: 'pairwise' as const,
+      scope: 'page' as const,
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+    };
+    const actions = async (): Promise<Record<string, string | undefined>> => {
+      const response = (await router.handle(request)) as Extract<PluginResponse, { type: 'planResult' }>;
+      return Object.fromEntries(
+        response.plan.entries.map((entry) => [
+          entry.nodeId,
+          entry.action === 'replace' ? 'replace' : entry.reason,
+        ]),
+      );
+    };
+
+    await router.handle({ type: 'setSettings', settings: { instancePolicy: 'overrides-only' } });
+    expect(await actions()).toMatchObject({
+      main: 'main-component',
+      inherited: 'instance-no-override',
+      override: 'replace',
+      nested: 'replace',
+    });
+
+    await router.handle({ type: 'setSettings', settings: { instancePolicy: 'push-to-main' } });
+    expect(await actions()).toMatchObject({
+      main: 'replace',
+      inherited: 'instance-main',
+      override: 'instance-main',
+      nested: 'instance-main',
+    });
+
+    await router.handle({ type: 'setSettings', settings: { instancePolicy: 'all' } });
+    expect(await actions()).toMatchObject({
+      main: 'replace',
+      inherited: 'replace',
+      override: 'replace',
+      nested: 'replace',
+    });
+  });
+
   it('uses the instance setting when planning', async () => {
     const instanceTree: FakeNodeSpec = {
       id: 'page',

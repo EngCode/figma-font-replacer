@@ -114,16 +114,15 @@ export class PluginRouter {
           onProgress: (progress) => this.push({ type: 'scanProgress', progress }),
         });
         const settings = await this.loadSettings();
-        // "overrides-only" needs instance-override introspection (P10). Until then
-        // treat it as skip so a stale stored value cannot rewrite every instance.
-        const instancePolicy =
-          settings.instancePolicy === 'overrides-only' ? 'skip' : settings.instancePolicy;
+        const instancePolicy = settings.instancePolicy;
 
         // Runs are only needed for mixed nodes that survive the policy filters.
         const runsByNode: Record<string, TextRun[]> = {};
         for (const node of summary.nodes) {
           if (!node.isMixed || node.isLocked || node.characterCount <= 0) continue;
-          if (node.isInstanceText && instancePolicy === 'skip') continue;
+          if (node.isInstanceText && (instancePolicy === 'skip' || instancePolicy === 'push-to-main'))
+            continue;
+          if (node.isMainComponentText && instancePolicy === 'overrides-only') continue;
           if (node.textStyleId !== null && settings.styleLinkedPolicy === 'skip') continue;
           try {
             const runs = await this.gateway.readRuns(node.nodeId);

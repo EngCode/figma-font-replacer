@@ -1,10 +1,4 @@
-import type {
-  FontKey,
-  ScanProgress,
-  ScanScope,
-  ScanSummary,
-  TextNodeSnapshot,
-} from '../../shared/contracts';
+import type { FontKey, ScanProgress, ScanScope, ScanSummary, TextNodeSnapshot } from '../../shared/contracts';
 import { aggregateUsage, countMixedNodes, findMissingFonts } from '../../shared/aggregate';
 import { makeFontKey } from '../../shared/fontKey';
 import type { FontGateway, TextNodeRead } from '../gateway/types';
@@ -39,6 +33,9 @@ export function toSnapshot(
     hasMissingFont,
     textStyleId: node.textStyleId,
     isInstanceText: node.isInstanceText,
+    instanceDepth: node.instanceDepth,
+    isMainComponentText: node.isMainComponentText,
+    hasFontOverride: node.hasFontOverride,
     isHidden: !node.visible,
     isLocked: node.locked,
     sample: characters.slice(0, SAMPLE_LENGTH),

@@ -172,8 +172,17 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
       entries.push(skip('empty-text'));
       continue;
     }
-    if (node.isInstanceText && instancePolicy === 'skip') {
-      entries.push(skip('instance-main'));
+    if (node.isInstanceText) {
+      if (instancePolicy === 'skip' || instancePolicy === 'push-to-main') {
+        entries.push(skip('instance-main'));
+        continue;
+      }
+      if (instancePolicy === 'overrides-only' && !node.hasFontOverride) {
+        entries.push(skip('instance-no-override'));
+        continue;
+      }
+    } else if (node.isMainComponentText && instancePolicy === 'overrides-only') {
+      entries.push(skip('main-component'));
       continue;
     }
     if (node.isLocked) {
@@ -280,6 +289,10 @@ export function describeSkipReason(reason: SkipReason | undefined): string {
       return 'Missing font ignored';
     case 'instance-main':
       return 'Inside a component instance';
+    case 'instance-no-override':
+      return 'Instance text has no font override';
+    case 'main-component':
+      return 'Main component text is protected by overrides-only';
     case 'locked':
       return 'Locked in Figma';
     case 'style-linked':

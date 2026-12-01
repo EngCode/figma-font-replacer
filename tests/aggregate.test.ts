@@ -15,6 +15,9 @@ function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
     hasMissingFont: false,
     textStyleId: null,
     isInstanceText: false,
+    instanceDepth: 0,
+    isMainComponentText: false,
+    hasFontOverride: false,
     isHidden: false,
     isLocked: false,
     sample: 'Hello',
@@ -26,11 +29,7 @@ const available = new Set([INTER_REGULAR, INTER_BOLD, POPPINS_BOLD].map(makeFont
 
 describe('aggregateUsage', () => {
   it('groups nodes by font and counts them', () => {
-    const nodes = [
-      node({ nodeId: 'a' }),
-      node({ nodeId: 'b' }),
-      node({ nodeId: 'c', fonts: [INTER_BOLD] }),
-    ];
+    const nodes = [node({ nodeId: 'a' }), node({ nodeId: 'b' }), node({ nodeId: 'c', fonts: [INTER_BOLD] })];
     const groups = aggregateUsage(nodes);
     expect(groups).toHaveLength(2);
     expect(groups.at(0)?.key).toBe(makeFontKey(INTER_REGULAR));
@@ -72,7 +71,9 @@ describe('aggregateUsage', () => {
 
   it('sorts by count then key and is order-independent', () => {
     const nodes = [node({ nodeId: 'a' }), node({ nodeId: 'b', fonts: [INTER_BOLD] })];
-    expect(aggregateUsage(nodes).map((g) => g.key)).toEqual(aggregateUsage([...nodes].reverse()).map((g) => g.key));
+    expect(aggregateUsage(nodes).map((g) => g.key)).toEqual(
+      aggregateUsage([...nodes].reverse()).map((g) => g.key),
+    );
   });
 
   it('returns an empty array for no nodes', () => {

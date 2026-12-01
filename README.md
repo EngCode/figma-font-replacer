@@ -58,7 +58,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P7    | Missing-font substitution workflow                                   | 🚧 ignore list shipped; QA pending                  |
 | P8    | Text Style definition updates                                        | 🚧 Styles tab shipped; QA pending                   |
 | P9    | Font variables (per mode)                                            | 🚧 Variables tab shipped; QA pending                |
-| P10   | Component-instance policy engine                                     | ⏳                                                  |
+| P10   | Component-instance policy engine                                     | 🚧 policy engine shipped; selector pending          |
 | P11   | Performance hardening and v1.0                                       | ⏳                                                  |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
@@ -174,7 +174,12 @@ is clean.
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
-a lock setting exists, and the instance policy engine is P10.
+a lock setting exists.
+
+Instance text uses a four-way policy: `skip` leaves instances alone, `overrides-only`
+edits only direct `fontName` overrides and protects main-component text,
+`push-to-main` edits main-component text and skips instances, and `all` includes
+inherited instance text too. Plain text is always eligible.
 
 Local text style definitions have a separate planner (`stylePlanner.ts`) and apply
 service. The Styles tab lists every style with its font and linked-node count, lets you
@@ -335,7 +340,7 @@ validated on load and merge:
 | `uiWidth`           | `720`       | Clamped to 360–1400.                                                                                  |
 | `uiHeight`          | `560`       | Clamped to 320–1000.                                                                                  |
 | `showMixed`         | `true`      | Filter mixed-only font groups in the inventory.                                                       |
-| `instancePolicy`    | `skip`      | `skip`, `overrides-only` or `all`; only `skip` is fully wired until P10.                              |
+| `instancePolicy`    | `skip`      | `skip`, `overrides-only`, `push-to-main` or `all`; see the policy semantics above.                    |
 | `styleLinkedPolicy` | `skip`      | `skip` or `replace`; `replace` writes a local override on style-linked text (P8 updates definitions). |
 | `ignoredFontKeys`   | `[]`        | Missing fonts the user ignored; deduped, sorted and capped at 500.                                    |
 
@@ -384,7 +389,7 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 208 Vitest specs. Pure logic runs in a plain Node environment;
+`pnpm test` runs 210 Vitest specs. Pure logic runs in a plain Node environment;
 the six UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                   | Covers                                                          |
@@ -393,7 +398,7 @@ the six UI specs opt into jsdom with Testing Library — no Figma runtime anywhe
 | `messages.test.ts`     | Request/response validators, malformed payloads.                |
 | `aggregate.test.ts`    | Usage aggregation, missing fonts, mixed counts.                 |
 | `inventory.test.ts`    | Snapshot mapping, chunked scan, progress, cancel.               |
-| `planner.test.ts`      | Skip reasons, pairwise/consolidate totals, determinism.         |
+| `planner.test.ts`      | Skip reasons, instance policy matrix, totals, determinism.      |
 | `segments.test.ts`     | Gap-free runs, overlap normalisation, exclusions, coalescing.   |
 | `substitute.test.ts`   | Weight/slant/width/alias ranking, malformed style safety.       |
 | `stylePlanner.test.ts` | Local/remote style rules, target eligibility, determinism.      |
@@ -422,11 +427,11 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **85.11% statements / 82.59% branches /
-86.17% functions**. The safety-critical modules are above 90% statements —
+Coverage baseline (`pnpm coverage`, v8): **85.20% statements / 82.61% branches /
+86.23% functions**. The safety-critical modules are above 90% statements —
 `report.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%,
 `styleApply.ts` 97.3%, `variableApply.ts` 96.1%, `StylesPanel.tsx` 94.7%,
-`apply.ts` 94.9%, `planner.ts` 93.9%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%.
+`apply.ts` 94.9%, `planner.ts` 92.5%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%.
 Coverage is reported, not gated.
 
 ---
@@ -470,8 +475,9 @@ These are intentional, not bugs:
   optional all-modes copy. Non-binding variables stay read-only.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
   the preview and apply stay consistent until a lock setting exists.
-- Component-instance text is **skipped** by default; the other policy options are
-  placeholders until P10.
+- Component-instance text is **policy-driven**; `overrides-only` handles direct font
+  overrides, `push-to-main` edits masters and skips instances, and `all` includes
+  inherited text. The instance selector arrives in P10-T2.
 - No multi-file batch runs, no font fetching, no pairing recommendations.
 
 ---

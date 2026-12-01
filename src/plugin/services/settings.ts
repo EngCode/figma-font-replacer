@@ -36,6 +36,7 @@ export function mergeSettings(base: PluginSettings, patch: Partial<PluginSetting
   if (
     patch.instancePolicy === 'skip' ||
     patch.instancePolicy === 'overrides-only' ||
+    patch.instancePolicy === 'push-to-main' ||
     patch.instancePolicy === 'all'
   ) {
     next.instancePolicy = patch.instancePolicy;

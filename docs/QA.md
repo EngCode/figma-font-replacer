@@ -16,37 +16,37 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 208/208 pass in 21 files
+- `pnpm test` — 210/210 pass in 21 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 85.11% statements / 82.59% branches / 86.17% functions
+- `pnpm coverage` — 85.20% statements / 82.61% branches / 86.23% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
 
 `✅` = passed, `—` = not applicable, `⏳` = pending on Figma desktop.
 
-| Check                | Expected                                                   | Automated evidence                                           | Browser harness                                             | Figma desktop |
-| -------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- | ------------- |
-| Selection scan       | Only selected subtree; counts match                        | `inventory.test`, `fakeGateway.test`                         | ✅ 1 selected · 7 nodes · 4 fonts · 1 mixed                 | ⏳            |
-| Page scan            | Every text node on the page                                | `inventory.test`, `router.test`                              | ✅ 7 fonts · 1 mixed · 1 missing                            | ⏳            |
-| File scan            | All pages; no cross-page writes                            | `fakeGateway.test`, `inventory.test`                         | ✅ same fixture as page (single-page file)                  | ⏳            |
-| Single-font replace  | Whole-node rewrite, one undo step                          | `planner`, `apply`, `router`, `ui/replacePanel`              | ✅ applied 1 node, inventory rescanned                      | ⏳            |
-| Mixed-font node      | Per-range review, targets and exclusions; one undo step    | `planner`, `segments`, `apply`, `router`, `ui/segmentReview` | ✅ Hero body reviewed and resolved; exclusion round-trip    | ⏳            |
-| Missing font         | Detected, reported, never a target                         | `aggregate.test`, `planner.test`, `inventory.test`           | ✅ `1 missing` chip; report lists `missing sans::regular`   | ⏳            |
-| Locked node          | Skipped by the planner; no gateway failure                 | `planner.test`, `apply.test`                                 | ✅ report shows `locked` for CTA label                      | ⏳            |
-| Instance text        | Skipped by default; `all` includes it                      | `planner.test`, `router.test`, `ui/policy`                   | Fixture shows `instance-main`; policy path covered by tests | ⏳            |
-| Style-linked text    | Skipped by default; `replace` is explicit                  | `planner.test`, `router.test`, `ui/policy`                   | Fixture shows `style-linked`; policy path covered by tests  | ⏳            |
-| Empty text           | Skipped, no empty font list                                | `planner.test`                                               | —                                                           | ⏳            |
-| Stale plan           | `node-changed` / `node-deleted`, zero writes               | `apply.test`                                                 | —                                                           | ⏳            |
-| Apply confirmation   | File scope and >25 changes never auto-apply                | `ui/replacePanel`                                            | —                                                           | ⏳            |
-| Report text          | Deterministic, no `generatedAt`                            | `report.test`, `router.test`                                 | ✅ copied to clipboard                                      | ⏳            |
-| Report CSV           | RFC 4180, quoted commas/quotes/newlines, unicode           | `report.test` snapshot                                       | ✅ downloaded 548-byte CSV and inspected quoting            | ⏳            |
-| Report after apply   | Audit survives the post-apply rescan                       | `ui/replacePanel`                                            | ✅ report still rendered after apply                        | ⏳            |
-| Settings persistence | Validated merge, clamps, corrupt payloads ignored          | `router.test`, `fakeGateway.test`                            | In-memory only; reload resets the harness                   | ⏳            |
-| Undo grouping        | All writes before one `commitUndo`                         | `apply.test`                                                 | Harness `FakeGateway` records labels but cannot undo        | ⏳            |
-| Large file           | Chunked scan, progress, cancel; 1k/5k budgets in P11       | `inventory.test`                                             | —                                                           | ⏳            |
-| Clean clone          | `pnpm install && pnpm verify` green from the pushed commit | recorded below                                               | —                                                           | —             |
+| Check                | Expected                                                   | Automated evidence                                           | Browser harness                                            | Figma desktop |
+| -------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ------------- |
+| Selection scan       | Only selected subtree; counts match                        | `inventory.test`, `fakeGateway.test`                         | ✅ 1 selected · 7 nodes · 4 fonts · 1 mixed                | ⏳            |
+| Page scan            | Every text node on the page                                | `inventory.test`, `router.test`                              | ✅ 7 fonts · 1 mixed · 1 missing                           | ⏳            |
+| File scan            | All pages; no cross-page writes                            | `fakeGateway.test`, `inventory.test`                         | ✅ same fixture as page (single-page file)                 | ⏳            |
+| Single-font replace  | Whole-node rewrite, one undo step                          | `planner`, `apply`, `router`, `ui/replacePanel`              | ✅ applied 1 node, inventory rescanned                     | ⏳            |
+| Mixed-font node      | Per-range review, targets and exclusions; one undo step    | `planner`, `segments`, `apply`, `router`, `ui/segmentReview` | ✅ Hero body reviewed and resolved; exclusion round-trip   | ⏳            |
+| Missing font         | Detected, reported, never a target                         | `aggregate.test`, `planner.test`, `inventory.test`           | ✅ `1 missing` chip; report lists `missing sans::regular`  | ⏳            |
+| Locked node          | Skipped by the planner; no gateway failure                 | `planner.test`, `apply.test`                                 | ✅ report shows `locked` for CTA label                     | ⏳            |
+| Instance text        | Four policies: skip, overrides-only, push-to-main, all     | `planner.test`, `router.test`, `ui/policy`                   | Policy matrix covered in tests                             | ⏳            |
+| Style-linked text    | Skipped by default; `replace` is explicit                  | `planner.test`, `router.test`, `ui/policy`                   | Fixture shows `style-linked`; policy path covered by tests | ⏳            |
+| Empty text           | Skipped, no empty font list                                | `planner.test`                                               | —                                                          | ⏳            |
+| Stale plan           | `node-changed` / `node-deleted`, zero writes               | `apply.test`                                                 | —                                                          | ⏳            |
+| Apply confirmation   | File scope and >25 changes never auto-apply                | `ui/replacePanel`                                            | —                                                          | ⏳            |
+| Report text          | Deterministic, no `generatedAt`                            | `report.test`, `router.test`                                 | ✅ copied to clipboard                                     | ⏳            |
+| Report CSV           | RFC 4180, quoted commas/quotes/newlines, unicode           | `report.test` snapshot                                       | ✅ downloaded 548-byte CSV and inspected quoting           | ⏳            |
+| Report after apply   | Audit survives the post-apply rescan                       | `ui/replacePanel`                                            | ✅ report still rendered after apply                       | ⏳            |
+| Settings persistence | Validated merge, clamps, corrupt payloads ignored          | `router.test`, `fakeGateway.test`                            | In-memory only; reload resets the harness                  | ⏳            |
+| Undo grouping        | All writes before one `commitUndo`                         | `apply.test`                                                 | Harness `FakeGateway` records labels but cannot undo       | ⏳            |
+| Large file           | Chunked scan, progress, cancel; 1k/5k budgets in P11       | `inventory.test`                                             | —                                                          | ⏳            |
+| Clean clone          | `pnpm install && pnpm verify` green from the pushed commit | recorded below                                               | —                                                          | —             |
 
 ## P6/P7 addendum (2026-12-02, local commits)
 
@@ -70,6 +70,8 @@ pending.
 | Per-mode variable update       | ✅ Light/Dark values written independently; bindings/fields preserved     |
 | Variables tab                  | ✅ Light family → Poppins; Dark stayed Inter; All-modes weight 600/600    |
 | Unsupported variables          | ✅ unbound/typed errors surfaced; scans still work with no variables      |
+| Instance policy matrix         | ✅ plain/main/override/inherited/nested/locked across 4 policies          |
+| `overrides-only` master guard  | ✅ main-component text never planned; direct font overrides still replace |
 
 ## Figma desktop pass (required before tagging)
 
@@ -83,7 +85,7 @@ Run from a clean clone and record the Figma version, date and result for each ro
 | Undo                 | Press Ctrl/Cmd+Z once; confirm the whole run reverts                                      | ⏳     |
 | Locked node          | Confirm it is skipped by the plan and untouched after apply                               | ⏳     |
 | Style-linked node    | Default skip; enable **Replace** and confirm a local override appears                     | ⏳     |
-| Instance text        | Default skip; set **Include all instance text** and confirm the override changes          | ⏳     |
+| Instance text        | Try skip, overrides-only and push-to-main; verify masters and overrides follow the policy | ⏳     |
 | Missing font         | Confirm it is reported and cannot be chosen as a target                                   | ⏳     |
 | Mixed node           | Confirm it is listed with its runs and skipped by the plan                                | ⏳     |
 | Report copy          | Copy the text report and paste into a text editor                                         | ⏳     |

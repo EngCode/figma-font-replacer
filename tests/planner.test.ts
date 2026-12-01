@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TextNodeSnapshot } from '../src/shared/contracts';
+import type { InstancePolicy, TextNodeSnapshot } from '../src/shared/contracts';
 import { makeFontKey } from '../src/shared/fontKey';
 import {
   buildPlan,
@@ -20,6 +20,9 @@ function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
     hasMissingFont: false,
     textStyleId: null,
     isInstanceText: false,
+    instanceDepth: 0,
+    isMainComponentText: false,
+    hasFontOverride: false,
     isHidden: false,
     isLocked: false,
     sample: 'Hello',
@@ -254,11 +257,71 @@ describe('buildPlan', () => {
     expect(result.entries.at(0)?.reason).toBe('excluded');
   });
 
-  it('skips instance text by default and includes it with another policy', () => {
-    const instanceNode = node({ isInstanceText: true });
-    expect(plan([instanceNode]).entries.at(0)?.reason).toBe('instance-main');
-    expect(plan([instanceNode], { instancePolicy: 'overrides-only' }).entries.at(0)?.action).toBe('replace');
-    expect(plan([instanceNode], { instancePolicy: 'all' }).entries.at(0)?.action).toBe('replace');
+  it('applies the instance policy matrix to plain, main and instance text', () => {
+    const plain = node({ nodeId: 'plain' });
+    const main = node({ nodeId: 'main', isMainComponentText: true });
+    const inherited = node({ nodeId: 'inherited', isInstanceText: true, instanceDepth: 1 });
+    const override = node({
+      nodeId: 'override',
+      isInstanceText: true,
+      instanceDepth: 1,
+      hasFontOverride: true,
+    });
+    const nested = node({
+      nodeId: 'nested',
+      isInstanceText: true,
+      instanceDepth: 2,
+      hasFontOverride: true,
+    });
+    const nodes = [plain, main, inherited, override, nested];
+    const result = (policy: InstancePolicy) =>
+      Object.fromEntries(
+        plan(nodes, { instancePolicy: policy }).entries.map((entry) => [
+          entry.nodeId,
+          entry.action === 'replace' ? 'replace' : entry.reason,
+        ]),
+      );
+
+    expect(result('skip')).toEqual({
+      plain: 'replace',
+      main: 'replace',
+      inherited: 'instance-main',
+      override: 'instance-main',
+      nested: 'instance-main',
+    });
+    expect(result('overrides-only')).toEqual({
+      plain: 'replace',
+      main: 'main-component',
+      inherited: 'instance-no-override',
+      override: 'replace',
+      nested: 'replace',
+    });
+    expect(result('push-to-main')).toEqual({
+      plain: 'replace',
+      main: 'replace',
+      inherited: 'instance-main',
+      override: 'instance-main',
+      nested: 'instance-main',
+    });
+    expect(result('all')).toEqual({
+      plain: 'replace',
+      main: 'replace',
+      inherited: 'replace',
+      override: 'replace',
+      nested: 'replace',
+    });
+  });
+
+  it('never edits locked instance or main text', () => {
+    expect(
+      plan([node({ isInstanceText: true, instanceDepth: 1, hasFontOverride: true, isLocked: true })], {
+        instancePolicy: 'all',
+      }).entries.at(0)?.reason,
+    ).toBe('locked');
+    expect(
+      plan([node({ isMainComponentText: true, isLocked: true })], { instancePolicy: 'all' }).entries.at(0)
+        ?.reason,
+    ).toBe('locked');
   });
 
   it('skips locked nodes so the preview matches apply', () => {

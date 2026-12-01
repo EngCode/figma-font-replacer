@@ -435,6 +435,7 @@ export function isPluginSettings(value: unknown): value is PluginSettings {
   if (
     value.instancePolicy !== 'skip' &&
     value.instancePolicy !== 'overrides-only' &&
+    value.instancePolicy !== 'push-to-main' &&
     value.instancePolicy !== 'all'
   ) {
     return false;

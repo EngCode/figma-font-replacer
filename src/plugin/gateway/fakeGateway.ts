@@ -19,7 +19,7 @@ import {
   type TextNodeRef,
 } from './types';
 
-export type FakeNodeType = 'FRAME' | 'GROUP' | 'COMPONENT' | 'INSTANCE' | 'PAGE' | 'TEXT';
+export type FakeNodeType = 'FRAME' | 'GROUP' | 'COMPONENT' | 'COMPONENT_SET' | 'INSTANCE' | 'PAGE' | 'TEXT';
 
 export interface FakeTextSpec {
   characters?: string;
@@ -30,6 +30,8 @@ export interface FakeTextSpec {
   textStyleId?: string | null;
   locked?: boolean;
   visible?: boolean;
+  /** Direct fontName override on the nearest instance. */
+  fontOverride?: boolean;
   /** Variable IDs bound to this node's text fields. */
   boundVariables?: Partial<Record<'fontFamily' | 'fontStyle' | 'fontWeight', string[]>>;
 }
@@ -154,17 +156,25 @@ export class FakeGateway implements FontGateway {
   async readNode(nodeId: string): Promise<TextNodeRead | null> {
     const found = this.locate(this.tree, nodeId, false);
     if (!found || found.node.type !== 'TEXT') return null;
-    const { node, instanceAncestor } = found;
+    const { node } = found;
     const spec = node.text;
     if (!spec) return null;
     const characters = spec.characters ?? '';
+    const ancestors = this.ancestorsOf(this.tree, nodeId, []) ?? [];
+    const instanceDepth = ancestors.filter((ancestor) => ancestor.type === 'INSTANCE').length;
+    const isMainComponentText =
+      instanceDepth === 0 &&
+      ancestors.some((ancestor) => ancestor.type === 'COMPONENT' || ancestor.type === 'COMPONENT_SET');
     return {
       id: node.id,
       name: node.name,
       characters,
       fonts: uniqueFonts(spec.fonts),
       textStyleId: spec.textStyleId ?? null,
-      isInstanceText: instanceAncestor,
+      isInstanceText: instanceDepth > 0,
+      instanceDepth,
+      isMainComponentText,
+      hasFontOverride: instanceDepth > 0 && (spec.fontOverride ?? false),
       visible: spec.visible ?? true,
       locked: spec.locked ?? false,
     };
@@ -403,6 +413,15 @@ export class FakeGateway implements FontGateway {
     if (node.id === id) return node;
     for (const child of node.children ?? []) {
       const hit = this.findById(child, id);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  private ancestorsOf(node: FakeNodeSpec, id: string, path: FakeNodeSpec[]): FakeNodeSpec[] | null {
+    if (node.id === id) return path;
+    for (const child of node.children ?? []) {
+      const hit = this.ancestorsOf(child, id, [...path, node]);
       if (hit) return hit;
     }
     return null;

@@ -17,6 +17,9 @@ export interface TextNodeRead {
   fonts: FontRef[];
   textStyleId: string | null;
   isInstanceText: boolean;
+  instanceDepth: number;
+  isMainComponentText: boolean;
+  hasFontOverride: boolean;
   visible: boolean;
   locked: boolean;
 }

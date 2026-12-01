@@ -472,9 +472,8 @@ export function App({ transport }: AppProps): JSX.Element {
                   }
                 >
                   <option value="skip">Skip instance text</option>
-                  <option value="overrides-only" disabled>
-                    Overrides only — P10
-                  </option>
+                  <option value="overrides-only">Only existing font overrides</option>
+                  <option value="push-to-main">Main component text only</option>
                   <option value="all">Include all instance text</option>
                 </select>
               </label>
@@ -505,8 +504,10 @@ export function App({ transport }: AppProps): JSX.Element {
               </label>
             </div>
             <p className="settingsHint">
-              Style-linked text is skipped by default because replacing it creates a local override while the
-              text style definition stays unchanged (P8). “Overrides only” for instances arrives with P10.
+              Style-linked text is skipped by default; the Styles tab updates local definitions. Instance
+              policies: “skip” leaves instance text alone, “only existing font overrides” edits direct font
+              overrides, “main component text only” pushes to masters, and “all” includes inherited instance
+              text.
             </p>
             <dl className="meta">
               <dt>Available fonts</dt>

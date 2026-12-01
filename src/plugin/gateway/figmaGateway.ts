@@ -124,15 +124,24 @@ export class FigmaGateway implements FontGateway {
       fonts = [toFontRef(node.fontName)];
     }
 
-    let isInstanceText = false;
+    let instanceDepth = 0;
+    let isMainComponentText = false;
+    let nearestInstance: InstanceNode | null = null;
     let parent: BaseNode | null = node.parent;
     while (parent) {
       if (parent.type === 'INSTANCE') {
-        isInstanceText = true;
-        break;
+        instanceDepth += 1;
+        if (!nearestInstance) nearestInstance = parent;
+      } else if (instanceDepth === 0 && (parent.type === 'COMPONENT' || parent.type === 'COMPONENT_SET')) {
+        isMainComponentText = true;
       }
       parent = parent.parent;
     }
+
+    const hasFontOverride =
+      nearestInstance?.overrides.some(
+        (override) => override.id === node.id && override.overriddenFields.includes('fontName'),
+      ) ?? false;
 
     return {
       id: node.id,
@@ -140,7 +149,10 @@ export class FigmaGateway implements FontGateway {
       characters: node.characters,
       fonts,
       textStyleId: node.textStyleId === figma.mixed ? null : node.textStyleId,
-      isInstanceText,
+      isInstanceText: instanceDepth > 0,
+      instanceDepth,
+      isMainComponentText,
+      hasFontOverride,
       visible: node.visible,
       locked: node.locked,
     };

@@ -29,6 +29,8 @@ export type SkipReason =
   | 'already-target'
   | 'excluded'
   | 'instance-main'
+  | 'instance-no-override'
+  | 'main-component'
   | 'locked'
   | 'style-linked'
   | 'ignored'
@@ -58,6 +60,12 @@ export interface TextNodeSnapshot {
   textStyleId: string | null;
   /** Text override living inside a component instance. */
   isInstanceText: boolean;
+  /** Number of INSTANCE ancestors (0 outside instances, 2+ nested). */
+  instanceDepth: number;
+  /** Text owned by a main component/component set, not an instance. */
+  isMainComponentText: boolean;
+  /** Existing direct fontName override on the nearest instance. */
+  hasFontOverride: boolean;
   isHidden: boolean;
   isLocked: boolean;
   /** First characters of the node, trimmed for table previews. */
@@ -185,7 +193,7 @@ export interface ReplacementPlan {
   generatedAt: number;
 }
 
-export type InstancePolicy = 'skip' | 'overrides-only' | 'all';
+export type InstancePolicy = 'skip' | 'overrides-only' | 'push-to-main' | 'all';
 
 /** What to do with text nodes linked to a text style. P8 updates style definitions. */
 export type StyleLinkedPolicy = 'skip' | 'replace';
