@@ -97,6 +97,7 @@ Figma's plugin iframe cannot fetch sibling assets from the sandbox.
 | `pnpm typecheck`  | Strict TypeScript check (`tsc --noEmit`).        |
 | `pnpm test`       | Run the Vitest suite once.                       |
 | `pnpm test:watch` | Watch mode for tests.                            |
+| `pnpm coverage`   | Run the suite and print the coverage baseline.   |
 | `pnpm build`      | Clean `dist/` and bundle plugin + UI.            |
 | `pnpm watch`      | Rebuild on change while developing in Figma.     |
 | `pnpm dev:ui`     | Serve `dist/ui.html` on `http://127.0.0.1:5175`. |
@@ -335,7 +336,8 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 99 Vitest specs in a plain Node environment — no Figma runtime:
+`pnpm test` runs 113 Vitest specs. Pure logic runs in a plain Node environment;
+the two UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                  | Covers                                                    |
 | --------------------- | --------------------------------------------------------- |
@@ -344,16 +346,26 @@ they are useful for re-publishing a release whose artifacts were lost.
 | `aggregate.test.ts`   | Usage aggregation, missing fonts, mixed counts.           |
 | `inventory.test.ts`   | Snapshot mapping, chunked scan, progress, cancel.         |
 | `planner.test.ts`     | Skip reasons, pairwise/consolidate totals, determinism.   |
-| `apply.test.ts`       | Preload-before-write, partial failures, one undo commit.  |
+| `apply.test.ts`       | Preload-before-write, stale-node guard, partial failures. |
 | `fakeGateway.test.ts` | Tree traversal, scopes, mutations, styled runs, metadata. |
 | `router.test.ts`      | Every request variant, settings merge, error envelopes.   |
+| `ui/replacePanel`     | Plan invalidation, apply confirmation, post-apply rescan. |
+| `ui/policy`           | Style-linked and instance settings reach the next plan.   |
 
 Key invariants asserted by the suite:
 
 - Plan generation performs **zero** writes.
-- Apply performs **zero** writes when a target font fails to load.
+- Apply performs **zero** writes when a target font fails to load or a node
+  changed since the preview.
 - Every request resolves to exactly one typed response, even when the gateway throws.
 - `changed + skipped + failed` always equals the plan total.
+- Editing a mapping or a planning setting discards the current plan.
+- File-wide and 25+ change runs never send `apply` before confirmation.
+
+Coverage baseline (`pnpm coverage`, v8): **78.05% statements / 81.56% branches /
+76.56% functions**. The safety-critical modules are above 90% statements —
+`apply.ts` 98.3%, `ReplacePanel.tsx` 91.9%, `planner.ts` 92.5%, `router.ts` 92.7%.
+Coverage is reported, not gated.
 
 ---
 

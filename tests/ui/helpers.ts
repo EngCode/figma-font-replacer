@@ -1,0 +1,180 @@
+import { act } from '@testing-library/react';
+import type {
+  ApplySummary,
+  FontRef,
+  PluginSettings,
+  ReplacementPlan,
+  ReplacementPlanEntry,
+  ScanScope,
+  ScanSummary,
+} from '../../src/shared/contracts';
+import { DEFAULT_SETTINGS } from '../../src/shared/contracts';
+import type { PluginResponse, UiRequest } from '../../src/shared/messages';
+import type { PluginRouter } from '../../src/plugin/router';
+import type { UiTransport } from '../../src/ui/transport';
+
+export const INTER: FontRef = { family: 'Inter', style: 'Regular' };
+export const INTER_BOLD: FontRef = { family: 'Inter', style: 'Bold' };
+export const POPPINS_BOLD: FontRef = { family: 'Poppins', style: 'Bold' };
+
+export const READY: Extract<PluginResponse, { type: 'ready' }> = {
+  type: 'ready',
+  info: {
+    documentName: 'Test file',
+    pageName: 'Page 1',
+    pageId: '1:1',
+    selectionCount: 1,
+    textNodeCount: 2,
+  },
+  fonts: [INTER, INTER_BOLD, POPPINS_BOLD],
+  styles: [],
+  settings: { ...DEFAULT_SETTINGS, scope: 'page' },
+};
+
+export const SCAN: ScanSummary = {
+  scope: 'page',
+  documentName: 'Test file',
+  pageName: 'Page 1',
+  selectionCount: 1,
+  scannedTextNodes: 2,
+  availableFonts: [INTER, POPPINS_BOLD],
+  groups: [
+    {
+      key: 'inter::regular',
+      font: INTER,
+      count: 2,
+      nodeIds: ['n1', 'n2'],
+      mixedNodeIds: [],
+      styleLinkedNodeIds: [],
+      instanceNodeIds: [],
+      missing: false,
+    },
+  ],
+  nodes: [],
+  missingFontKeys: [],
+  mixedNodeCount: 0,
+  cancelled: false,
+  durationMs: 12,
+};
+
+function replacementEntries(count: number): ReplacementPlanEntry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    nodeId: `n${index + 1}`,
+    nodeName: `Node ${index + 1}`,
+    from: [INTER],
+    to: POPPINS_BOLD,
+    action: 'replace' as const,
+    wholeNode: true,
+    ranges: [{ start: 0, end: 5 }],
+  }));
+}
+
+export interface PlanOptions {
+  replace?: number;
+  skip?: number;
+  scope?: ScanScope;
+}
+
+export function planResponse(options: PlanOptions = {}): Extract<PluginResponse, { type: 'planResult' }> {
+  const replace = options.replace ?? 1;
+  const skip = options.skip ?? 0;
+  const entries = replacementEntries(replace);
+  const plan: ReplacementPlan = {
+    mode: 'pairwise',
+    scope: options.scope ?? 'page',
+    entries,
+    totals: { total: replace + skip, replace, skip },
+    mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+    generatedAt: 0,
+  };
+  return { type: 'planResult', plan };
+}
+
+export function applyResponse(
+  changed: number,
+  overrides: Partial<ApplySummary> = {},
+): Extract<PluginResponse, { type: 'applyResult' }> {
+  return {
+    type: 'applyResult',
+    summary: {
+      total: changed,
+      changed,
+      skipped: 0,
+      failed: 0,
+      durationMs: 5,
+      entries: [],
+      errors: [],
+      ...overrides,
+    },
+  };
+}
+
+export function readyResponse(
+  settings: Partial<PluginSettings> = {},
+): Extract<PluginResponse, { type: 'ready' }> {
+  return { ...READY, settings: { ...READY.settings, ...settings } };
+}
+
+/** Records outgoing requests and lets a test emit plugin responses. */
+export class TestTransport implements UiTransport {
+  readonly requests: UiRequest[] = [];
+  private readonly listeners = new Set<(response: PluginResponse) => void>();
+
+  send = (request: UiRequest): void => {
+    this.requests.push(request);
+  };
+
+  subscribe = (listener: (response: PluginResponse) => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  emit(response: PluginResponse): void {
+    for (const listener of [...this.listeners]) listener(response);
+  }
+
+  ofType<T extends UiRequest['type']>(type: T): Array<Extract<UiRequest, { type: T }>> {
+    return this.requests.filter(
+      (request): request is Extract<UiRequest, { type: T }> => request.type === type,
+    );
+  }
+}
+
+/**
+ * Runs requests through the real router in order, so a settings change is always
+ * processed before the plan request that follows it.
+ */
+export function createRouterTransport(router: PluginRouter): UiTransport {
+  const listeners = new Set<(response: PluginResponse) => void>();
+  let queue: Promise<void> = Promise.resolve();
+
+  return {
+    send(request) {
+      queue = queue.then(async () => {
+        try {
+          const response = await router.handle(request);
+          act(() => {
+            for (const listener of [...listeners]) listener(response);
+          });
+        } catch (error) {
+          act(() => {
+            for (const listener of [...listeners]) {
+              listener({
+                type: 'error',
+                error: { code: 'internal', message: error instanceof Error ? error.message : String(error) },
+              });
+            }
+          });
+        }
+      });
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}

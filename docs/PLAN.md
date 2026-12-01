@@ -318,8 +318,8 @@ Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1�
 P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview) and P5-T3 (settings persistence).
 
 Post-review safety hardening (stale-plan revalidation, locked/style-linked planning
-policies, apply confirmation, post-apply rescan) shipped as `FSW-252`. UI-level tests
-for those flows are tracked as `FSW-253`.
+policies, apply confirmation, post-apply rescan) shipped as `FSW-252`. UI-level safety
+tests shipped as `FSW-253` (113 specs; coverage baseline in README).
 
 ---
 
