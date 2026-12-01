@@ -13,6 +13,7 @@ import type {
   ScanProgress,
   ScanScope,
   ScanSummary,
+  TextRun,
   TextStyleInfo,
 } from './contracts';
 import { uniqueFonts } from './fontKey';
@@ -29,6 +30,7 @@ export type UiRequest =
   | { type: 'preview'; plan: ReplacementPlan }
   | { type: 'apply'; plan: ReplacementPlan; confirm: boolean }
   | { type: 'locate'; nodeId: string }
+  | { type: 'inspectNode'; nodeId: string }
   | { type: 'exportAudit'; report: AuditReport; format: 'csv' | 'text' }
   | { type: 'listStyles' }
   | { type: 'getSettings' }
@@ -48,6 +50,7 @@ export type PluginResponse =
   | { type: 'applyResult'; summary: ApplySummary }
   | { type: 'exportResult'; filename: string; content: string }
   | { type: 'stylesResult'; styles: TextStyleInfo[] }
+  | { type: 'runsResult'; nodeId: string; runs: TextRun[] }
   | { type: 'settingsResult'; settings: PluginSettings }
   | { type: 'notify'; message: string; level: 'info' | 'success' | 'error' }
   | { type: 'error'; error: PluginError; requestType?: string };
@@ -210,8 +213,18 @@ function isTextStyleInfo(value: unknown): value is TextStyleInfo {
   );
 }
 
-const isErrorCode = (value: unknown): value is PluginError['code'] => isString(value);
-const isPluginError = (value: unknown): value is PluginError =>
+export function isTextRun(value: unknown): value is TextRun {
+  return (
+    isObject(value) &&
+    isNumber(value.start) &&
+    isNumber(value.end) &&
+    value.end >= value.start &&
+    isString(value.text) &&
+    readFont(value.font) !== null
+  );
+}
+
+const isErrorCode = (value: unknown): value is PluginError['code'] => isString(value);const isPluginError = (value: unknown): value is PluginError =>
   isObject(value) && isErrorCode(value.code) && isString(value.message);
 
 export function isPluginSettings(value: unknown): value is PluginSettings {
@@ -267,6 +280,12 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
       return isString(input.nodeId) && input.nodeId
         ? ok({ type: 'locate', nodeId: input.nodeId })
         : err('invalid-payload', 'locate requires a nodeId.');
+    }
+
+    case 'inspectNode': {
+      return isString(input.nodeId) && input.nodeId
+        ? ok({ type: 'inspectNode', nodeId: input.nodeId })
+        : err('invalid-payload', 'inspectNode requires a nodeId.');
     }
 
     case 'exportAudit': {
@@ -352,6 +371,13 @@ export function parsePluginResponse(input: unknown): Result<PluginResponse> {
         return err('invalid-payload', 'Malformed stylesResult.');
       }
       return ok({ type: 'stylesResult', styles: input.styles });
+    }
+
+    case 'runsResult': {
+      if (!isString(input.nodeId) || !Array.isArray(input.runs) || !input.runs.every(isTextRun)) {
+        return err('invalid-payload', 'Malformed runsResult.');
+      }
+      return ok({ type: 'runsResult', nodeId: input.nodeId, runs: input.runs });
     }
 
     case 'settingsResult':

@@ -1,17 +1,33 @@
-import { useMemo, useState } from 'react';
-import type { ScanSummary } from '../../shared/contracts';
+import { Fragment, useMemo, useState } from 'react';
+import type { ScanSummary, TextRun } from '../../shared/contracts';
+import { fontLabel } from '../../shared/fontKey';
 
 export interface InventoryTableProps {
   summary: ScanSummary;
   showMixed: boolean;
+  runsByNode: Record<string, TextRun[]>;
   onLocate: (nodeId: string) => void;
+  onInspect: (nodeId: string) => void;
 }
 
 type SortMode = 'count' | 'name';
 
-export function InventoryTable({ summary, showMixed, onLocate }: InventoryTableProps): JSX.Element {
+export function InventoryTable({
+  summary,
+  showMixed,
+  runsByNode,
+  onLocate,
+  onInspect,
+}: InventoryTableProps): JSX.Element {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortMode>('count');
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const nodeNames = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const node of summary.nodes) map.set(node.nodeId, node.name);
+    return map;
+  }, [summary.nodes]);
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -85,41 +101,87 @@ export function InventoryTable({ summary, showMixed, onLocate }: InventoryTableP
           <tbody>
             {rows.map((group) => {
               const firstNode = group.nodeIds.at(0);
+              const isExpanded = expanded === group.key;
               return (
-                <tr key={group.key} className={group.missing ? 'table__row--missing' : undefined}>
-                  <td>
-                    <span className="fontName">{group.font.family}</span>
-                    <span className="fontStyle">{group.font.style}</span>
-                  </td>
-                  <td className="table__num">{group.count}</td>
-                  <td>
-                    <span className="badges">
-                      {group.missing ? <span className="chip chip--danger">missing</span> : null}
-                      {group.mixedNodeIds.length > 0 ? (
-                        <span className="chip chip--warn" title={`${group.mixedNodeIds.length} mixed nodes`}>
-                          mixed ×{group.mixedNodeIds.length}
-                        </span>
+                <Fragment key={group.key}>
+                  <tr className={group.missing ? 'table__row--missing' : undefined}>
+                    <td>
+                      <span className="fontName">{group.font.family}</span>
+                      <span className="fontStyle">{group.font.style}</span>
+                    </td>
+                    <td className="table__num">{group.count}</td>
+                    <td>
+                      <span className="badges">
+                        {group.missing ? <span className="chip chip--danger">missing</span> : null}
+                        {group.mixedNodeIds.length > 0 ? (
+                          <button
+                            type="button"
+                            className="chip chip--warn chip--button"
+                            aria-expanded={isExpanded}
+                            title={`${group.mixedNodeIds.length} mixed nodes — show runs`}
+                            onClick={() => setExpanded(isExpanded ? null : group.key)}
+                          >
+                            mixed ×{group.mixedNodeIds.length}
+                          </button>
+                        ) : null}
+                        {group.styleLinkedNodeIds.length > 0 ? (
+                          <span className="chip" title="Linked to a text style">
+                            style ×{group.styleLinkedNodeIds.length}
+                          </span>
+                        ) : null}
+                        {group.instanceNodeIds.length > 0 ? (
+                          <span className="chip" title="Inside component instances">
+                            instance ×{group.instanceNodeIds.length}
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
+                    <td className="table__actions">
+                      {firstNode ? (
+                        <button type="button" className="linkButton" onClick={() => onLocate(firstNode)}>
+                          Locate
+                        </button>
                       ) : null}
-                      {group.styleLinkedNodeIds.length > 0 ? (
-                        <span className="chip" title="Linked to a text style">
-                          style ×{group.styleLinkedNodeIds.length}
-                        </span>
-                      ) : null}
-                      {group.instanceNodeIds.length > 0 ? (
-                        <span className="chip" title="Inside component instances">
-                          instance ×{group.instanceNodeIds.length}
-                        </span>
-                      ) : null}
-                    </span>
-                  </td>
-                  <td className="table__actions">
-                    {firstNode ? (
-                      <button type="button" className="linkButton" onClick={() => onLocate(firstNode)}>
-                        Locate
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+
+                  {isExpanded ? (
+                    <tr className="inventory__detail">
+                      <td colSpan={4}>
+                        <ul className="runs">
+                          {group.mixedNodeIds.map((nodeId) => {
+                            const runs = runsByNode[nodeId];
+                            return (
+                              <li key={nodeId} className="runs__node">
+                                <div className="runs__head">
+                                  <span className="runs__name">{nodeNames.get(nodeId) ?? nodeId}</span>
+                                  {runs ? null : (
+                                    <button type="button" className="linkButton" onClick={() => onInspect(nodeId)}>
+                                      Show runs
+                                    </button>
+                                  )}
+                                </div>
+                                {runs ? (
+                                  <ul className="runs__list">
+                                    {runs.map((run) => (
+                                      <li key={`${run.start}-${run.end}`} className="runs__run">
+                                        <span className="runs__font">{fontLabel(run.font)}</span>
+                                        <span className="runs__range">
+                                          {run.start}–{run.end}
+                                        </span>
+                                        <span className="runs__text">“{run.text.slice(0, 48)}”</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : null}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
               );
             })}
           </tbody>

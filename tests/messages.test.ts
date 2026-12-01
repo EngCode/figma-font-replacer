@@ -74,6 +74,8 @@ describe('parseUiRequest', () => {
     expect(parseUiRequest({ type: 'resize', width: '700', height: 500 }).ok).toBe(false);
     expect(parseUiRequest({ type: 'locate', nodeId: '1:2' }).ok).toBe(true);
     expect(parseUiRequest({ type: 'locate', nodeId: '' }).ok).toBe(false);
+    expect(parseUiRequest({ type: 'inspectNode', nodeId: '1:2' }).ok).toBe(true);
+    expect(parseUiRequest({ type: 'inspectNode' }).ok).toBe(false);
   });
 });
 
@@ -138,6 +140,19 @@ describe('parsePluginResponse', () => {
     const parsed = parsePluginResponse({ type: 'error', error: { code: 'internal', message: 'boom' }, requestType: 'scan' });
     expect(parsed.ok).toBe(true);
     if (parsed.ok && parsed.data.type === 'error') expect(parsed.data.error.code).toBe('internal');
+  });
+
+  it('validates run breakdowns', () => {
+    const good = {
+      type: 'runsResult',
+      nodeId: '1:2',
+      runs: [{ start: 0, end: 5, font: { family: 'Inter', style: 'Bold' }, text: 'Hello' }],
+    };
+    expect(parsePluginResponse(good).ok).toBe(true);
+    const badFont = { ...good, runs: [{ ...good.runs[0], font: { family: 'Inter' } }] };
+    expect(parsePluginResponse(badFont).ok).toBe(false);
+    const badRange = { ...good, runs: [{ ...good.runs[0], start: 5, end: 1 }] };
+    expect(parsePluginResponse(badRange).ok).toBe(false);
   });
 });
 

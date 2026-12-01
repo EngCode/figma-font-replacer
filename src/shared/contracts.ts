@@ -33,6 +33,14 @@ export type SkipReason =
   | 'not-text'
   | 'missing-source-font';
 
+/** A contiguous stretch of text using one font. */
+export interface TextRun {
+  start: number;
+  end: number;
+  font: FontRef;
+  text: string;
+}
+
 /** Per-node read model produced by the gateway, before aggregation. */
 export interface TextNodeSnapshot {
   nodeId: string;

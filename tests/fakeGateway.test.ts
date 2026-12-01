@@ -112,6 +112,55 @@ describe('FakeGateway mutations', () => {
   });
 });
 
+describe('FakeGateway runs', () => {
+  it('returns one run for a single-font node', async () => {
+    const gateway = createGateway();
+    expect(await gateway.readRuns('t1')).toEqual([
+      { start: 0, end: 5, font: INTER_REGULAR, text: 'Hello' },
+    ]);
+  });
+
+  it('splits mixed text evenly across fonts by default', async () => {
+    const gateway = createGateway();
+    expect(await gateway.readRuns('mixed')).toEqual([
+      { start: 0, end: 2, font: INTER_REGULAR, text: 'ab' },
+      { start: 2, end: 3, font: POPPINS_BOLD, text: 'c' },
+    ]);
+  });
+
+  it('honours explicit run boundaries', async () => {
+    const spec: FakeNodeSpec = {
+      id: 'p',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 't',
+          name: 'T',
+          type: 'TEXT',
+          text: {
+            characters: 'Hello world',
+            fonts: [INTER_REGULAR, INTER_BOLD],
+            runs: [
+              { start: 0, end: 5, font: INTER_REGULAR },
+              { start: 6, end: 11, font: INTER_BOLD },
+            ],
+          },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: spec, availableFonts: AVAILABLE_FONTS });
+    const runs = await gateway.readRuns('t');
+    expect(runs?.map((run) => run.text)).toEqual(['Hello', 'world']);
+  });
+
+  it('returns an empty list for empty text and null for unknown nodes', async () => {
+    const gateway = createGateway();
+    expect(await gateway.readRuns('empty')).toEqual([]);
+    expect(await gateway.readRuns('nope')).toBeNull();
+  });
+});
+
 describe('FakeGateway document metadata', () => {
   it('reports document info', async () => {
     const gateway = createGateway(['frame', 't1']);

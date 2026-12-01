@@ -3,6 +3,7 @@ import type {
   FontRef,
   PluginSettings,
   ScanScope,
+  TextRun,
   TextStyleInfo,
 } from '../../shared/contracts';
 
@@ -43,6 +44,8 @@ export interface FontGateway {
 
   listTextNodeIds(scope: ScanScope): Promise<TextNodeRef[]>;
   readNode(nodeId: string): Promise<TextNodeRead | null>;
+  /** Styled-text runs for one node, used by the mixed-node inspector. */
+  readRuns(nodeId: string): Promise<TextRun[] | null>;
   setNodeFont(nodeId: string, font: FontRef): Promise<void>;
   setNodeRangeFont(nodeId: string, start: number, end: number, font: FontRef): Promise<void>;
   selectAndZoom(nodeId: string): Promise<void>;

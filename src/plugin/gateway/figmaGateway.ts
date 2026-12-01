@@ -3,6 +3,7 @@ import type {
   FontRef,
   PluginSettings,
   ScanScope,
+  TextRun,
   TextStyleInfo,
 } from '../../shared/contracts';
 import { SETTINGS_KEY } from '../../shared/contracts';
@@ -135,6 +136,18 @@ export class FigmaGateway implements FontGateway {
       visible: node.visible,
       locked: node.locked,
     };
+  }
+
+  async readRuns(nodeId: string): Promise<TextRun[] | null> {
+    const node = await figma.getNodeByIdAsync(nodeId);
+    if (!isTextNode(node)) return null;
+    if (node.characters.length === 0) return [];
+    return node.getStyledTextSegments(['fontName']).map((segment) => ({
+      start: segment.start,
+      end: segment.end,
+      font: toFontRef(segment.fontName),
+      text: segment.characters,
+    }));
   }
 
   async setNodeFont(nodeId: string, font: FontRef): Promise<void> {

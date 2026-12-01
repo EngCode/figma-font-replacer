@@ -599,6 +599,77 @@ select {
   gap: 4px;
 }
 
+.chip--button {
+  cursor: pointer;
+  font: inherit;
+  font-size: inherit;
+}
+
+.chip--button:hover {
+  filter: brightness(0.96);
+  text-decoration: underline;
+}
+
+.inventory__detail td {
+  background: var(--bg-secondary);
+  padding: 8px 12px 10px;
+}
+
+.runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.runs__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.runs__name {
+  font-weight: 500;
+}
+
+.runs__list {
+  margin: 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+  border-left: 2px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.runs__run {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.runs__font {
+  font-weight: 500;
+  min-width: 120px;
+}
+
+.runs__range {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.runs__text {
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .replace {
   display: flex;
   flex-direction: column;

@@ -9,6 +9,7 @@ import type {
   ReplacementPlan,
   ScanScope,
   ScanSummary,
+  TextRun,
   TextStyleInfo,
 } from '../shared/contracts';
 import type { PluginResponse, UiRequest } from '../shared/messages';
@@ -48,6 +49,7 @@ export function App({ transport }: AppProps): JSX.Element {
   const [notice, setNotice] = useState<string | null>(null);
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
   const [applyResult, setApplyResult] = useState<ApplySummary | null>(null);
+  const [runsByNode, setRunsByNode] = useState<Record<string, TextRun[]>>({});
 
   useEffect(() => {
     const unsubscribe = transport.subscribe((response: PluginResponse) => {
@@ -75,6 +77,9 @@ export function App({ transport }: AppProps): JSX.Element {
         case 'applyResult':
           setApplyResult(response.summary);
           setBusy(false);
+          break;
+        case 'runsResult':
+          setRunsByNode((current) => ({ ...current, [response.nodeId]: response.runs }));
           break;
         case 'scanProgress':
           setBusy(response.progress.phase !== 'done');
@@ -199,7 +204,9 @@ export function App({ transport }: AppProps): JSX.Element {
                 <InventoryTable
                   summary={scan}
                   showMixed={session.settings.showMixed}
+                  runsByNode={runsByNode}
                   onLocate={(nodeId) => send({ type: 'locate', nodeId })}
+                  onInspect={(nodeId) => send({ type: 'inspectNode', nodeId })}
                 />
               ) : (
                 <p className="placeholder">

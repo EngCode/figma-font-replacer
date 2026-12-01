@@ -3,6 +3,7 @@ import type {
   FontRef,
   PluginSettings,
   ScanScope,
+  TextRun,
   TextStyleInfo,
 } from '../../shared/contracts';
 import { DEFAULT_SETTINGS } from '../../shared/contracts';
@@ -15,6 +16,8 @@ export interface FakeTextSpec {
   characters?: string;
   /** One entry = single-font node, several = mixed node. */
   fonts: FontRef[];
+  /** Optional explicit run boundaries for mixed nodes (defaults to an even split). */
+  runs?: Array<{ start: number; end: number; font: FontRef }>;
   textStyleId?: string | null;
   locked?: boolean;
   visible?: boolean;
@@ -130,6 +133,41 @@ export class FakeGateway implements FontGateway {
       visible: spec.visible ?? true,
       locked: spec.locked ?? false,
     };
+  }
+
+  async readRuns(nodeId: string): Promise<TextRun[] | null> {
+    const found = this.locate(this.tree, nodeId, false);
+    if (!found || found.node.type !== 'TEXT') return null;
+    const spec = found.node.text;
+    if (!spec) return null;
+    const characters = spec.characters ?? '';
+    if (characters.length === 0) return [];
+
+    if (spec.runs && spec.runs.length > 0) {
+      return spec.runs.map((run) => ({
+        start: run.start,
+        end: run.end,
+        font: run.font,
+        text: characters.slice(run.start, run.end),
+      }));
+    }
+
+    const fonts = uniqueFonts(spec.fonts);
+    if (fonts.length <= 1) {
+      const font = fonts[0] ?? { family: 'Inter', style: 'Regular' };
+      return [{ start: 0, end: characters.length, font, text: characters }];
+    }
+
+    const chunk = Math.ceil(characters.length / fonts.length);
+    const runs: TextRun[] = [];
+    let offset = 0;
+    for (const font of fonts) {
+      if (offset >= characters.length) break;
+      const end = Math.min(characters.length, offset + chunk);
+      runs.push({ start: offset, end, font, text: characters.slice(offset, end) });
+      offset = end;
+    }
+    return runs;
   }
 
   async setNodeFont(nodeId: string, font: FontRef): Promise<void> {

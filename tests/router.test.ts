@@ -189,6 +189,25 @@ describe('PluginRouter', () => {
     expect(response.message).toContain('Nothing to cancel');
   });
 
+  it('inspects a node and returns its styled runs', async () => {
+    const { router } = setup();
+    const response = (await router.handle({ type: 'inspectNode', nodeId: 't1' })) as Extract<
+      PluginResponse,
+      { type: 'runsResult' }
+    >;
+    expect(response.type).toBe('runsResult');
+    expect(response.runs).toEqual([{ start: 0, end: 5, font: INTER_REGULAR, text: 'Hello' }]);
+  });
+
+  it('returns empty runs for a missing node instead of failing', async () => {
+    const { router } = setup();
+    const response = (await router.handle({ type: 'inspectNode', nodeId: 'nope' })) as Extract<
+      PluginResponse,
+      { type: 'runsResult' }
+    >;
+    expect(response.runs).toEqual([]);
+  });
+
   it('maps gateway error codes through the envelope', async () => {
     const { router } = setup();
     const response = (await router.handle({ type: 'locate', nodeId: 'missing' })) as Extract<

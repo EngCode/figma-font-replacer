@@ -74,6 +74,11 @@ export class PluginRouter {
         return { type: 'stylesResult', styles };
       }
 
+      case 'inspectNode': {
+        const runs = (await this.gateway.readRuns(request.nodeId)) ?? [];
+        return { type: 'runsResult', nodeId: request.nodeId, runs };
+      }
+
       case 'scan': {
         const token = { cancelled: false };
         this.scanToken = token;
