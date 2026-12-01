@@ -325,10 +325,9 @@ is recorded in `docs/QA.md` and `docs/RELEASE.md`; its scope-metadata follow-up 
 
 P6-T1–T3 (`FSW-237`–`FSW-239`) are implemented locally and sit in Testing QA:
 gap-free segment resolution, per-range apply with one undo step, and the Replace-tab
-segment review with per-range targets and exclusions. P7-T1–T2 (`FSW-240`–`FSW-241`)
-are also awaiting Testing QA: the pure substitute scorer and the Replace-tab missing
-font wizard, which blocks apply on unresolved `missing-source-font` entries. The
-persistent ignore list is `FSW-242`.
+segment review with per-range targets and exclusions. P7-T1–T3 (`FSW-240`–`FSW-242`)
+are also awaiting Testing QA: the pure substitute scorer, the Replace-tab missing font
+wizard, and the persisted ignore list with v2 settings migration.
 
 ---
 

@@ -1,10 +1,11 @@
-import type { DocumentInfo, ScanScope, ScanSummary } from '../../shared/contracts';
+import type { DocumentInfo, FontKey, ScanScope, ScanSummary } from '../../shared/contracts';
 
 export interface StatusHeaderProps {
   info: DocumentInfo;
   scope: ScanScope;
   scan: ScanSummary | null;
   busy: boolean;
+  ignoredFontKeys: FontKey[];
   onScopeChange: (scope: ScanScope) => void;
   onRescan: () => void;
 }
@@ -20,9 +21,13 @@ export function StatusHeader({
   scope,
   scan,
   busy,
+  ignoredFontKeys,
   onScopeChange,
   onRescan,
 }: StatusHeaderProps): JSX.Element {
+  const ignored = new Set(ignoredFontKeys);
+  const missingCount = scan ? scan.missingFontKeys.filter((key) => !ignored.has(key)).length : 0;
+  const ignoredCount = scan ? scan.missingFontKeys.filter((key) => ignored.has(key)).length : 0;
   return (
     <section className="status" aria-label="Document status">
       <div className="status__titles">
@@ -39,8 +44,11 @@ export function StatusHeader({
         {scan && scan.mixedNodeCount > 0 ? (
           <span className="chip chip--warn">{scan.mixedNodeCount} mixed</span>
         ) : null}
-        {scan && scan.missingFontKeys.length > 0 ? (
-          <span className="chip chip--danger">{scan.missingFontKeys.length} missing</span>
+        {missingCount > 0 ? <span className="chip chip--danger">{missingCount} missing</span> : null}
+        {ignoredCount > 0 ? (
+          <span className="chip" title="Missing fonts ignored in Settings">
+            {ignoredCount} ignored
+          </span>
         ) : null}
       </div>
 

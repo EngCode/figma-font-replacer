@@ -182,6 +182,34 @@ describe('buildPlan', () => {
     });
   });
 
+  it('skips an ignored missing source font', () => {
+    const missing = node({ fonts: [MISSING_SANS], hasMissingFont: true });
+    const result = plan([missing], { ignoredFontKeys: ['missing sans::regular'] });
+    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'ignored' });
+  });
+
+  it('never proposes an ignored font as a target', () => {
+    const result = plan([node()], { ignoredFontKeys: ['poppins::bold'] });
+    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'missing-target-font' });
+  });
+
+  it('marks ignored runs in a mixed node', () => {
+    const mixed = node({ characterCount: 6, isMixed: true, fonts: [INTER_REGULAR, MISSING_SANS] });
+    const result = plan([mixed], {
+      runsByNode: {
+        n1: [
+          { start: 0, end: 3, font: INTER_REGULAR, text: 'abc' },
+          { start: 3, end: 6, font: MISSING_SANS, text: 'def' },
+        ],
+      },
+      ignoredFontKeys: ['missing sans::regular'],
+    });
+
+    const entry = result.entries.at(0);
+    expect(entry).toMatchObject({ action: 'replace', ranges: [{ start: 0, end: 3 }] });
+    expect(entry?.segments?.at(1)).toMatchObject({ action: 'skip', reason: 'ignored' });
+  });
+
   it('reports a missing target font for a mixed node', () => {
     const mixed = node({ characterCount: 6, isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
     const result = plan([mixed], {

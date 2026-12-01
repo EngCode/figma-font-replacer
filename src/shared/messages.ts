@@ -2,6 +2,7 @@ import type {
   ApplySummary,
   AuditReport,
   DocumentInfo,
+  FontKey,
   FontRef,
   Mapping,
   PlanMode,
@@ -17,7 +18,8 @@ import type {
   TextRun,
   TextStyleInfo,
 } from './contracts';
-import { uniqueFonts } from './fontKey';
+import { MAX_IGNORED_FONTS } from './contracts';
+import { uniqueFonts, parseFontKey } from './fontKey';
 
 /* ------------------------------------------------------------------ */
 /* UI -> plugin requests                                              */
@@ -298,10 +300,23 @@ const isErrorCode = (value: unknown): value is PluginError['code'] => isString(v
 const isPluginError = (value: unknown): value is PluginError =>
   isObject(value) && isErrorCode(value.code) && isString(value.message);
 
+/** Validates, dedupes and sorts the persisted missing-font ignore list. */
+export function readIgnoredFontKeys(value: unknown): FontKey[] | null {
+  if (!Array.isArray(value)) return null;
+  const keys = new Set<FontKey>();
+  for (const entry of value) {
+    if (!isString(entry) || entry.length === 0 || entry.length > 200) return null;
+    if (parseFontKey(entry) === null) return null;
+    keys.add(entry);
+  }
+  return [...keys].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).slice(0, MAX_IGNORED_FONTS);
+}
+
 export function isPluginSettings(value: unknown): value is PluginSettings {
   if (!isObject(value)) return false;
   if (readScope(value.scope) === null) return false;
   if (readMappings(value.mappings) === null) return false;
+  if (readIgnoredFontKeys(value.ignoredFontKeys) === null) return false;
   if (!isNumber(value.uiWidth) || !isNumber(value.uiHeight)) return false;
   if (!isBoolean(value.showMixed)) return false;
   if (

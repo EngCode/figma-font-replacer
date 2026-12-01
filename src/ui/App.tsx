@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ApplySummary,
   DocumentInfo,
+  FontKey,
   FontRef,
   Mapping,
   PluginError,
@@ -143,7 +144,11 @@ export function App({ transport }: AppProps): JSX.Element {
     (patch: Partial<PluginSettings>) => {
       // Planning policies are baked into a plan. Clear it so Apply can never use
       // a preview made under different settings.
-      if (patch.instancePolicy !== undefined || patch.styleLinkedPolicy !== undefined) {
+      if (
+        patch.instancePolicy !== undefined ||
+        patch.styleLinkedPolicy !== undefined ||
+        patch.ignoredFontKeys !== undefined
+      ) {
         setPlan(null);
         setApplyResult(null);
       }
@@ -153,6 +158,17 @@ export function App({ transport }: AppProps): JSX.Element {
       send({ type: 'setSettings', settings: patch });
     },
     [send],
+  );
+
+  const toggleIgnored = useCallback(
+    (key: FontKey, ignored: boolean) => {
+      const current = session?.settings.ignoredFontKeys ?? [];
+      const next = ignored
+        ? [...new Set([...current, key])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        : current.filter((candidate) => candidate !== key);
+      patchSettings({ ignoredFontKeys: next });
+    },
+    [session, patchSettings],
   );
 
   const scope: ScanScope = session?.settings.scope ?? 'selection';
@@ -266,6 +282,7 @@ export function App({ transport }: AppProps): JSX.Element {
               scope={scope}
               scan={scan}
               busy={busy}
+              ignoredFontKeys={session.settings.ignoredFontKeys}
               onScopeChange={onScopeChange}
               onRescan={onRescan}
             />
@@ -277,6 +294,7 @@ export function App({ transport }: AppProps): JSX.Element {
                 <InventoryTable
                   summary={scan}
                   showMixed={session.settings.showMixed}
+                  ignoredFontKeys={session.settings.ignoredFontKeys}
                   runsByNode={runsByNode}
                   onLocate={(nodeId) => send({ type: 'locate', nodeId })}
                   onInspect={(nodeId) => send({ type: 'inspectNode', nodeId })}
@@ -301,6 +319,8 @@ export function App({ transport }: AppProps): JSX.Element {
               plan={plan}
               result={applyResult}
               busy={busy}
+              ignoredFontKeys={session.settings.ignoredFontKeys}
+              onToggleIgnored={toggleIgnored}
               onScan={onRescan}
               onPlan={onPlan}
               onApply={onApply}
@@ -397,6 +417,8 @@ export function App({ transport }: AppProps): JSX.Element {
               <dd>{session.fonts.length}</dd>
               <dt>Text styles</dt>
               <dd>{session.styles.length}</dd>
+              <dt>Ignored fonts</dt>
+              <dd>{session.settings.ignoredFontKeys.length}</dd>
               <dt>Document</dt>
               <dd>{session.info.documentName}</dd>
             </dl>

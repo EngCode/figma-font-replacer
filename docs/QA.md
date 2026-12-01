@@ -16,10 +16,10 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 171/171 pass in 15 files
+- `pnpm test` — 182/182 pass in 16 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 84.91% statements / 83.42% branches / 84.61% functions
+- `pnpm coverage` — 84.77% statements / 83.49% branches / 84.86% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -61,6 +61,8 @@ pending.
 | Malformed style safety         | ✅ empty/garbage styles rank without throwing or changing order           |
 | Missing-font wizard            | ✅ Missing Sans → Inter Regular; Legal copy planned and applied, 1 undo   |
 | Unresolved apply gate          | ✅ a plan with `missing-source-font` disables Apply and router refuses it |
+| Ignore / unignore              | ✅ counts switch `missing → ignored`; wizard restores the active row      |
+| Ignored persistence            | ✅ v1→v2 settings migration and ignored list save/load covered in tests   |
 
 ## Figma desktop pass (required before tagging)
 

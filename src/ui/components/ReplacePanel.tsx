@@ -20,6 +20,8 @@ export interface ReplacePanelProps {
   plan: ReplacementPlan | null;
   result: ApplySummary | null;
   busy: boolean;
+  ignoredFontKeys: FontKey[];
+  onToggleIgnored: (key: FontKey, ignored: boolean) => void;
   onScan: () => void;
   onPlan: (mappings: Mapping[], segmentOverrides?: Record<string, SegmentOverride[]>) => void;
   onApply: (plan: ReplacementPlan) => void;
@@ -35,6 +37,8 @@ export function ReplacePanel({
   plan,
   result,
   busy,
+  ignoredFontKeys,
+  onToggleIgnored,
   onScan,
   onPlan,
   onApply,
@@ -181,7 +185,9 @@ export function ReplacePanel({
         fonts={fonts}
         targets={targets}
         busy={busy}
+        ignoredFontKeys={ignoredFontKeys}
         onChoose={chooseTarget}
+        onToggleIgnored={onToggleIgnored}
       />
 
       <table className="table table--mapping">

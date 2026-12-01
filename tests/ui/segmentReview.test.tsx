@@ -66,6 +66,8 @@ function renderPanel(
       plan={plan}
       result={null}
       busy={false}
+      ignoredFontKeys={[]}
+      onToggleIgnored={() => undefined}
       onScan={() => undefined}
       onPlan={onPlan}
       onApply={() => undefined}

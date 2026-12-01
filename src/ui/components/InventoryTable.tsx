@@ -1,10 +1,11 @@
 import { Fragment, useMemo, useState } from 'react';
-import type { ScanSummary, TextRun } from '../../shared/contracts';
+import type { FontKey, ScanSummary, TextRun } from '../../shared/contracts';
 import { fontLabel } from '../../shared/fontKey';
 
 export interface InventoryTableProps {
   summary: ScanSummary;
   showMixed: boolean;
+  ignoredFontKeys: FontKey[];
   runsByNode: Record<string, TextRun[]>;
   onLocate: (nodeId: string) => void;
   onInspect: (nodeId: string) => void;
@@ -15,6 +16,7 @@ type SortMode = 'count' | 'name';
 export function InventoryTable({
   summary,
   showMixed,
+  ignoredFontKeys,
   runsByNode,
   onLocate,
   onInspect,
@@ -22,6 +24,7 @@ export function InventoryTable({
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortMode>('count');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const ignored = useMemo(() => new Set(ignoredFontKeys), [ignoredFontKeys]);
 
   const nodeNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -44,7 +47,7 @@ export function InventoryTable({
     });
   }, [summary.groups, query, sort, showMixed]);
 
-  const missingGroups = summary.groups.filter((group) => group.missing);
+  const missingGroups = summary.groups.filter((group) => group.missing && !ignored.has(group.key));
   const missingNodeCount = new Set(missingGroups.flatMap((group) => group.nodeIds)).size;
 
   return (
@@ -74,7 +77,8 @@ export function InventoryTable({
       {missingGroups.length > 0 ? (
         <p className="inventory__note inventory__note--danger">
           {missingGroups.length} font{missingGroups.length === 1 ? '' : 's'} unavailable in this file affect{' '}
-          {missingNodeCount} text node{missingNodeCount === 1 ? '' : 's'}. They are reported, not replaced yet.
+          {missingNodeCount} text node{missingNodeCount === 1 ? '' : 's'}. They are reported, not replaced
+          yet.
         </p>
       ) : null}
 
@@ -112,7 +116,14 @@ export function InventoryTable({
                     <td className="table__num">{group.count}</td>
                     <td>
                       <span className="badges">
-                        {group.missing ? <span className="chip chip--danger">missing</span> : null}
+                        {group.missing && !ignored.has(group.key) ? (
+                          <span className="chip chip--danger">missing</span>
+                        ) : null}
+                        {ignored.has(group.key) ? (
+                          <span className="chip" title="Ignored in Settings">
+                            ignored
+                          </span>
+                        ) : null}
                         {group.mixedNodeIds.length > 0 ? (
                           <button
                             type="button"
@@ -156,7 +167,11 @@ export function InventoryTable({
                                 <div className="runs__head">
                                   <span className="runs__name">{nodeNames.get(nodeId) ?? nodeId}</span>
                                   {runs ? null : (
-                                    <button type="button" className="linkButton" onClick={() => onInspect(nodeId)}>
+                                    <button
+                                      type="button"
+                                      className="linkButton"
+                                      onClick={() => onInspect(nodeId)}
+                                    >
                                       Show runs
                                     </button>
                                   )}

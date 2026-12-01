@@ -275,6 +275,35 @@ describe('resolveSegments', () => {
     expectCoverage(result, 4);
   });
 
+  it('marks an ignored source without a mapping', () => {
+    const result = resolveSegments({
+      runs: [run(0, 4, INTER_REGULAR)],
+      mappings: [],
+      availableFonts: [POPPINS_BOLD],
+      ignoredFontKeys: ['inter::regular'],
+      characterCount: 4,
+    });
+
+    expect(result.segments).toMatchObject([{ start: 0, end: 4, action: 'skip', reason: 'ignored' }]);
+    expectCoverage(result, 4);
+  });
+
+  it('never uses an ignored target', () => {
+    const result = resolveSegments({
+      runs: [run(0, 4, INTER_REGULAR)],
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+      availableFonts: [POPPINS_BOLD],
+      ignoredFontKeys: ['poppins::bold'],
+      characterCount: 4,
+    });
+
+    expect(result.segments).toMatchObject([
+      { start: 0, end: 4, action: 'skip', reason: 'missing-target-font' },
+    ]);
+    expect(result.replacements).toEqual([]);
+    expectCoverage(result, 4);
+  });
+
   it('lets an explicit exclusion win over a target override', () => {
     const result = resolveSegments({
       runs: [run(0, 6, INTER_REGULAR)],

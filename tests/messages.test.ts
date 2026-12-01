@@ -200,6 +200,17 @@ describe('parsePluginResponse', () => {
     expect(parsed.ok).toBe(false);
   });
 
+  it('rejects a malformed ignored-font list', () => {
+    const parsed = parsePluginResponse({
+      type: 'ready',
+      info: { documentName: 'Doc', pageName: 'Page', pageId: '1:1', selectionCount: 1, textNodeCount: 4 },
+      fonts: AVAILABLE_FONTS,
+      styles: [],
+      settings: { ...DEFAULT_SETTINGS, ignoredFontKeys: ['not-a-font'] },
+    });
+    expect(parsed.ok).toBe(false);
+  });
+
   it('accepts scan and plan results', () => {
     expect(parsePluginResponse({ type: 'scanResult', summary }).ok).toBe(true);
     expect(parsePluginResponse({ type: 'planResult', plan: testPlan() }).ok).toBe(true);

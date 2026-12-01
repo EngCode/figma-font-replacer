@@ -31,6 +31,7 @@ export type SkipReason =
   | 'instance-main'
   | 'locked'
   | 'style-linked'
+  | 'ignored'
   | 'empty-text'
   | 'not-text'
   | 'missing-source-font';
@@ -253,6 +254,8 @@ export interface PluginSettings {
   showMixed: boolean;
   instancePolicy: InstancePolicy;
   styleLinkedPolicy: StyleLinkedPolicy;
+  /** Missing-font keys the user chose to ignore. */
+  ignoredFontKeys: FontKey[];
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -263,6 +266,10 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   showMixed: true,
   instancePolicy: 'skip',
   styleLinkedPolicy: 'skip',
+  ignoredFontKeys: [],
 };
 
-export const SETTINGS_KEY = 'fontSwap.settings.v1';
+/** Current storage key; the v1 key is read once for migration. */
+export const SETTINGS_KEY = 'fontSwap.settings.v2';
+export const LEGACY_SETTINGS_KEY = 'fontSwap.settings.v1';
+export const MAX_IGNORED_FONTS = 500;

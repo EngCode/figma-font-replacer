@@ -31,7 +31,9 @@ describe('MissingFontWizard', () => {
         fonts={[INTER, INTER_BOLD, POPPINS_BOLD]}
         targets={{}}
         busy={false}
+        ignoredFontKeys={[]}
         onChoose={onChoose}
+        onToggleIgnored={() => undefined}
       />,
     );
 
@@ -49,12 +51,48 @@ describe('MissingFontWizard', () => {
         fonts={[INTER, POPPINS_BOLD]}
         targets={{ 'missing sans::regular': 'inter::regular' }}
         busy={false}
+        ignoredFontKeys={[]}
         onChoose={() => undefined}
+        onToggleIgnored={() => undefined}
       />,
     );
 
     expect(screen.getByText('resolved')).toBeInTheDocument();
     expect(screen.getByText(/Every missing font has a substitute/)).toBeInTheDocument();
+  });
+  it('ignores and unignores fonts through the wizard', async () => {
+    const onToggle = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MissingFontWizard
+        groups={[missingGroup]}
+        fonts={[INTER, POPPINS_BOLD]}
+        targets={{}}
+        busy={false}
+        ignoredFontKeys={[]}
+        onChoose={() => undefined}
+        onToggleIgnored={onToggle}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Ignore' }));
+    expect(onToggle).toHaveBeenCalledWith('missing sans::regular', true);
+
+    rerender(
+      <MissingFontWizard
+        groups={[missingGroup]}
+        fonts={[INTER, POPPINS_BOLD]}
+        targets={{}}
+        busy={false}
+        ignoredFontKeys={['missing sans::regular']}
+        onChoose={() => undefined}
+        onToggleIgnored={onToggle}
+      />,
+    );
+
+    expect(screen.getByText(/Every missing font is ignored/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Unignore' }));
+    expect(onToggle).toHaveBeenLastCalledWith('missing sans::regular', false);
   });
 });
 
@@ -96,6 +134,8 @@ describe('ReplacePanel missing-font gate', () => {
         plan={plan}
         result={null}
         busy={false}
+        ignoredFontKeys={[]}
+        onToggleIgnored={() => undefined}
         onScan={() => undefined}
         onPlan={() => undefined}
         onApply={() => undefined}

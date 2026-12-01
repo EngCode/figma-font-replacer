@@ -1,6 +1,6 @@
 import type { PluginSettings } from '../../shared/contracts';
 import { DEFAULT_SETTINGS } from '../../shared/contracts';
-import { readMappings, readScope } from '../../shared/messages';
+import { readIgnoredFontKeys, readMappings, readScope } from '../../shared/messages';
 
 export const MIN_UI_WIDTH = 360;
 export const MAX_UI_WIDTH = 1400;
@@ -44,6 +44,9 @@ export function mergeSettings(base: PluginSettings, patch: Partial<PluginSetting
   if (patch.styleLinkedPolicy === 'skip' || patch.styleLinkedPolicy === 'replace') {
     next.styleLinkedPolicy = patch.styleLinkedPolicy;
   }
+
+  const ignored = readIgnoredFontKeys(patch.ignoredFontKeys);
+  if (ignored) next.ignoredFontKeys = ignored;
 
   return next;
 }

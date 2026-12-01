@@ -11,7 +11,7 @@ import { makeFontKey } from './fontKey';
  */
 
 export type SegmentSkipReason =
-  'excluded' | 'no-mapping' | 'missing-source-font' | 'already-target' | 'missing-target-font';
+  'excluded' | 'no-mapping' | 'missing-source-font' | 'ignored' | 'already-target' | 'missing-target-font';
 
 export interface ResolvedSegment {
   start: number;
@@ -51,6 +51,8 @@ export interface ResolveSegmentsInput {
   overrides?: SegmentOverride[];
   /** When present, targets outside this list are skipped as missing. */
   availableFonts?: FontRef[];
+  /** Missing-font keys the user ignored; they are never proposed as targets. */
+  ignoredFontKeys?: FontKey[];
 }
 
 interface FontRun {
@@ -203,6 +205,7 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
   const overrides = normalizeOverrides(input.overrides ?? [], characterCount);
   const targets = targetMap(input.mappings);
   const available = input.availableFonts ? new Set(input.availableFonts.map(makeFontKey)) : null;
+  const ignored = new Set(input.ignoredFontKeys ?? []);
 
   const segments: ResolvedSegment[] = [];
   const replacements = new Map<FontKey, SegmentTargetRanges>();
@@ -252,8 +255,11 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
       const sourceKey = makeFontKey(run.font);
       const target = override?.to ?? targets.get(sourceKey);
       if (!target) {
-        const reason: SegmentSkipReason =
-          available && !available.has(sourceKey) ? 'missing-source-font' : 'no-mapping';
+        const reason: SegmentSkipReason = ignored.has(sourceKey)
+          ? 'ignored'
+          : available && !available.has(sourceKey)
+            ? 'missing-source-font'
+            : 'no-mapping';
         add({ start, end, font: run.font, text, target: null, action: 'skip', reason });
         continue;
       }
@@ -264,7 +270,7 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
         continue;
       }
 
-      if (available && !available.has(targetKey)) {
+      if (ignored.has(targetKey) || (available && !available.has(targetKey))) {
         add({
           start,
           end,

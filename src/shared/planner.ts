@@ -30,6 +30,8 @@ export interface PlanInput {
   runsByNode?: Record<string, TextRun[]>;
   /** Per-range target/exclusion edits from the segment review. */
   segmentOverrides?: Record<string, SegmentOverride[]>;
+  /** Missing-font keys the user chose to ignore. */
+  ignoredFontKeys?: FontKey[];
   instancePolicy?: InstancePolicy;
   styleLinkedPolicy?: StyleLinkedPolicy;
   now?: () => number;
@@ -58,6 +60,9 @@ function mixedSkipReason(segments: ResolvedSegment[]): SkipReason {
   if (segments.length === 0) return 'mixed-fonts';
   if (segments.every((segment) => segment.reason === 'excluded')) return 'excluded';
   const actionable = segments.filter((segment) => segment.reason !== 'already-target');
+  if (actionable.length > 0 && actionable.every((segment) => segment.reason === 'ignored')) {
+    return 'ignored';
+  }
   if (actionable.length > 0 && actionable.every((segment) => segment.reason === 'missing-source-font')) {
     return 'missing-source-font';
   }
@@ -78,6 +83,7 @@ function resolveMixedNode(
   availableFonts: FontRef[],
   runs: TextRun[] | undefined,
   overrides: SegmentOverride[] | undefined,
+  ignored: Set<FontKey>,
 ): MixedResolution {
   if (!runs || runs.length === 0) return { reason: 'mixed-fonts' };
 
@@ -87,6 +93,7 @@ function resolveMixedNode(
     characterCount: node.characterCount,
     availableFonts,
     overrides,
+    ignoredFontKeys: [...ignored],
   });
 
   const segments: PlanSegment[] = resolution.segments.map((segment) => ({
@@ -134,7 +141,8 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
   const targetBySource = new Map<FontKey, FontRef>();
   for (const mapping of mappings) targetBySource.set(mapping.fromKey, mapping.to);
 
-  const availableKeys = new Set(input.availableFonts.map(makeFontKey));
+  const ignored = new Set(input.ignoredFontKeys ?? []);
+  const availableKeys = new Set(input.availableFonts.map(makeFontKey).filter((key) => !ignored.has(key)));
   const excluded = new Set(input.excludedNodeIds ?? []);
   const instancePolicy: InstancePolicy = input.instancePolicy ?? 'skip';
   const styleLinkedPolicy: StyleLinkedPolicy = input.styleLinkedPolicy ?? 'skip';
@@ -180,9 +188,10 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
       const mixed = resolveMixedNode(
         node,
         mappings,
-        input.availableFonts,
+        input.availableFonts.filter((font) => !ignored.has(makeFontKey(font))),
         input.runsByNode?.[node.nodeId],
         input.segmentOverrides?.[node.nodeId],
+        ignored,
       );
       if ('reason' in mixed) {
         const skipped = skip(mixed.reason);
@@ -213,7 +222,12 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
     const sourceKey = makeFontKey(source);
     const target = targetBySource.get(sourceKey);
     if (!target) {
-      entries.push(skip(availableKeys.has(sourceKey) ? 'no-mapping' : 'missing-source-font'));
+      const reason: SkipReason = ignored.has(sourceKey)
+        ? 'ignored'
+        : availableKeys.has(sourceKey)
+          ? 'no-mapping'
+          : 'missing-source-font';
+      entries.push(skip(reason));
       continue;
     }
 
@@ -262,6 +276,8 @@ export function describeSkipReason(reason: SkipReason | undefined): string {
       return 'Already the target font';
     case 'excluded':
       return 'Excluded by you';
+    case 'ignored':
+      return 'Missing font ignored';
     case 'instance-main':
       return 'Inside a component instance';
     case 'locked':

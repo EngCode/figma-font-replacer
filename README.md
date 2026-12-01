@@ -55,7 +55,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped                                          |
 | P5    | Preview, audit report, settings, MVP release                         | 🚧 report/CSV + settings shipped; QA pending        |
 | P6    | Mixed-font segment resolution and per-range apply                    | 🚧 segment review + range apply shipped; QA pending |
-| P7    | Missing-font substitution workflow                                   | 🚧 wizard shipped; ignore list pending              |
+| P7    | Missing-font substitution workflow                                   | 🚧 ignore list shipped; QA pending                  |
 | P8    | Text Style definition updates                                        | ⏳                                                  |
 | P9    | Font variables (per mode)                                            | ⏳                                                  |
 | P10   | Component-instance policy engine                                     | ⏳                                                  |
@@ -167,8 +167,10 @@ different runs at different targets; the Replace tab adds a segment review where
 range can be excluded or given its own target. Unmapped or missing-target ranges stay
 in the review but are not written. Missing fonts are detected, ranked by
 `substitute.ts`, and resolved in the Replace tab: the wizard suggests substitutes and
-lets you confirm or override each one. A missing font with no mapping stays as
-`missing-source-font`, and any such entry blocks apply until the plan is clean.
+lets you confirm or override each one. Missing fonts can also be ignored; ignored keys
+are excluded from missing counts and never proposed as targets. A missing font with no
+mapping, and not ignored, stays as `missing-source-font` and blocks apply until the plan
+is clean.
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
@@ -306,7 +308,8 @@ performs no document writes; the Report tab copies the text and downloads the CS
 ## Settings
 
 Settings are stored per user in `figma.clientStorage` under
-`fontSwap.settings.v1` and validated on every load and merge:
+`fontSwap.settings.v2`; the v1 key is read once for migration. Every field is
+validated on load and merge:
 
 | Setting             | Default     | Notes                                                                                                 |
 | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
@@ -317,6 +320,7 @@ Settings are stored per user in `figma.clientStorage` under
 | `showMixed`         | `true`      | Filter mixed-only font groups in the inventory.                                                       |
 | `instancePolicy`    | `skip`      | `skip`, `overrides-only` or `all`; only `skip` is fully wired until P10.                              |
 | `styleLinkedPolicy` | `skip`      | `skip` or `replace`; `replace` writes a local override on style-linked text (P8 updates definitions). |
+| `ignoredFontKeys`   | `[]`        | Missing fonts the user ignored; deduped, sorted and capped at 500.                                    |
 
 Invalid values in a stored payload are ignored and replaced with defaults. A corrupt
 object never throws.
@@ -363,26 +367,27 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 171 Vitest specs. Pure logic runs in a plain Node environment;
+`pnpm test` runs 182 Vitest specs. Pure logic runs in a plain Node environment;
 the four UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
-| Spec                   | Covers                                                         |
-| ---------------------- | -------------------------------------------------------------- |
-| `fontKey.test.ts`      | Key normalisation, comparison, uniqueness.                     |
-| `messages.test.ts`     | Request/response validators, malformed payloads.               |
-| `aggregate.test.ts`    | Usage aggregation, missing fonts, mixed counts.                |
-| `inventory.test.ts`    | Snapshot mapping, chunked scan, progress, cancel.              |
-| `planner.test.ts`      | Skip reasons, pairwise/consolidate totals, determinism.        |
-| `segments.test.ts`     | Gap-free runs, overlap normalisation, exclusions, coalescing.  |
-| `substitute.test.ts`   | Weight/slant/width/alias ranking, malformed style safety.      |
-| `report.test.ts`       | RFC 4180 escaping snapshots, deterministic text/CSV output.    |
-| `apply.test.ts`        | Preload, stale-node guard, range writes, partial failures.     |
-| `fakeGateway.test.ts`  | Tree traversal, scopes, mutations, styled runs, metadata.      |
-| `router.test.ts`       | Every request, settings, export, mixed plan/apply, errors.     |
-| `ui/replacePanel`      | Plan invalidation, confirmation, rescan, report copy/download. |
-| `ui/policy`            | Style-linked and instance settings reach the next plan.        |
-| `ui/segmentReview`     | Per-range target edits, exclusions, coverage summary.          |
-| `ui/missingFontWizard` | Suggestions, resolved state and the missing-source apply gate. |
+| Spec                   | Covers                                                          |
+| ---------------------- | --------------------------------------------------------------- |
+| `fontKey.test.ts`      | Key normalisation, comparison, uniqueness.                      |
+| `messages.test.ts`     | Request/response validators, malformed payloads.                |
+| `aggregate.test.ts`    | Usage aggregation, missing fonts, mixed counts.                 |
+| `inventory.test.ts`    | Snapshot mapping, chunked scan, progress, cancel.               |
+| `planner.test.ts`      | Skip reasons, pairwise/consolidate totals, determinism.         |
+| `segments.test.ts`     | Gap-free runs, overlap normalisation, exclusions, coalescing.   |
+| `substitute.test.ts`   | Weight/slant/width/alias ranking, malformed style safety.       |
+| `report.test.ts`       | RFC 4180 escaping snapshots, deterministic text/CSV output.     |
+| `apply.test.ts`        | Preload, stale-node guard, range writes, partial failures.      |
+| `fakeGateway.test.ts`  | Tree traversal, scopes, mutations, styled runs, metadata.       |
+| `figmaGateway.test.ts` | Settings v1→v2 migration, ignored list persistence, corruption. |
+| `router.test.ts`       | Every request, settings, export, mixed plan/apply, errors.      |
+| `ui/replacePanel`      | Plan invalidation, confirmation, rescan, report copy/download.  |
+| `ui/policy`            | Style-linked and instance settings reach the next plan.         |
+| `ui/segmentReview`     | Per-range target edits, exclusions, coverage summary.           |
+| `ui/missingFontWizard` | Suggestions, resolved state and the missing-source apply gate.  |
 
 Key invariants asserted by the suite:
 
@@ -395,8 +400,8 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **84.91% statements / 83.42% branches /
-84.61% functions**. The safety-critical modules are above 90% statements —
+Coverage baseline (`pnpm coverage`, v8): **84.77% statements / 83.49% branches /
+84.86% functions**. The safety-critical modules are above 90% statements —
 `report.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%, `planner.ts` 93.9%,
 `apply.ts` 94.9%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%. Coverage is reported,
 not gated.
@@ -436,8 +441,8 @@ These are intentional, not bugs:
 
 - Mixed-font nodes are reviewed per range; unmapped or missing-target ranges stay in
   the review but are not written until a target is chosen.
-- Missing fonts are **detected, ranked and resolved through the wizard**; the
-  persistent ignore list lands in FSW-242.
+- Missing fonts are **detected, ranked, resolved or ignored**; ignored keys are
+  persisted and never appear as targets.
 - Text Style definitions and font variables are **read-only** (P8/P9), so style-linked
   nodes are skipped unless you explicitly opt into creating local overrides.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
@@ -450,15 +455,15 @@ These are intentional, not bugs:
 
 ## Troubleshooting
 
-| Symptom                                          | Fix                                                                                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `dist/ui.html is missing`                        | Run `pnpm build` before `pnpm dev:ui` or importing in Figma.                                                              |
-| Plugin shows "not implemented yet"               | That phase has not landed; check `docs/PLAN.md` and the Axiom roadmap.                                                    |
-| Settings look stale                              | Settings are per user; use the Settings tab to reset defaults, or clear `fontSwap.settings.v1` in Figma's plugin storage. |
-| Fonts list looks short                           | Figma returns fonts available to the current editor; missing fonts are reported separately in the inventory.              |
-| Scan is slow on a huge file                      | Use `selection` scope first. The scan is chunked and cancellable; P11 hardens 1k+ node files.                             |
-| `pnpm install` warns about ignored build scripts | `pnpm-workspace.yaml` already allows `esbuild`; run `pnpm rebuild esbuild` if a build fails.                              |
-| Release workflow rejects the tag                 | The tag must equal `v<package.json version>`, e.g. `v0.1.0`.                                                              |
+| Symptom                                          | Fix                                                                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/ui.html is missing`                        | Run `pnpm build` before `pnpm dev:ui` or importing in Figma.                                                                                      |
+| Plugin shows "not implemented yet"               | That phase has not landed; check `docs/PLAN.md` and the Axiom roadmap.                                                                            |
+| Settings look stale                              | Settings are per user; use the Settings tab to reset defaults, or clear `fontSwap.settings.v2` (and the legacy v1 key) in Figma's plugin storage. |
+| Fonts list looks short                           | Figma returns fonts available to the current editor; missing fonts are reported separately in the inventory.                                      |
+| Scan is slow on a huge file                      | Use `selection` scope first. The scan is chunked and cancellable; P11 hardens 1k+ node files.                                                     |
+| `pnpm install` warns about ignored build scripts | `pnpm-workspace.yaml` already allows `esbuild`; run `pnpm rebuild esbuild` if a build fails.                                                      |
+| Release workflow rejects the tag                 | The tag must equal `v<package.json version>`, e.g. `v0.1.0`.                                                                                      |
 
 ---
 

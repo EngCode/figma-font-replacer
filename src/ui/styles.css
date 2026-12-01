@@ -783,6 +783,30 @@ select {
   max-width: 260px;
 }
 
+.missingFonts__ignored {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.missingFonts__ignoredList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.missingFont__ignoredRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .chip--ok {
   background: var(--success-bg);
   color: var(--success-text);

@@ -6,7 +6,7 @@ import type {
   TextRun,
   TextStyleInfo,
 } from '../../shared/contracts';
-import { SETTINGS_KEY } from '../../shared/contracts';
+import { LEGACY_SETTINGS_KEY, SETTINGS_KEY } from '../../shared/contracts';
 import { makeFontKey, uniqueFonts } from '../../shared/fontKey';
 import {
   GatewayError,
@@ -197,7 +197,9 @@ export class FigmaGateway implements FontGateway {
   }
 
   async getSettings(): Promise<Partial<PluginSettings> | null> {
-    const stored: unknown = await figma.clientStorage.getAsync(SETTINGS_KEY);
+    const stored: unknown =
+      (await figma.clientStorage.getAsync(SETTINGS_KEY)) ??
+      (await figma.clientStorage.getAsync(LEGACY_SETTINGS_KEY));
     if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) return null;
     // Older versions stored a subset of today's settings. Return the object as-is:
     // the router merges each known field over defaults, so upgrades keep mappings

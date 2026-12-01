@@ -139,6 +139,7 @@ export class PluginRouter {
           availableFonts: summary.availableFonts,
           runsByNode,
           segmentOverrides: request.segmentOverrides,
+          ignoredFontKeys: settings.ignoredFontKeys,
           instancePolicy,
           styleLinkedPolicy: settings.styleLinkedPolicy,
         });

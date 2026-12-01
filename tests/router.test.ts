@@ -42,10 +42,33 @@ describe('mergeSettings', () => {
       scope: 'galaxy' as never,
       instancePolicy: 'destroy' as never,
       styleLinkedPolicy: 'destroy' as never,
+      ignoredFontKeys: ['not-a-font'] as never,
       mappings: [{ fromKey: '' }] as never,
       uiWidth: Number.NaN,
     });
     expect(merged).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('persists the ignored font list with dedupe and sorting', async () => {
+    const { router, gateway } = setup();
+    const saved = (await router.handle({
+      type: 'setSettings',
+      settings: { ignoredFontKeys: ['missing sans::regular', 'inter::regular', 'inter::regular'] },
+    })) as Extract<PluginResponse, { type: 'settingsResult' }>;
+
+    expect(saved.settings.ignoredFontKeys).toEqual(['inter::regular', 'missing sans::regular']);
+    expect(gateway.settings?.ignoredFontKeys).toEqual(['inter::regular', 'missing sans::regular']);
+
+    const loaded = (await router.handle({ type: 'getSettings' })) as Extract<
+      PluginResponse,
+      { type: 'settingsResult' }
+    >;
+    expect(loaded.settings.ignoredFontKeys).toEqual(['inter::regular', 'missing sans::regular']);
+  });
+
+  it('treats an invalid ignored font list as a no-op', () => {
+    const merged = mergeSettings(DEFAULT_SETTINGS, { ignoredFontKeys: ['bad'] as never });
+    expect(merged.ignoredFontKeys).toEqual([]);
   });
 
   it('accepts valid partial patches', () => {
@@ -53,12 +76,14 @@ describe('mergeSettings', () => {
       scope: 'file',
       instancePolicy: 'all',
       styleLinkedPolicy: 'replace',
+      ignoredFontKeys: ['inter::regular', 'missing sans::regular', 'inter::regular'],
       showMixed: false,
       mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
     });
     expect(merged.scope).toBe('file');
     expect(merged.instancePolicy).toBe('all');
     expect(merged.styleLinkedPolicy).toBe('replace');
+    expect(merged.ignoredFontKeys).toEqual(['inter::regular', 'missing sans::regular']);
     expect(merged.showMixed).toBe(false);
     expect(merged.mappings).toHaveLength(1);
   });
