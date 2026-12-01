@@ -43,25 +43,26 @@ font downloads, no telemetry.
 
 ## Status
 
-`v0.1.10` — feature-complete patch series; `1.0.0` waits for the desktop QA pass and
-tag. Work is tracked in Axiom Core as project **FSW / Font Swap**.
+`v1.0.11` — current patch release; the stable baseline is `v1.0.0`. Work is tracked in
+Axiom Core as project **FSW / Font Swap**.
 
-The patch-by-patch mapping is in [`docs/VERSIONS.md`](docs/VERSIONS.md).
+The patch-by-patch mapping is in [`docs/VERSIONS.md`](docs/VERSIONS.md); future work
+continues through `v1.9.15` before any `2.0.0` decision.
 
 | Phase | Scope                                                                | State                                         |
 | ----- | -------------------------------------------------------------------- | --------------------------------------------- |
-| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ shipped — `0.1.0`                          |
-| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ shipped — `0.1.0`                          |
-| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ shipped — `0.1.0`                          |
-| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ shipped — `0.1.0`                          |
-| P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped — `0.1.0`                          |
-| P5    | Preview, audit report, settings, MVP release                         | ✅ report/CSV `0.1.3` · QA docs `0.1.4`       |
-| P6    | Mixed-font segment resolution and per-range apply                    | ✅ resolver/apply/review — `0.1.5`            |
-| P7    | Missing-font substitution workflow                                   | ✅ scorer/wizard/ignore list — `0.1.6`        |
-| P8    | Text Style definition updates                                        | ✅ planner + Styles tab — `0.1.7`             |
-| P9    | Font variables (per mode)                                            | ✅ variables + Variables tab — `0.1.8`        |
-| P10   | Component-instance policy engine                                     | ✅ policies + selector — `0.1.9`              |
-| P11   | Performance hardening and v1.0                                       | 🚧 benchmark `0.1.10`; `1.0.0` pending QA/tag |
+| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ in stable `1.0.0`                          |
+| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ in stable `1.0.0`                          |
+| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ in stable `1.0.0`                          |
+| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ in stable `1.0.0`                          |
+| P4    | Missing-font detection and mixed-node run inspector                  | ✅ in stable `1.0.0`                          |
+| P5    | Preview, audit report, settings, MVP release                         | ✅ report/CSV `1.0.3` · QA docs `1.0.4`       |
+| P6    | Mixed-font segment resolution and per-range apply                    | ✅ resolver/apply/review — `1.0.5`            |
+| P7    | Missing-font substitution workflow                                   | ✅ scorer/wizard/ignore list — `1.0.6`        |
+| P8    | Text Style definition updates                                        | ✅ planner + Styles tab — `1.0.7`             |
+| P9    | Font variables (per mode)                                            | ✅ variables + Variables tab — `1.0.8`        |
+| P10   | Component-instance policy engine                                     | ✅ policies + selector — `1.0.9`              |
+| P11   | Performance hardening and v1.0                                       | ✅ benchmark `1.0.10` · release prep `1.0.11` |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -372,17 +373,17 @@ Follow [docs/RELEASE.md](docs/RELEASE.md) and complete the Figma desktop pass in
 [docs/QA.md](docs/QA.md) before tagging. Patch versions and their task groups are in
 [docs/VERSIONS.md](docs/VERSIONS.md). The short version:
 
-1. Bump `version` in `package.json` to `1.0.0` (the manifest has no version field).
+1. Confirm `version` in `package.json` is `1.0.11` (the manifest has no version field).
 2. Update `CHANGELOG.md` and `docs/VERSIONS.md`, commit, and push.
 3. Tag and push:
 
    ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag v1.0.11
+   git push origin v1.0.11
    ```
 
 4. `release.yml` verifies `v<package.json version>` equals the tag, builds the
-   plugin, and attaches `font-swap-v1.0.0.zip` to the release.
+   plugin, and attaches `font-swap-v1.0.11.zip` to the release.
 
 The zip contains `manifest.json` and `dist/` at its root. To install a release:
 extract it, then import the extracted `manifest.json` in Figma.
@@ -508,7 +509,7 @@ These are intentional, not bugs:
 | Fonts list looks short                           | Figma returns fonts available to the current editor; missing fonts are reported separately in the inventory.                                      |
 | Scan is slow on a huge file                      | Use `selection` scope first. The scan is chunked and cancellable; P11 hardens 1k+ node files.                                                     |
 | `pnpm install` warns about ignored build scripts | `pnpm-workspace.yaml` already allows `esbuild`; run `pnpm rebuild esbuild` if a build fails.                                                      |
-| Release workflow rejects the tag                 | The tag must equal `v<package.json version>`, e.g. `v1.0.0`.                                                                                      |
+| Release workflow rejects the tag                 | The tag must equal `v<package.json version>`, e.g. `v1.0.11`.                                                                                     |
 
 ---
 

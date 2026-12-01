@@ -335,8 +335,8 @@ all-modes updates. P10-T1–T2 (`FSW-247`–`FSW-248`) add strict instance polic
 the page/component/instance scope selector with grouped apply results. P11-T1
 (`FSW-249`) adds the 1k/5k benchmark and budgets in `docs/PERF.md`; v1.0 docs and the
 final release build remain `FSW-250`. Patch versions by task group are tracked in
-`docs/VERSIONS.md`; the current package is `0.1.10`, with `1.0.0` reserved for the
-post-QA tag.
+`docs/VERSIONS.md`; stable `1.0.0` is the baseline, the current patch is `1.0.11`, and
+future work continues through `1.9.15`.
 
 ---
 
