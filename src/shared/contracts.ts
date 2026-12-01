@@ -201,6 +201,8 @@ export type PluginErrorCode =
   | 'node-locked'
   | 'node-deleted'
   | 'node-changed'
+  | 'style-remote'
+  | 'style-not-found'
   | 'instance-text'
   | 'not-implemented'
   | 'cancelled'
@@ -230,6 +232,38 @@ export interface ApplySummary {
   failed: number;
   durationMs: number;
   entries: ReplacementPlanEntry[];
+  errors: ApplyError[];
+}
+
+export type StyleSkipReason =
+  'remote' | 'missing-font' | 'no-mapping' | 'already-target' | 'missing-target-font' | 'ignored';
+
+export interface StyleUpdateEntry {
+  styleId: string;
+  styleName: string;
+  from: FontRef;
+  to: FontRef;
+}
+
+export interface StyleUpdateSkip {
+  styleId: string;
+  styleName: string;
+  reason: StyleSkipReason;
+}
+
+/** A style-level update plan, deliberately separate from node rewrites. */
+export interface StyleUpdatePlan {
+  entries: StyleUpdateEntry[];
+  skipped: StyleUpdateSkip[];
+  totals: { total: number; update: number; skip: number };
+}
+
+export interface StyleApplySummary {
+  total: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  durationMs: number;
   errors: ApplyError[];
 }
 

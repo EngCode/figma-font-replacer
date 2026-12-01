@@ -56,7 +56,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P5    | Preview, audit report, settings, MVP release                         | 🚧 report/CSV + settings shipped; QA pending        |
 | P6    | Mixed-font segment resolution and per-range apply                    | 🚧 segment review + range apply shipped; QA pending |
 | P7    | Missing-font substitution workflow                                   | 🚧 ignore list shipped; QA pending                  |
-| P8    | Text Style definition updates                                        | ⏳                                                  |
+| P8    | Text Style definition updates                                        | 🚧 local style updates shipped; Styles tab pending  |
 | P9    | Font variables (per mode)                                            | ⏳                                                  |
 | P10   | Component-instance policy engine                                     | ⏳                                                  |
 | P11   | Performance hardening and v1.0                                       | ⏳                                                  |
@@ -176,6 +176,10 @@ promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
 a lock setting exists, and the instance policy engine is P10.
 
+Local text style definitions have a separate planner (`stylePlanner.ts`) and apply
+service. Remote and library styles are read-only and skipped; local updates keep every
+linked node's `textStyleId`. The Styles tab arrives with P8-T2.
+
 The plan is a dry run: no document writes happen while scanning or planning.
 
 ### 3. Apply
@@ -239,6 +243,7 @@ src/
     planner.ts            pure pairwise/consolidate replacement planner
     segments.ts           per-range resolution for mixed-font nodes
     substitute.ts         deterministic missing-font candidate ranking
+    stylePlanner.ts       local text-style update planner (remote = skip)
     report.ts             deterministic audit text + RFC 4180 CSV
   plugin/
     code.ts               entry: showUI + inbound message dispatch
@@ -251,6 +256,7 @@ src/
       settings.ts         validated settings merge + clamps
       inventory.ts        chunked scan -> snapshots + groups
       apply.ts            preload-then-write, whole-node/ranged, one undo step
+      styleApply.ts       preload-then-set style definitions, one undo step
   ui/
     main.tsx, App.tsx     React shell, tabs, status header
     transport.ts          typed parent.postMessage transport
@@ -367,7 +373,7 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 182 Vitest specs. Pure logic runs in a plain Node environment;
+`pnpm test` runs 189 Vitest specs. Pure logic runs in a plain Node environment;
 the four UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                   | Covers                                                          |
@@ -379,6 +385,8 @@ the four UI specs opt into jsdom with Testing Library — no Figma runtime anywh
 | `planner.test.ts`      | Skip reasons, pairwise/consolidate totals, determinism.         |
 | `segments.test.ts`     | Gap-free runs, overlap normalisation, exclusions, coalescing.   |
 | `substitute.test.ts`   | Weight/slant/width/alias ranking, malformed style safety.       |
+| `stylePlanner.test.ts` | Local/remote style rules, target eligibility, determinism.      |
+| `styleApply.test.ts`   | Style updates, one undo step, remote/load failures, links.      |
 | `report.test.ts`       | RFC 4180 escaping snapshots, deterministic text/CSV output.     |
 | `apply.test.ts`        | Preload, stale-node guard, range writes, partial failures.      |
 | `fakeGateway.test.ts`  | Tree traversal, scopes, mutations, styled runs, metadata.       |
@@ -400,11 +408,11 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **84.77% statements / 83.49% branches /
-84.86% functions**. The safety-critical modules are above 90% statements —
-`report.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%, `planner.ts` 93.9%,
-`apply.ts` 94.9%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%. Coverage is reported,
-not gated.
+Coverage baseline (`pnpm coverage`, v8): **85.27% statements / 83.59% branches /
+85.41% functions**. The safety-critical modules are above 90% statements —
+`report.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%,
+`styleApply.ts` 97.3%, `apply.ts` 94.9%, `planner.ts` 93.9%,
+`ReplacePanel.tsx` 91.9%, `router.ts` 92.4%. Coverage is reported, not gated.
 
 ---
 
@@ -443,8 +451,9 @@ These are intentional, not bugs:
   the review but are not written until a target is chosen.
 - Missing fonts are **detected, ranked, resolved or ignored**; ignored keys are
   persisted and never appear as targets.
-- Text Style definitions and font variables are **read-only** (P8/P9), so style-linked
-  nodes are skipped unless you explicitly opt into creating local overrides.
+- Local Text Style **definitions can be updated** through the style planner/apply
+  service; the Styles tab arrives in P8-T2. Remote/library styles stay read-only, and
+  font variables remain read-only (P9).
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
   the preview and apply stay consistent until a lock setting exists.
 - Component-instance text is **skipped** by default; the other policy options are

@@ -51,6 +51,8 @@ export interface FontGateway {
   selectAndZoom(nodeId: string): Promise<void>;
 
   listTextStyles(): Promise<TextStyleInfo[]>;
+  /** Updates a local text style's font; remote/library styles must throw style-remote. */
+  setTextStyleFont(styleId: string, font: FontRef): Promise<void>;
 
   notify(message: string, options?: NotifyOptions): void;
   /** Groups all mutations performed since the last call into one undo step. */
@@ -64,7 +66,14 @@ export interface FontGateway {
 /** Thrown by gateway implementations; carries a contract error code. */
 export class GatewayError extends Error {
   readonly code:
-    'font-not-found' | 'font-load-failed' | 'node-locked' | 'node-deleted' | 'instance-text' | 'internal';
+    | 'font-not-found'
+    | 'font-load-failed'
+    | 'node-locked'
+    | 'node-deleted'
+    | 'instance-text'
+    | 'style-remote'
+    | 'style-not-found'
+    | 'internal';
 
   constructor(code: GatewayError['code'], message: string) {
     super(message);

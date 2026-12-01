@@ -16,10 +16,10 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 182/182 pass in 16 files
+- `pnpm test` — 189/189 pass in 18 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 84.77% statements / 83.49% branches / 84.86% functions
+- `pnpm coverage` — 85.27% statements / 83.59% branches / 85.41% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -63,6 +63,8 @@ pending.
 | Unresolved apply gate          | ✅ a plan with `missing-source-font` disables Apply and router refuses it |
 | Ignore / unignore              | ✅ counts switch `missing → ignored`; wizard restores the active row      |
 | Ignored persistence            | ✅ v1→v2 settings migration and ignored list save/load covered in tests   |
+| Local style update             | ✅ style font changes; linked node keeps `textStyleId`, one undo          |
+| Remote/library style           | ✅ planner skips; direct gateway write returns typed `style-remote`       |
 
 ## Figma desktop pass (required before tagging)
 

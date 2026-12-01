@@ -187,6 +187,17 @@ export class FigmaGateway implements FontGateway {
     }));
   }
 
+  async setTextStyleFont(styleId: string, font: FontRef): Promise<void> {
+    const style = await figma.getStyleByIdAsync(styleId);
+    if (!style || style.type !== 'TEXT') {
+      throw new GatewayError('style-not-found', `Text style "${styleId}" no longer exists.`);
+    }
+    if (style.remote) {
+      throw new GatewayError('style-remote', `Text style "${style.name}" is remote or from a library.`);
+    }
+    style.fontName = { family: font.family, style: font.style };
+  }
+
   notify(message: string, options?: NotifyOptions): void {
     figma.notify(message, { error: options?.error ?? false, timeout: options?.timeout });
   }

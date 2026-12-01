@@ -49,11 +49,12 @@ export interface FakeGatewayOptions {
 }
 
 export interface FakeWrite {
-  kind: 'font' | 'range';
+  kind: 'font' | 'range' | 'style';
   nodeId: string;
   font: FontRef;
   start?: number;
   end?: number;
+  styleId?: string;
 }
 
 /**
@@ -225,7 +226,19 @@ export class FakeGateway implements FontGateway {
   }
 
   async listTextStyles(): Promise<TextStyleInfo[]> {
-    return [...this.styles];
+    return this.styles.map((style) => ({ ...style }));
+  }
+
+  async setTextStyleFont(styleId: string, font: FontRef): Promise<void> {
+    const style = this.styles.find((candidate) => candidate.id === styleId);
+    if (!style) {
+      throw new GatewayError('style-not-found', `Text style "${styleId}" no longer exists.`);
+    }
+    if (style.remote || style.isLibrary) {
+      throw new GatewayError('style-remote', `Text style "${style.name}" is remote or from a library.`);
+    }
+    style.font = font;
+    this.writes.push({ kind: 'style', nodeId: styleId, styleId, font });
   }
 
   notify(message: string, options?: NotifyOptions): void {
