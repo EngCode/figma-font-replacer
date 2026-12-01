@@ -1096,6 +1096,80 @@ select {
   font-size: 9.5px;
 }
 
+.stylesPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.table__row--muted {
+  color: var(--text-secondary);
+}
+
+.textMuted {
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.stylePlan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+}
+
+.stylePlan__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stylePlan__list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stylePlan__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stylePlan__change {
+  color: var(--text-secondary);
+}
+
+.stylePlan__empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.stylePlan__skips {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.stylePlan__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stylePlan__result {
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

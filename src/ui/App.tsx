@@ -11,6 +11,8 @@ import type {
   ScanScope,
   ScanSummary,
   SegmentOverride,
+  StyleApplySummary,
+  StyleUpdatePlan,
   TextRun,
   TextStyleInfo,
 } from '../shared/contracts';
@@ -22,6 +24,7 @@ import { Banner, Panel } from './components/Panel';
 import { InventoryTable } from './components/InventoryTable';
 import { ReplacePanel } from './components/ReplacePanel';
 import { ReportPanel } from './components/ReportPanel';
+import { StylesPanel } from './components/StylesPanel';
 import { copyTextToClipboard, downloadTextFile } from './clipboard';
 import { buildAuditReport, renderAuditText } from '../shared/report';
 
@@ -32,11 +35,12 @@ interface Session {
   settings: PluginSettings;
 }
 
-type TabId = 'inventory' | 'replace' | 'report' | 'settings';
+type TabId = 'inventory' | 'replace' | 'styles' | 'report' | 'settings';
 
 const TABS: TabDef[] = [
   { id: 'inventory', label: 'Inventory' },
   { id: 'replace', label: 'Replace' },
+  { id: 'styles', label: 'Styles' },
   { id: 'report', label: 'Report' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -54,10 +58,12 @@ export function App({ transport }: AppProps): JSX.Element {
   const [notice, setNotice] = useState<string | null>(null);
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
   const [applyResult, setApplyResult] = useState<ApplySummary | null>(null);
+  const [styleResult, setStyleResult] = useState<StyleApplySummary | null>(null);
   const [runsByNode, setRunsByNode] = useState<Record<string, TextRun[]>>({});
   const [lastPlan, setLastPlan] = useState<ReplacementPlan | null>(null);
   const [reportStatus, setReportStatus] = useState<string | null>(null);
   const scopeRef = useRef<ScanScope>('selection');
+  const scanRef = useRef<ScanSummary | null>(null);
   const pendingExportRef = useRef<'csv' | 'text' | null>(null);
 
   useEffect(() => {
@@ -109,6 +115,20 @@ export function App({ transport }: AppProps): JSX.Element {
           );
           break;
         }
+        case 'stylesResult':
+          setSession((current) => (current ? { ...current, styles: response.styles } : current));
+          break;
+        case 'styleApplyResult':
+          setStyleResult(response.summary);
+          setBusy(false);
+          if (response.summary.updated > 0) {
+            transport.send({ type: 'listStyles' });
+            if (scanRef.current) {
+              setBusy(true);
+              transport.send({ type: 'scan', scope: scopeRef.current });
+            }
+          }
+          break;
         case 'runsResult':
           setRunsByNode((current) => ({ ...current, [response.nodeId]: response.runs }));
           break;
@@ -173,6 +193,7 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const scope: ScanScope = session?.settings.scope ?? 'selection';
   scopeRef.current = scope;
+  scanRef.current = scan;
 
   const onScopeChange = (next: ScanScope): void => {
     patchSettings({ scope: next });
@@ -202,6 +223,13 @@ export function App({ transport }: AppProps): JSX.Element {
     setError(null);
     setBusy(true);
     send({ type: 'apply', plan: next, confirm: true });
+  };
+
+  const onApplyStyles = (next: StyleUpdatePlan): void => {
+    setError(null);
+    setBusy(true);
+    setStyleResult(null);
+    send({ type: 'applyStyles', plan: next, confirm: true });
   };
 
   const resetReplace = (): void => {
@@ -325,6 +353,23 @@ export function App({ transport }: AppProps): JSX.Element {
               onPlan={onPlan}
               onApply={onApply}
               onReset={resetReplace}
+            />
+          </Panel>
+        ) : null}
+
+        {session && tab === 'styles' ? (
+          <Panel
+            title="Text styles"
+            hint="Update local style definitions without breaking textStyleId links."
+          >
+            <StylesPanel
+              styles={session.styles}
+              fonts={session.fonts}
+              scan={scan}
+              busy={busy}
+              ignoredFontKeys={session.settings.ignoredFontKeys}
+              result={styleResult}
+              onApply={onApplyStyles}
             />
           </Panel>
         ) : null}

@@ -501,6 +501,53 @@ describe('PluginRouter', () => {
     expect(gateway.writes).toHaveLength(0);
   });
 
+  it('applies a local style plan in one undo step', async () => {
+    const styleTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'linked',
+          name: 'Linked',
+          type: 'TEXT',
+          text: { characters: 'Hello', fonts: [INTER_REGULAR], textStyleId: 'S:body' },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({
+      tree: styleTree,
+      availableFonts: AVAILABLE_FONTS,
+      textStyles: [{ id: 'S:body', name: 'Body', font: INTER_REGULAR, remote: false, isLibrary: false }],
+    });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const response = (await router.handle({
+      type: 'applyStyles',
+      confirm: true,
+      plan: {
+        entries: [{ styleId: 'S:body', styleName: 'Body', from: INTER_REGULAR, to: POPPINS_BOLD }],
+        skipped: [],
+        totals: { total: 1, update: 1, skip: 0 },
+      },
+    })) as Extract<PluginResponse, { type: 'styleApplyResult' }>;
+
+    expect(response.summary).toMatchObject({ total: 1, updated: 1, failed: 0 });
+    expect((await gateway.listTextStyles())[0]?.font).toEqual(POPPINS_BOLD);
+    expect((await gateway.readNode('linked'))?.textStyleId).toBe('S:body');
+    expect(gateway.undoLabels).toHaveLength(1);
+  });
+
+  it('refuses a style apply without confirmation', async () => {
+    const { router } = setup();
+    const response = (await router.handle({
+      type: 'applyStyles',
+      confirm: false,
+      plan: { entries: [], skipped: [], totals: { total: 0, update: 0, skip: 0 } },
+    })) as Extract<PluginResponse, { type: 'error' }>;
+    expect(response.error.code).toBe('apply-failed');
+  });
+
   it('never throws: gateway failures become error envelopes', async () => {
     class BrokenGateway extends FakeGateway {
       override async getDocumentInfo(): Promise<never> {

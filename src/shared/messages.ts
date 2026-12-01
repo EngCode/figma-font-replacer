@@ -15,6 +15,8 @@ import type {
   ScanScope,
   ScanSummary,
   SegmentOverride,
+  StyleApplySummary,
+  StyleUpdatePlan,
   TextRun,
   TextStyleInfo,
 } from './contracts';
@@ -38,6 +40,7 @@ export type UiRequest =
     }
   | { type: 'preview'; plan: ReplacementPlan }
   | { type: 'apply'; plan: ReplacementPlan; confirm: boolean }
+  | { type: 'applyStyles'; plan: StyleUpdatePlan; confirm: boolean }
   | { type: 'locate'; nodeId: string }
   | { type: 'inspectNode'; nodeId: string }
   | { type: 'exportAudit'; report: AuditReport; format: 'csv' | 'text' }
@@ -57,6 +60,7 @@ export type PluginResponse =
   | { type: 'planResult'; plan: ReplacementPlan }
   | { type: 'previewResult'; plan: ReplacementPlan }
   | { type: 'applyResult'; summary: ApplySummary }
+  | { type: 'styleApplyResult'; summary: StyleApplySummary }
   | { type: 'exportResult'; filename: string; content: string }
   | { type: 'stylesResult'; styles: TextStyleInfo[] }
   | { type: 'runsResult'; nodeId: string; runs: TextRun[] }
@@ -253,6 +257,39 @@ export function isApplySummary(value: unknown): value is ApplySummary {
   return Array.isArray(value.errors);
 }
 
+function isStyleUpdatePlan(value: unknown): value is StyleUpdatePlan {
+  if (!isObject(value)) return false;
+  if (!isObject(value.totals)) return false;
+  if (!isNumber(value.totals.total) || !isNumber(value.totals.update) || !isNumber(value.totals.skip)) {
+    return false;
+  }
+  if (value.totals.total !== value.totals.update + value.totals.skip) return false;
+  if (!Array.isArray(value.entries) || !Array.isArray(value.skipped)) return false;
+  if (value.entries.length !== value.totals.update || value.skipped.length !== value.totals.skip)
+    return false;
+  const entriesOk = value.entries.every(
+    (entry) =>
+      isObject(entry) &&
+      isString(entry.styleId) &&
+      isString(entry.styleName) &&
+      readFont(entry.from) !== null &&
+      readFont(entry.to) !== null,
+  );
+  if (!entriesOk) return false;
+  return value.skipped.every(
+    (entry) =>
+      isObject(entry) && isString(entry.styleId) && isString(entry.styleName) && isString(entry.reason),
+  );
+}
+
+function isStyleApplySummary(value: unknown): value is StyleApplySummary {
+  if (!isObject(value)) return false;
+  for (const field of ['total', 'updated', 'skipped', 'failed', 'durationMs'] as const) {
+    if (!isNumber(value[field])) return false;
+  }
+  return Array.isArray(value.errors);
+}
+
 export function isAuditReport(value: unknown): value is AuditReport {
   if (!isObject(value)) return false;
   if (readScope(value.scope) === null || readMode(value.mode) === null) return false;
@@ -374,6 +411,14 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
       return ok({ type: 'apply', plan: input.plan, confirm: input.confirm });
     }
 
+    case 'applyStyles': {
+      if (!isStyleUpdatePlan(input.plan))
+        return err('invalid-payload', 'applyStyles requires a valid style plan.');
+      if (!isBoolean(input.confirm))
+        return err('invalid-payload', 'applyStyles requires a boolean confirm flag.');
+      return ok({ type: 'applyStyles', plan: input.plan, confirm: input.confirm });
+    }
+
     case 'locate': {
       return isString(input.nodeId) && input.nodeId
         ? ok({ type: 'locate', nodeId: input.nodeId })
@@ -457,6 +502,11 @@ export function parsePluginResponse(input: unknown): Result<PluginResponse> {
       return isApplySummary(input.summary)
         ? ok({ type: 'applyResult', summary: input.summary })
         : err('invalid-payload', 'Malformed applyResult.');
+
+    case 'styleApplyResult':
+      return isStyleApplySummary(input.summary)
+        ? ok({ type: 'styleApplyResult', summary: input.summary })
+        : err('invalid-payload', 'Malformed styleApplyResult.');
 
     case 'exportResult': {
       if (!isString(input.filename) || !isString(input.content)) {

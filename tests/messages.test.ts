@@ -133,6 +133,31 @@ describe('parseUiRequest', () => {
     expect(parseUiRequest({ type: 'apply', plan: testPlan([badSegment]), confirm: true }).ok).toBe(false);
   });
 
+  it('validates style apply requests', () => {
+    const plan = {
+      entries: [{ styleId: 'S:body', styleName: 'Body', from: INTER_REGULAR, to: POPPINS_BOLD }],
+      skipped: [],
+      totals: { total: 1, update: 1, skip: 0 },
+    };
+    expect(parseUiRequest({ type: 'applyStyles', plan, confirm: true }).ok).toBe(true);
+    expect(parseUiRequest({ type: 'applyStyles', plan }).ok).toBe(false);
+    expect(
+      parseUiRequest({
+        type: 'applyStyles',
+        plan: { ...plan, totals: { total: 2, update: 1, skip: 0 } },
+        confirm: true,
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('validates a style apply result', () => {
+    const summary = { total: 1, updated: 1, skipped: 0, failed: 0, durationMs: 2, errors: [] };
+    expect(parsePluginResponse({ type: 'styleApplyResult', summary }).ok).toBe(true);
+    expect(parsePluginResponse({ type: 'styleApplyResult', summary: { ...summary, updated: '1' } }).ok).toBe(
+      false,
+    );
+  });
+
   it('rejects unknown types and non-objects', () => {
     expect(parseUiRequest(null).ok).toBe(false);
     expect(parseUiRequest('ready').ok).toBe(false);

@@ -5,6 +5,7 @@ import type { UiRequest } from '../shared/messages';
 import type { TextRun } from '../shared/contracts';
 import { GatewayError, type FontGateway } from './gateway/types';
 import { applyPlan } from './services/apply';
+import { applyStylePlan } from './services/styleApply';
 import { scanFonts } from './services/inventory';
 import { defaultSettings, mergeSettings } from './services/settings';
 import { buildPlan } from '../shared/planner';
@@ -176,6 +177,18 @@ export class PluginRouter {
         }
         const summary = await applyPlan(this.gateway, request.plan);
         return { type: 'applyResult', summary };
+      }
+
+      case 'applyStyles': {
+        if (!request.confirm) {
+          return {
+            type: 'error',
+            error: { code: 'apply-failed', message: 'Style apply requires explicit confirmation.' },
+            requestType: 'applyStyles',
+          };
+        }
+        const summary = await applyStylePlan(this.gateway, request.plan);
+        return { type: 'styleApplyResult', summary };
       }
 
       case 'exportAudit': {

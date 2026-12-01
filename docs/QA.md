@@ -16,10 +16,10 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 189/189 pass in 18 files
+- `pnpm test` — 197/197 pass in 19 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 85.27% statements / 83.59% branches / 85.41% functions
+- `pnpm coverage` — 85.25% statements / 83.16% branches / 85.42% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -65,6 +65,7 @@ pending.
 | Ignored persistence            | ✅ v1→v2 settings migration and ignored list save/load covered in tests   |
 | Local style update             | ✅ style font changes; linked node keeps `textStyleId`, one undo          |
 | Remote/library style           | ✅ planner skips; direct gateway write returns typed `style-remote`       |
+| Styles tab                     | ✅ Body/Default → Poppins Bold applied once; table refreshed, no errors   |
 
 ## Figma desktop pass (required before tagging)
 

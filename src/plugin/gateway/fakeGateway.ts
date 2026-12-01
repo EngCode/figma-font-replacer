@@ -238,6 +238,12 @@ export class FakeGateway implements FontGateway {
       throw new GatewayError('style-remote', `Text style "${style.name}" is remote or from a library.`);
     }
     style.font = font;
+    for (const node of this.collectText(this.tree)) {
+      if (node.text?.textStyleId === styleId) {
+        node.text.fonts = [font];
+        node.text.runs = undefined;
+      }
+    }
     this.writes.push({ kind: 'style', nodeId: styleId, styleId, font });
   }
 
