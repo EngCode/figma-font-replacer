@@ -311,8 +311,9 @@ extract it, then import the extracted `manifest.json` in Figma.
 Manual runs (`workflow_dispatch`) require an existing tag and take a `tag` input;
 they are useful for re-publishing a release whose artifacts were lost.
 
-> The workflow pins pnpm 12 to match `pnpm-workspace.yaml` (`allowBuilds`) and the
-> lockfile. If you change the package manager major, update both workflows.
+> The workflow reads the pnpm version from `packageManager` in `package.json`, which
+> is also what `pnpm-workspace.yaml` (`allowBuilds`) and the lockfile expect. Bump
+> both together if you change the package manager major.
 
 ---
 
