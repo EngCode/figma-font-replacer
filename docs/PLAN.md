@@ -19,12 +19,14 @@
 ## 1. Product Scope
 
 ### MVP (P0–P5) — shippable, useful, low-risk
+
 - Read-only font inventory across selection / page / file.
 - Single-font and multi-font consolidation replacement on **single-font text nodes**.
 - Missing-font and mixed-node **detection** (not yet resolution).
 - Preview / dry-run, audit report (copy + CSV), native undo.
 
 ### Deferred (P6–P11) — the hard parts
+
 - Mixed-font segment replacement.
 - Missing-font resolution workflow.
 - Text Style definition updates (link preservation).
@@ -39,15 +41,15 @@ pricing/paywall logic, multi-file batch runs.
 
 ## 2. Tech Stack
 
-| Layer | Choice | Rationale |
-|---|---|---|
-| Language | TypeScript `strict: true` | Agent-friendly; contracts enforce correctness |
-| Plugin bundle | `esbuild` → single IIFE `dist/plugin.js` | Figma sandbox requires IIFE; fast rebuilds |
-| UI bundle | `esbuild` → `dist/ui.js` + `dist/ui.html` | Keep one bundler; no Vite complexity |
-| UI framework | React 18 + plain CSS | Ubiquitous patterns; agents write it well |
-| Tests | `vitest` (Node env) | No Figma runtime needed thanks to gateway seam |
-| Lint/format | `eslint` + `prettier` (optional, non-blocking) | Consistency only |
-| Package manager | `pnpm` | Fast, lockfile-stable |
+| Layer           | Choice                                         | Rationale                                      |
+| --------------- | ---------------------------------------------- | ---------------------------------------------- |
+| Language        | TypeScript `strict: true`                      | Agent-friendly; contracts enforce correctness  |
+| Plugin bundle   | `esbuild` → single IIFE `dist/plugin.js`       | Figma sandbox requires IIFE; fast rebuilds     |
+| UI bundle       | `esbuild` → `dist/ui.js` + `dist/ui.html`      | Keep one bundler; no Vite complexity           |
+| UI framework    | React 18 + plain CSS                           | Ubiquitous patterns; agents write it well      |
+| Tests           | `vitest` (Node env)                            | No Figma runtime needed thanks to gateway seam |
+| Lint/format     | `eslint` + `prettier` (optional, non-blocking) | Consistency only                               |
+| Package manager | `pnpm`                                         | Fast, lockfile-stable                          |
 
 **Verification commands** (every task must pass these):
 
@@ -94,7 +96,7 @@ tests/                    vitest specs, no Figma runtime
 `src/plugin/gateway/figmaGateway.ts` (and `src/plugin/code.ts` for UI bootstrap).
 Every service, planner and UI component depends on `FontGateway` or plain types.
 
-**Undo guarantee:** all target fonts are loaded *before* the first mutation; mutations
+**Undo guarantee:** all target fonts are loaded _before_ the first mutation; mutations
 then run in a single event-loop tick so Figma records one undo step.
 
 ---
@@ -106,7 +108,7 @@ structured-clone friendly (no `Error`, no functions, no class instances).
 
 ```ts
 type FontRef = { family: string; style: string };
-type FontKey = string;                    // "family::style", normalised
+type FontKey = string; // "family::style", normalised
 type ScanScope = 'selection' | 'page' | 'file';
 type PlanMode = 'pairwise' | 'consolidate';
 
@@ -114,46 +116,74 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: PluginError };
 
 type PluginError = { code: PluginErrorCode; message: string; detail?: string };
 type PluginErrorCode =
-  | 'unknown-request' | 'invalid-payload' | 'scan-failed' | 'plan-failed'
-  | 'apply-failed' | 'font-not-found' | 'font-load-failed' | 'node-locked'
-  | 'node-deleted' | 'instance-text' | 'not-implemented' | 'cancelled'
-  | 'invalid-settings' | 'internal';
+  | 'unknown-request'
+  | 'invalid-payload'
+  | 'scan-failed'
+  | 'plan-failed'
+  | 'apply-failed'
+  | 'font-not-found'
+  | 'font-load-failed'
+  | 'node-locked'
+  | 'node-deleted'
+  | 'instance-text'
+  | 'not-implemented'
+  | 'cancelled'
+  | 'invalid-settings'
+  | 'internal';
 
 type TextNodeSnapshot = {
-  nodeId; name; pageName; characterCount;
-  fonts: FontRef[];            // >1 => mixed
-  isMixed; hasMissingFont;
+  nodeId;
+  name;
+  pageName;
+  characterCount;
+  fonts: FontRef[]; // >1 => mixed
+  isMixed;
+  hasMissingFont;
   textStyleId: string | null;
-  isInstanceText; isHidden; isLocked;
+  isInstanceText;
+  isHidden;
+  isLocked;
   sample;
 };
 
 type FontUsageGroup = {
-  key: FontKey; font: FontRef; count; nodeIds;
-  mixedNodeIds; styleLinkedNodeIds; instanceNodeIds; missing;
+  key: FontKey;
+  font: FontRef;
+  count;
+  nodeIds;
+  mixedNodeIds;
+  styleLinkedNodeIds;
+  instanceNodeIds;
+  missing;
 };
 
 type Mapping = { fromKey: FontKey; to: FontRef };
 
 type ReplacementPlanEntry = {
-  nodeId; nodeName;
-  from: FontRef[]; to: FontRef | null;
+  nodeId;
+  nodeName;
+  from: FontRef[];
+  to: FontRef | null;
   action: 'replace' | 'skip';
   reason?: SkipReason;
   ranges: { start: number; end: number }[];
 };
 
 type ReplacementPlan = {
-  mode; scope; entries; totals: { total; replace; skip };
-  mappings; generatedAt;
+  mode;
+  scope;
+  entries;
+  totals: { total; replace; skip };
+  mappings;
+  generatedAt;
 };
 ```
 
 Protocol (`src/shared/messages.ts`):
 
-| Direction | Variants |
-|---|---|
-| UI → plugin | `ready`, `scan`, `cancel`, `plan`, `preview`, `apply`, `locate`, `exportAudit`, `listStyles`, `getSettings`, `setSettings`, `resize` |
+| Direction   | Variants                                                                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI → plugin | `ready`, `scan`, `cancel`, `plan`, `preview`, `apply`, `locate`, `exportAudit`, `listStyles`, `getSettings`, `setSettings`, `resize`                     |
 | plugin → UI | `ready`, `scanProgress`, `scanResult`, `planResult`, `previewResult`, `applyResult`, `exportResult`, `stylesResult`, `settingsResult`, `notify`, `error` |
 
 `parseUiRequest` / `parsePluginResponse` validate every inbound payload; malformed
@@ -167,125 +197,129 @@ Legend: **Axiom** = tracker id (`node "$HOME/.config/opencode/skills/axiom-tasks
 
 ### P0 — Scaffold & contracts
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P0-T1 | TASK-101 | pnpm + tsc strict + esbuild + vitest + lint configs | `typecheck`, `test`, `build` green |
-| P0-T2 | TASK-102 | `manifest.json` + UI HTML inlining pipeline | `dist/{plugin.js,ui.js,ui.html}` emitted |
-| P0-T3 | TASK-103 | Domain contracts + font-key utils | round-trip/normalisation tests pass |
-| P0-T4 | TASK-104 | Typed protocol + validators | valid/invalid payload tests pass |
-| P0-T5 | TASK-105 | `FontGateway` seam + `FakeGateway` | tree/instance/mixed/locked tests pass |
-| P0-T6 | TASK-106 | React shell + browser harness | harness renders, `typecheck/build` green |
+| Task  | Axiom    | Deliverable                                         | Done when                                |
+| ----- | -------- | --------------------------------------------------- | ---------------------------------------- |
+| P0-T1 | TASK-101 | pnpm + tsc strict + esbuild + vitest + lint configs | `typecheck`, `test`, `build` green       |
+| P0-T2 | TASK-102 | `manifest.json` + UI HTML inlining pipeline         | `dist/{plugin.js,ui.js,ui.html}` emitted |
+| P0-T3 | TASK-103 | Domain contracts + font-key utils                   | round-trip/normalisation tests pass      |
+| P0-T4 | TASK-104 | Typed protocol + validators                         | valid/invalid payload tests pass         |
+| P0-T5 | TASK-105 | `FontGateway` seam + `FakeGateway`                  | tree/instance/mixed/locked tests pass    |
+| P0-T6 | TASK-106 | React shell + browser harness                       | harness renders, `typecheck/build` green |
 
 ### P1 — Bridge & Figma gateway
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P1-T1 | TASK-107 | Bootstrap + router (never throws) | every request variant routed + tested |
-| P1-T2 | TASK-108 | Real `FigmaGateway` | selection/page/file scopes, font-load cache |
-| P1-T3 | TASK-109 | Connected shell: status + font picker | counts correct, picker keyboard navigable |
+| Task  | Axiom    | Deliverable                           | Done when                                   |
+| ----- | -------- | ------------------------------------- | ------------------------------------------- |
+| P1-T1 | TASK-107 | Bootstrap + router (never throws)     | every request variant routed + tested       |
+| P1-T2 | TASK-108 | Real `FigmaGateway`                   | selection/page/file scopes, font-load cache |
+| P1-T3 | TASK-109 | Connected shell: status + font picker | counts correct, picker keyboard navigable   |
 
 ### P2 — Inventory
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P2-T1 | TASK-110 | Scan service + pure aggregation | nested/instance/hidden/mixed fixtures covered |
-| P2-T2 | TASK-111 | Chunked scan, progress, cancel | progress monotonic; partial cancel result |
-| P2-T3 | TASK-112 | Inventory table, search, node locator | badges render; select+zoom works |
+| Task  | Axiom    | Deliverable                           | Done when                                     |
+| ----- | -------- | ------------------------------------- | --------------------------------------------- |
+| P2-T1 | TASK-110 | Scan service + pure aggregation       | nested/instance/hidden/mixed fixtures covered |
+| P2-T2 | TASK-111 | Chunked scan, progress, cancel        | progress monotonic; partial cancel result     |
+| P2-T3 | TASK-112 | Inventory table, search, node locator | badges render; select+zoom works              |
 
 ### P3 — Replacement
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P3-T1 | TASK-113 | Pure planner (pairwise + consolidate) | all skip reasons tested; totals reconcile |
-| P3-T2 | TASK-114 | Apply: preload-then-write, one undo step | zero writes before loads resolve |
-| P3-T3 | TASK-115 | Partial failure + per-node errors | changed+skipped+failed == planned |
-| P3-T4 | TASK-116 | Mapping editor + result UI | apply disabled with no mappings |
+| Task  | Axiom    | Deliverable                              | Done when                                 |
+| ----- | -------- | ---------------------------------------- | ----------------------------------------- |
+| P3-T1 | TASK-113 | Pure planner (pairwise + consolidate)    | all skip reasons tested; totals reconcile |
+| P3-T2 | TASK-114 | Apply: preload-then-write, one undo step | zero writes before loads resolve          |
+| P3-T3 | TASK-115 | Partial failure + per-node errors        | changed+skipped+failed == planned         |
+| P3-T4 | TASK-116 | Mapping editor + result UI               | apply disabled with no mappings           |
 
 ### P4 — Detection
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P4-T1 | TASK-117 | Missing-font detection | partial-overlap fixtures; never a target |
-| P4-T2 | TASK-118 | Mixed-node breakdown + popover | contiguous runs, offsets 0..length |
+| Task  | Axiom    | Deliverable                    | Done when                                |
+| ----- | -------- | ------------------------------ | ---------------------------------------- |
+| P4-T1 | TASK-117 | Missing-font detection         | partial-overlap fixtures; never a target |
+| P4-T2 | TASK-118 | Mixed-node breakdown + popover | contiguous runs, offsets 0..length       |
 
 ### P5 — Preview, audit, MVP release
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P5-T1 | TASK-119 | Dry-run preview (no writes) | write-spy proves zero mutations |
-| P5-T2 | TASK-120 | Report model + clipboard + CSV | RFC4180 escaping snapshots |
-| P5-T3 | TASK-121 | Settings persistence | corrupt payload falls back to defaults |
-| P5-T4 | TASK-122 | QA matrix, README, release checklist | smoke matrix recorded in docs/QA.md |
+| Task  | Axiom    | Deliverable                          | Done when                              |
+| ----- | -------- | ------------------------------------ | -------------------------------------- |
+| P5-T1 | TASK-119 | Dry-run preview (no writes)          | write-spy proves zero mutations        |
+| P5-T2 | TASK-120 | Report model + clipboard + CSV       | RFC4180 escaping snapshots             |
+| P5-T3 | TASK-121 | Settings persistence                 | corrupt payload falls back to defaults |
+| P5-T4 | TASK-122 | QA matrix, README, release checklist | smoke matrix recorded in docs/QA.md    |
 
 ### P6 — Mixed-font segments
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P6-T1 | TASK-123 | Segment resolution service | segments cover full string, no gaps |
-| P6-T2 | TASK-124 | Per-range apply | 3-font node → single font, one undo step |
-| P6-T3 | TASK-125 | Segment review UI | excluded segments untouched |
+| Task  | Axiom    | Deliverable                | Done when                                |
+| ----- | -------- | -------------------------- | ---------------------------------------- |
+| P6-T1 | TASK-123 | Segment resolution service | segments cover full string, no gaps      |
+| P6-T2 | TASK-124 | Per-range apply            | 3-font node → single font, one undo step |
+| P6-T3 | TASK-125 | Segment review UI          | excluded segments untouched              |
 
 ### P7 — Missing-font resolution
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P7-T1 | TASK-126 | Substitute scorer | weight/italic/alias cases tested |
-| P7-T2 | TASK-127 | Resolution wizard | reuses planner/apply; unresolved blocks apply |
-| P7-T3 | TASK-128 | Persistent ignore list | ignore/unignore round-trip |
+| Task  | Axiom    | Deliverable            | Done when                                     |
+| ----- | -------- | ---------------------- | --------------------------------------------- |
+| P7-T1 | TASK-126 | Substitute scorer      | weight/italic/alias cases tested              |
+| P7-T2 | TASK-127 | Resolution wizard      | reuses planner/apply; unresolved blocks apply |
+| P7-T3 | TASK-128 | Persistent ignore list | ignore/unignore round-trip                    |
 
 ### P8 — Text styles
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
+| Task  | Axiom    | Deliverable                          | Done when                            |
+| ----- | -------- | ------------------------------------ | ------------------------------------ |
 | P8-T1 | TASK-129 | Update style definitions, keep links | `textStyleId` preserved after update |
-| P8-T2 | TASK-130 | Styles tab | library styles marked read-only |
+| P8-T2 | TASK-130 | Styles tab                           | library styles marked read-only      |
 
 ### P9 — Variables
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
+| Task  | Axiom    | Deliverable                                 | Done when                       |
+| ----- | -------- | ------------------------------------------- | ------------------------------- |
 | P9-T1 | TASK-131 | Font variable enumeration + per-mode update | bindings preserved across modes |
-| P9-T2 | TASK-132 | Variables tab | modes × values matrix |
+| P9-T2 | TASK-132 | Variables tab                               | modes × values matrix           |
 
 ### P10 — Component instances
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P10-T1 | TASK-133 | Policy engine (skip/overrides/push/all) | policy × node-kind matrix tested |
-| P10-T2 | TASK-134 | Instance-aware apply + selector | overrides-only leaves master text |
+| Task   | Axiom    | Deliverable                             | Done when                         |
+| ------ | -------- | --------------------------------------- | --------------------------------- |
+| P10-T1 | TASK-133 | Policy engine (skip/overrides/push/all) | policy × node-kind matrix tested  |
+| P10-T2 | TASK-134 | Instance-aware apply + selector         | overrides-only leaves master text |
 
 ### P11 — Performance & v1.0
 
-| Task | Axiom | Deliverable | Done when |
-|---|---|---|---|
-| P11-T1 | TASK-135 | 1k/5k node benchmark + hardening | budgets in docs/PERF.md |
+| Task   | Axiom    | Deliverable                         | Done when                      |
+| ------ | -------- | ----------------------------------- | ------------------------------ |
+| P11-T1 | TASK-135 | 1k/5k node benchmark + hardening    | budgets in docs/PERF.md        |
 | P11-T2 | TASK-136 | v1.0 docs, changelog, release build | clean-clone verification green |
 
 ### 5.1 Live Axiom mapping (incomplete work only)
 
 Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
 
-| Plan task | Axiom | Deliverable |
-|---|---|---|
-| P5-T2 | `FSW-235` | Report model + clipboard + RFC 4180 CSV |
-| P5-T4 | `FSW-236` | QA matrix, release checklist, docs |
-| P6-T1 | `FSW-237` | Segment resolution service |
-| P6-T2 | `FSW-238` | Per-range apply |
-| P6-T3 | `FSW-239` | Segment review UI |
-| P7-T1 | `FSW-240` | Substitute scorer |
-| P7-T2 | `FSW-241` | Resolution wizard |
-| P7-T3 | `FSW-242` | Persistent ignore list |
-| P8-T1 | `FSW-243` | Update style definitions, keep links |
-| P8-T2 | `FSW-244` | Styles tab |
-| P9-T1 | `FSW-245` | Font variables, per-mode update |
-| P9-T2 | `FSW-246` | Variables tab |
-| P10-T1 | `FSW-247` | Instance policy engine |
-| P10-T2 | `FSW-248` | Instance-aware apply + selector |
-| P11-T1 | `FSW-249` | 1k/5k benchmark + hardening |
-| P11-T2 | `FSW-250` | v1.0 docs, changelog, release build |
+| Plan task | Axiom     | Deliverable                             |
+| --------- | --------- | --------------------------------------- |
+| P5-T2     | `FSW-235` | Report model + clipboard + RFC 4180 CSV |
+| P5-T4     | `FSW-236` | QA matrix, release checklist, docs      |
+| P6-T1     | `FSW-237` | Segment resolution service              |
+| P6-T2     | `FSW-238` | Per-range apply                         |
+| P6-T3     | `FSW-239` | Segment review UI                       |
+| P7-T1     | `FSW-240` | Substitute scorer                       |
+| P7-T2     | `FSW-241` | Resolution wizard                       |
+| P7-T3     | `FSW-242` | Persistent ignore list                  |
+| P8-T1     | `FSW-243` | Update style definitions, keep links    |
+| P8-T2     | `FSW-244` | Styles tab                              |
+| P9-T1     | `FSW-245` | Font variables, per-mode update         |
+| P9-T2     | `FSW-246` | Variables tab                           |
+| P10-T1    | `FSW-247` | Instance policy engine                  |
+| P10-T2    | `FSW-248` | Instance-aware apply + selector         |
+| P11-T1    | `FSW-249` | 1k/5k benchmark + hardening             |
+| P11-T2    | `FSW-250` | v1.0 docs, changelog, release build     |
 
 Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
 P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview) and P5-T3 (settings persistence).
+
+Post-review safety hardening (stale-plan revalidation, locked/style-linked planning
+policies, apply confirmation, post-apply rescan) shipped as `FSW-252`. UI-level tests
+for those flows are tracked as `FSW-253`.
 
 ---
 

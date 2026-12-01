@@ -33,8 +33,16 @@ export function mergeSettings(base: PluginSettings, patch: Partial<PluginSetting
   }
   if (typeof patch.showMixed === 'boolean') next.showMixed = patch.showMixed;
 
-  if (patch.instancePolicy === 'skip' || patch.instancePolicy === 'overrides-only' || patch.instancePolicy === 'all') {
+  if (
+    patch.instancePolicy === 'skip' ||
+    patch.instancePolicy === 'overrides-only' ||
+    patch.instancePolicy === 'all'
+  ) {
     next.instancePolicy = patch.instancePolicy;
+  }
+
+  if (patch.styleLinkedPolicy === 'skip' || patch.styleLinkedPolicy === 'replace') {
+    next.styleLinkedPolicy = patch.styleLinkedPolicy;
   }
 
   return next;

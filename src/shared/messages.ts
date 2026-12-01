@@ -224,7 +224,8 @@ export function isTextRun(value: unknown): value is TextRun {
   );
 }
 
-const isErrorCode = (value: unknown): value is PluginError['code'] => isString(value);const isPluginError = (value: unknown): value is PluginError =>
+const isErrorCode = (value: unknown): value is PluginError['code'] => isString(value);
+const isPluginError = (value: unknown): value is PluginError =>
   isObject(value) && isErrorCode(value.code) && isString(value.message);
 
 export function isPluginSettings(value: unknown): value is PluginSettings {
@@ -233,7 +234,14 @@ export function isPluginSettings(value: unknown): value is PluginSettings {
   if (readMappings(value.mappings) === null) return false;
   if (!isNumber(value.uiWidth) || !isNumber(value.uiHeight)) return false;
   if (!isBoolean(value.showMixed)) return false;
-  return value.instancePolicy === 'skip' || value.instancePolicy === 'overrides-only' || value.instancePolicy === 'all';
+  if (
+    value.instancePolicy !== 'skip' &&
+    value.instancePolicy !== 'overrides-only' &&
+    value.instancePolicy !== 'all'
+  ) {
+    return false;
+  }
+  return value.styleLinkedPolicy === 'skip' || value.styleLinkedPolicy === 'replace';
 }
 
 /* ------------------------------------------------------------------ */
@@ -261,7 +269,8 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
       const mode = readMode(input.mode);
       const mappings = readMappings(input.mappings);
       const scope = readScope(input.scope);
-      if (!mode || !mappings || !scope) return err('invalid-payload', 'plan requires mode, mappings and scope.');
+      if (!mode || !mappings || !scope)
+        return err('invalid-payload', 'plan requires mode, mappings and scope.');
       return ok({ type: 'plan', mode, mappings, scope });
     }
 
@@ -291,7 +300,8 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
     case 'exportAudit': {
       if (!isAuditReport(input.report)) return err('invalid-payload', 'exportAudit requires a valid report.');
       const format = input.format;
-      if (format !== 'csv' && format !== 'text') return err('invalid-payload', 'format must be "csv" or "text".');
+      if (format !== 'csv' && format !== 'text')
+        return err('invalid-payload', 'format must be "csv" or "text".');
       return ok({ type: 'exportAudit', report: input.report, format });
     }
 

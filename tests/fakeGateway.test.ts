@@ -22,14 +22,24 @@ const tree: FakeNodeSpec = {
             { id: 't2', name: 'Card title', type: 'TEXT', text: { characters: 'Hi', fonts: [INTER_BOLD] } },
           ],
         },
-        { id: 'hidden', name: 'Hidden', type: 'TEXT', text: { characters: 'x', fonts: [MISSING_SANS], visible: false } },
+        {
+          id: 'hidden',
+          name: 'Hidden',
+          type: 'TEXT',
+          text: { characters: 'x', fonts: [MISSING_SANS], visible: false },
+        },
         {
           id: 'mixed',
           name: 'Mixed',
           type: 'TEXT',
           text: { characters: 'abc', fonts: [INTER_REGULAR, POPPINS_BOLD] },
         },
-        { id: 'locked', name: 'Locked', type: 'TEXT', text: { characters: 'lock', fonts: [INTER_REGULAR], locked: true } },
+        {
+          id: 'locked',
+          name: 'Locked',
+          type: 'TEXT',
+          text: { characters: 'lock', fonts: [INTER_REGULAR], locked: true },
+        },
         { id: 'empty', name: 'Empty', type: 'TEXT', text: { characters: '', fonts: [] } },
       ],
     },
@@ -100,7 +110,9 @@ describe('FakeGateway mutations', () => {
   it('records range writes', async () => {
     const gateway = createGateway();
     await gateway.setNodeRangeFont('mixed', 0, 2, POPPINS_BOLD);
-    expect(gateway.writes).toEqual([{ kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 0, end: 2 }]);
+    expect(gateway.writes).toEqual([
+      { kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 0, end: 2 },
+    ]);
   });
 
   it('fails to load unknown fonts and dedupes loads', async () => {
@@ -115,9 +127,7 @@ describe('FakeGateway mutations', () => {
 describe('FakeGateway runs', () => {
   it('returns one run for a single-font node', async () => {
     const gateway = createGateway();
-    expect(await gateway.readRuns('t1')).toEqual([
-      { start: 0, end: 5, font: INTER_REGULAR, text: 'Hello' },
-    ]);
+    expect(await gateway.readRuns('t1')).toEqual([{ start: 0, end: 5, font: INTER_REGULAR, text: 'Hello' }]);
   });
 
   it('splits mixed text evenly across fonts by default', async () => {
@@ -180,6 +190,7 @@ describe('FakeGateway document metadata', () => {
       uiHeight: 500,
       showMixed: true,
       instancePolicy: 'skip' as const,
+      styleLinkedPolicy: 'skip' as const,
     };
     await gateway.saveSettings(settings);
     expect(await gateway.getSettings()).toEqual(settings);

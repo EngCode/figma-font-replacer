@@ -395,6 +395,13 @@ select {
   gap: 12px;
 }
 
+.settingsHint {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
 .meta {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -691,6 +698,30 @@ select {
   color: var(--text-secondary);
 }
 
+.replace__confirm {
+  border: 1px solid var(--warn-text);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  padding: 10px 12px;
+}
+
+.replace__confirmTitle {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.replace__confirm p {
+  margin: 0 0 8px;
+}
+
+.replace__confirmActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .table--mapping td {
   padding-top: 4px;
   padding-bottom: 4px;
@@ -766,6 +797,11 @@ select {
   background: var(--success-bg);
   color: var(--success-text);
   border-color: transparent;
+}
+
+.result--error {
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .result__errors {

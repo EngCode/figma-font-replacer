@@ -56,7 +56,7 @@ export interface FontGateway {
   /** Groups all mutations performed since the last call into one undo step. */
   commitUndo(label: string): void;
 
-  getSettings(): Promise<PluginSettings | null>;
+  getSettings(): Promise<Partial<PluginSettings> | null>;
   saveSettings(settings: PluginSettings): Promise<void>;
   resizeUi(width: number, height: number): void;
 }
@@ -64,12 +64,7 @@ export interface FontGateway {
 /** Thrown by gateway implementations; carries a contract error code. */
 export class GatewayError extends Error {
   readonly code:
-    | 'font-not-found'
-    | 'font-load-failed'
-    | 'node-locked'
-    | 'node-deleted'
-    | 'instance-text'
-    | 'internal';
+    'font-not-found' | 'font-load-failed' | 'node-locked' | 'node-deleted' | 'instance-text' | 'internal';
 
   constructor(code: GatewayError['code'], message: string) {
     super(message);

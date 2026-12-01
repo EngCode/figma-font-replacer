@@ -56,9 +56,9 @@ describe('parseUiRequest', () => {
     expect(parsed.ok).toBe(true);
 
     expect(parseUiRequest({ type: 'plan', mode: 'nope', scope: 'page', mappings: [] }).ok).toBe(false);
-    expect(parseUiRequest({ type: 'plan', mode: 'pairwise', scope: 'page', mappings: [{ fromKey: '' }] }).ok).toBe(
-      false,
-    );
+    expect(
+      parseUiRequest({ type: 'plan', mode: 'pairwise', scope: 'page', mappings: [{ fromKey: '' }] }).ok,
+    ).toBe(false);
   });
 
   it('rejects unknown types and non-objects', () => {
@@ -117,27 +117,56 @@ describe('parsePluginResponse', () => {
     expect(parsed.ok).toBe(false);
   });
 
+  it('rejects an unknown style-linked policy', () => {
+    const parsed = parsePluginResponse({
+      type: 'ready',
+      info: { documentName: 'Doc', pageName: 'Page', pageId: '1:1', selectionCount: 1, textNodeCount: 4 },
+      fonts: AVAILABLE_FONTS,
+      styles: [],
+      settings: { ...DEFAULT_SETTINGS, styleLinkedPolicy: 'override' },
+    });
+    expect(parsed.ok).toBe(false);
+  });
+
   it('accepts scan and plan results', () => {
     expect(parsePluginResponse({ type: 'scanResult', summary }).ok).toBe(true);
     expect(parsePluginResponse({ type: 'planResult', plan: testPlan() }).ok).toBe(true);
   });
 
   it('rejects malformed scan results', () => {
-    expect(parsePluginResponse({ type: 'scanResult', summary: { ...summary, groups: 'nope' } }).ok).toBe(false);
-    expect(parsePluginResponse({ type: 'scanResult', summary: { ...summary, scope: 'nope' } }).ok).toBe(false);
+    expect(parsePluginResponse({ type: 'scanResult', summary: { ...summary, groups: 'nope' } }).ok).toBe(
+      false,
+    );
+    expect(parsePluginResponse({ type: 'scanResult', summary: { ...summary, scope: 'nope' } }).ok).toBe(
+      false,
+    );
   });
 
   it('accepts apply results only when counts are numeric', () => {
     const good = {
       type: 'applyResult',
-      summary: { total: 1, changed: 1, skipped: 0, failed: 0, durationMs: 5, entries: [planEntry()], errors: [] },
+      summary: {
+        total: 1,
+        changed: 1,
+        skipped: 0,
+        failed: 0,
+        durationMs: 5,
+        entries: [planEntry()],
+        errors: [],
+      },
     };
     expect(parsePluginResponse(good).ok).toBe(true);
-    expect(parsePluginResponse({ type: 'applyResult', summary: { ...good.summary, changed: 'one' } }).ok).toBe(false);
+    expect(
+      parsePluginResponse({ type: 'applyResult', summary: { ...good.summary, changed: 'one' } }).ok,
+    ).toBe(false);
   });
 
   it('round-trips error envelopes', () => {
-    const parsed = parsePluginResponse({ type: 'error', error: { code: 'internal', message: 'boom' }, requestType: 'scan' });
+    const parsed = parsePluginResponse({
+      type: 'error',
+      error: { code: 'internal', message: 'boom' },
+      requestType: 'scan',
+    });
     expect(parsed.ok).toBe(true);
     if (parsed.ok && parsed.data.type === 'error') expect(parsed.data.error.code).toBe('internal');
   });

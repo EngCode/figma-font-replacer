@@ -12,7 +12,12 @@ const tree: FakeNodeSpec = {
   children: [
     { id: 'a', name: 'A', type: 'TEXT', text: { characters: 'Hello', fonts: [INTER_REGULAR] } },
     { id: 'b', name: 'B', type: 'TEXT', text: { characters: 'World', fonts: [INTER_REGULAR] } },
-    { id: 'locked', name: 'Locked', type: 'TEXT', text: { characters: 'Lock', fonts: [INTER_REGULAR], locked: true } },
+    {
+      id: 'locked',
+      name: 'Locked',
+      type: 'TEXT',
+      text: { characters: 'Lock', fonts: [INTER_REGULAR], locked: true },
+    },
   ],
 };
 
@@ -44,7 +49,10 @@ describe('applyPlan', () => {
       },
     }) as FakeGateway;
 
-    const plan = testPlan([planEntry({ nodeId: 'a', ranges: [{ start: 0, end: 5 }] }), planEntry({ nodeId: 'b' })]);
+    const plan = testPlan([
+      planEntry({ nodeId: 'a', ranges: [{ start: 0, end: 5 }] }),
+      planEntry({ nodeId: 'b' }),
+    ]);
     await applyPlan(spy, plan);
 
     const firstWrite = events.findIndex((event) => event.startsWith('write:'));
@@ -81,6 +89,32 @@ describe('applyPlan', () => {
     expect(summary.errors.at(0)).toMatchObject({ nodeId: 'locked', code: 'node-locked' });
     expect((await gw.readNode('b'))?.fonts).toEqual([POPPINS_BOLD]);
     expect(gw.notifications.at(-1)?.error).toBe(true);
+  });
+
+  it('refuses to overwrite a node whose font changed after the plan', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          { id: 'a', name: 'A', type: 'TEXT', text: { characters: 'Hello', fonts: [POPPINS_BOLD] } },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+    });
+    const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'a' })]));
+    expect(summary).toMatchObject({ changed: 0, failed: 1, skipped: 0 });
+    expect(summary.errors.at(0)).toMatchObject({ nodeId: 'a', code: 'node-changed' });
+    expect(gw.writes).toHaveLength(0);
+  });
+
+  it('reports a deleted node before attempting a write', async () => {
+    const gw = gateway();
+    const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'gone' })]));
+    expect(summary).toMatchObject({ changed: 0, failed: 1, skipped: 0 });
+    expect(summary.errors.at(0)).toMatchObject({ nodeId: 'gone', code: 'node-deleted' });
+    expect(gw.writes).toHaveLength(0);
   });
 
   it('fails only the nodes whose target font cannot load', async () => {
@@ -129,7 +163,9 @@ describe('applyPlan', () => {
 
   it('uses an injected clock for duration', async () => {
     let clock = 0;
-    const summary = await applyPlan(gateway(), testPlan([planEntry({ nodeId: 'a' })]), { now: () => (clock += 30) });
+    const summary = await applyPlan(gateway(), testPlan([planEntry({ nodeId: 'a' })]), {
+      now: () => (clock += 30),
+    });
     expect(summary.durationMs).toBe(30);
   });
 

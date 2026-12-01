@@ -7,6 +7,7 @@ import type {
   ReplacementPlanEntry,
   ScanScope,
   SkipReason,
+  StyleLinkedPolicy,
   TextNodeSnapshot,
 } from './contracts';
 import { makeFontKey } from './fontKey';
@@ -21,6 +22,7 @@ export interface PlanInput {
   /** Nodes the user explicitly excluded in the UI. */
   excludedNodeIds?: string[];
   instancePolicy?: InstancePolicy;
+  styleLinkedPolicy?: StyleLinkedPolicy;
   now?: () => number;
 }
 
@@ -35,6 +37,8 @@ function normalizeMappings(mappings: Mapping[]): Mapping[] {
 /**
  * Builds a deterministic replacement plan. Pure: no gateway, no Figma, no time.
  * Mixed-font nodes are skipped until phase P6 provides per-range plans.
+ * Locked nodes and style-linked nodes are skipped by default so the preview
+ * never promises a write that apply would refuse or silently override.
  */
 export function buildPlan(input: PlanInput): ReplacementPlan {
   const mappings = normalizeMappings(input.mappings);
@@ -44,15 +48,15 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
   const availableKeys = new Set(input.availableFonts.map(makeFontKey));
   const excluded = new Set(input.excludedNodeIds ?? []);
   const instancePolicy: InstancePolicy = input.instancePolicy ?? 'skip';
+  const styleLinkedPolicy: StyleLinkedPolicy = input.styleLinkedPolicy ?? 'skip';
 
-  const sortedNodes = [...input.nodes].sort((a, b) => (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0));
+  const sortedNodes = [...input.nodes].sort((a, b) =>
+    a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0,
+  );
   const entries: ReplacementPlanEntry[] = [];
 
   for (const node of sortedNodes) {
-    const skip = (
-      reason: SkipReason,
-      to: FontRef | null = null,
-    ): ReplacementPlanEntry => ({
+    const skip = (reason: SkipReason, to: FontRef | null = null): ReplacementPlanEntry => ({
       nodeId: node.nodeId,
       nodeName: node.name,
       from: node.fonts,
@@ -77,6 +81,14 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
     }
     if (node.isInstanceText && instancePolicy === 'skip') {
       entries.push(skip('instance-main'));
+      continue;
+    }
+    if (node.isLocked) {
+      entries.push(skip('locked'));
+      continue;
+    }
+    if (node.textStyleId !== null && styleLinkedPolicy === 'skip') {
+      entries.push(skip('style-linked'));
       continue;
     }
 
@@ -140,6 +152,10 @@ export function describeSkipReason(reason: SkipReason | undefined): string {
       return 'Excluded by you';
     case 'instance-main':
       return 'Inside a component instance';
+    case 'locked':
+      return 'Locked in Figma';
+    case 'style-linked':
+      return 'Linked to a text style (P8)';
     case 'empty-text':
       return 'Empty text node';
     case 'not-text':

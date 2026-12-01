@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ApplySummary,
   DocumentInfo,
@@ -50,6 +50,7 @@ export function App({ transport }: AppProps): JSX.Element {
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
   const [applyResult, setApplyResult] = useState<ApplySummary | null>(null);
   const [runsByNode, setRunsByNode] = useState<Record<string, TextRun[]>>({});
+  const scopeRef = useRef<ScanScope>('selection');
 
   useEffect(() => {
     const unsubscribe = transport.subscribe((response: PluginResponse) => {
@@ -77,6 +78,13 @@ export function App({ transport }: AppProps): JSX.Element {
         case 'applyResult':
           setApplyResult(response.summary);
           setBusy(false);
+          if (response.summary.changed > 0) {
+            // The inventory and plan describe the pre-apply document. Refresh it
+            // so a second Apply cannot silently rewrite nodes that already changed.
+            setPlan(null);
+            setBusy(true);
+            transport.send({ type: 'scan', scope: scopeRef.current });
+          }
           break;
         case 'runsResult':
           setRunsByNode((current) => ({ ...current, [response.nodeId]: response.runs }));
@@ -110,13 +118,22 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const patchSettings = useCallback(
     (patch: Partial<PluginSettings>) => {
-      setSession((current) => (current ? { ...current, settings: { ...current.settings, ...patch } } : current));
+      // Planning policies are baked into a plan. Clear it so Apply can never use
+      // a preview made under different settings.
+      if (patch.instancePolicy !== undefined || patch.styleLinkedPolicy !== undefined) {
+        setPlan(null);
+        setApplyResult(null);
+      }
+      setSession((current) =>
+        current ? { ...current, settings: { ...current.settings, ...patch } } : current,
+      );
       send({ type: 'setSettings', settings: patch });
     },
     [send],
   );
 
   const scope: ScanScope = session?.settings.scope ?? 'selection';
+  scopeRef.current = scope;
 
   const onScopeChange = (next: ScanScope): void => {
     patchSettings({ scope: next });
@@ -268,8 +285,26 @@ export function App({ transport }: AppProps): JSX.Element {
                   }
                 >
                   <option value="skip">Skip instance text</option>
-                  <option value="overrides-only">Overrides only</option>
+                  <option value="overrides-only" disabled>
+                    Overrides only — P10
+                  </option>
                   <option value="all">Include all instance text</option>
+                </select>
+              </label>
+
+              <label className="field">
+                <span className="field__label">Style-linked text</span>
+                <select
+                  className="field__input"
+                  value={session.settings.styleLinkedPolicy}
+                  onChange={(event) =>
+                    patchSettings({
+                      styleLinkedPolicy: event.target.value as PluginSettings['styleLinkedPolicy'],
+                    })
+                  }
+                >
+                  <option value="skip">Skip (recommended)</option>
+                  <option value="replace">Replace (creates overrides)</option>
                 </select>
               </label>
 
@@ -282,6 +317,10 @@ export function App({ transport }: AppProps): JSX.Element {
                 <span className="field__label">Show mixed-font nodes in inventory</span>
               </label>
             </div>
+            <p className="settingsHint">
+              Style-linked text is skipped by default because replacing it creates a local override while the
+              text style definition stays unchanged (P8). “Overrides only” for instances arrives with P10.
+            </p>
             <dl className="meta">
               <dt>Available fonts</dt>
               <dd>{session.fonts.length}</dd>

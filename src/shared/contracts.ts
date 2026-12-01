@@ -29,6 +29,8 @@ export type SkipReason =
   | 'already-target'
   | 'excluded'
   | 'instance-main'
+  | 'locked'
+  | 'style-linked'
   | 'empty-text'
   | 'not-text'
   | 'missing-source-font';
@@ -155,6 +157,9 @@ export interface ReplacementPlan {
 
 export type InstancePolicy = 'skip' | 'overrides-only' | 'all';
 
+/** What to do with text nodes linked to a text style. P8 updates style definitions. */
+export type StyleLinkedPolicy = 'skip' | 'replace';
+
 export type PluginErrorCode =
   | 'unknown-request'
   | 'invalid-payload'
@@ -165,6 +170,7 @@ export type PluginErrorCode =
   | 'font-load-failed'
   | 'node-locked'
   | 'node-deleted'
+  | 'node-changed'
   | 'instance-text'
   | 'not-implemented'
   | 'cancelled'
@@ -217,6 +223,7 @@ export interface PluginSettings {
   uiHeight: number;
   showMixed: boolean;
   instancePolicy: InstancePolicy;
+  styleLinkedPolicy: StyleLinkedPolicy;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -226,6 +233,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   uiHeight: 560,
   showMixed: true,
   instancePolicy: 'skip',
+  styleLinkedPolicy: 'skip',
 };
 
 export const SETTINGS_KEY = 'fontSwap.settings.v1';

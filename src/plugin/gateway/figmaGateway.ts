@@ -8,8 +8,13 @@ import type {
 } from '../../shared/contracts';
 import { SETTINGS_KEY } from '../../shared/contracts';
 import { makeFontKey, uniqueFonts } from '../../shared/fontKey';
-import { isPluginSettings } from '../../shared/messages';
-import { GatewayError, type FontGateway, type NotifyOptions, type TextNodeRead, type TextNodeRef } from './types';
+import {
+  GatewayError,
+  type FontGateway,
+  type NotifyOptions,
+  type TextNodeRead,
+  type TextNodeRef,
+} from './types';
 
 const isTextNode = (node: BaseNode | null): node is TextNode => node !== null && node.type === 'TEXT';
 
@@ -191,9 +196,13 @@ export class FigmaGateway implements FontGateway {
     api.commitUndo?.();
   }
 
-  async getSettings(): Promise<PluginSettings | null> {
+  async getSettings(): Promise<Partial<PluginSettings> | null> {
     const stored: unknown = await figma.clientStorage.getAsync(SETTINGS_KEY);
-    return isPluginSettings(stored) ? stored : null;
+    if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) return null;
+    // Older versions stored a subset of today's settings. Return the object as-is:
+    // the router merges each known field over defaults, so upgrades keep mappings
+    // and window size instead of resetting everything.
+    return stored as Partial<PluginSettings>;
   }
 
   async saveSettings(settings: PluginSettings): Promise<void> {

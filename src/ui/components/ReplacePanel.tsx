@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ApplySummary,
   FontKey,
@@ -24,6 +24,7 @@ export interface ReplacePanelProps {
 }
 
 const MAX_PREVIEW_ROWS = 8;
+const CONFIRM_THRESHOLD = 25;
 
 export function ReplacePanel({
   fonts,
@@ -38,6 +39,11 @@ export function ReplacePanel({
 }: ReplacePanelProps): JSX.Element {
   const [targets, setTargets] = useState<Record<FontKey, FontKey>>({});
   const [consolidate, setConsolidate] = useState<FontRef | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    setConfirming(false);
+  }, [plan]);
 
   const fontByKey = useMemo(() => {
     const map = new Map<FontKey, FontRef>();
@@ -45,10 +51,7 @@ export function ReplacePanel({
     return map;
   }, [fonts]);
 
-  const sources = useMemo(
-    () => (scan ? scan.groups.filter((group) => group.count > 0) : []),
-    [scan],
-  );
+  const sources = useMemo(() => (scan ? scan.groups.filter((group) => group.count > 0) : []), [scan]);
 
   const mappings = useMemo<Mapping[]>(() => {
     const out: Mapping[] = [];
@@ -62,6 +65,7 @@ export function ReplacePanel({
 
   const setTargetForAll = (font: FontRef | null): void => {
     setConsolidate(font);
+    onReset();
     if (!font) {
       setTargets({});
       return;
@@ -82,6 +86,24 @@ export function ReplacePanel({
     }
     return [...counts.entries()].map(([reason, count]) => ({ reason, count }));
   }, [plan]);
+
+  const applyCount = plan?.totals.replace ?? 0;
+  const needsConfirmation = plan !== null && (plan.scope === 'file' || applyCount > CONFIRM_THRESHOLD);
+
+  const requestApply = (): void => {
+    if (!plan) return;
+    if (needsConfirmation) {
+      setConfirming(true);
+      return;
+    }
+    onApply(plan);
+  };
+
+  const confirmApply = (): void => {
+    if (!plan) return;
+    setConfirming(false);
+    onApply(plan);
+  };
 
   if (!scan) {
     return (
@@ -138,6 +160,9 @@ export function ReplacePanel({
                   value={targets[group.key] ?? ''}
                   onChange={(event) => {
                     const value = event.target.value;
+                    // A plan belongs to the mappings that produced it. Editing a
+                    // target must invalidate it so Apply cannot use old mappings.
+                    onReset();
                     setTargets((current) => {
                       const next = { ...current };
                       if (value) next[group.key] = value;
@@ -171,10 +196,10 @@ export function ReplacePanel({
         <button
           type="button"
           className="button"
-          onClick={() => plan && onApply(plan)}
+          onClick={requestApply}
           disabled={busy || !plan || plan.totals.replace === 0}
         >
-          Apply {plan ? plan.totals.replace : 0} change{plan && plan.totals.replace === 1 ? '' : 's'}
+          {needsConfirmation ? 'Review' : 'Apply'} {applyCount} change{applyCount === 1 ? '' : 's'}
         </button>
         {plan || result ? (
           <button type="button" className="linkButton" onClick={onReset}>
@@ -182,9 +207,31 @@ export function ReplacePanel({
           </button>
         ) : null}
         <span className="replace__hint">
-          {mappings.length === 0 ? 'Choose at least one target font.' : `${mappings.length} source font(s) mapped.`}
+          {mappings.length === 0
+            ? 'Choose at least one target font.'
+            : `${mappings.length} source font(s) mapped.`}
         </span>
       </div>
+
+      {confirming && plan ? (
+        <section className="replace__confirm" aria-live="polite" aria-label="Confirm apply">
+          <h4 className="replace__confirmTitle">
+            Apply {plan.totals.replace} change{plan.totals.replace === 1 ? '' : 's'}?
+          </h4>
+          <p>
+            This rewrites text nodes in the <strong>{plan.scope}</strong> scope. Figma records the run as one
+            undo step.
+          </p>
+          <div className="replace__confirmActions">
+            <button type="button" className="button button--primary" onClick={confirmApply} disabled={busy}>
+              Yes, apply
+            </button>
+            <button type="button" className="button" onClick={() => setConfirming(false)} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       {plan ? (
         <section className="plan" aria-label="Plan preview">
@@ -220,10 +267,10 @@ export function ReplacePanel({
       ) : null}
 
       {result ? (
-        <section className="result" aria-label="Apply result">
+        <section className={`result${result.failed > 0 ? ' result--error' : ''}`} aria-label="Apply result">
           <h4 className="result__title">
-            {result.failed > 0 ? 'Applied with errors' : 'Applied'} — {result.changed} changed, {result.skipped} skipped,{' '}
-            {result.failed} failed · {result.durationMs} ms
+            {result.failed > 0 ? 'Applied with errors' : 'Applied'} — {result.changed} changed,{' '}
+            {result.skipped} skipped, {result.failed} failed · {result.durationMs} ms
           </h4>
           {result.errors.length > 0 ? (
             <ul className="result__errors">

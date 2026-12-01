@@ -109,12 +109,19 @@ export class PluginRouter {
           scope: request.scope,
           onProgress: (progress) => this.push({ type: 'scanProgress', progress }),
         });
+        const settings = await this.loadSettings();
+        // "overrides-only" needs instance-override introspection (P10). Until then
+        // treat it as skip so a stale stored value cannot rewrite every instance.
+        const instancePolicy =
+          settings.instancePolicy === 'overrides-only' ? 'skip' : settings.instancePolicy;
         const plan = buildPlan({
           mode: request.mode,
           scope: request.scope,
           nodes: summary.nodes,
           mappings: request.mappings,
           availableFonts: summary.availableFonts,
+          instancePolicy,
+          styleLinkedPolicy: settings.styleLinkedPolicy,
         });
         return { type: 'planResult', plan };
       }
@@ -136,15 +143,15 @@ export class PluginRouter {
       }
 
       case 'exportAudit':
-          return {
-            type: 'error',
-            error: {
-              code: 'not-implemented',
-              message: '"exportAudit" is not implemented yet.',
-              detail: 'Scheduled in P5; see docs/PLAN.md.',
-            },
-            requestType: request.type,
-          };
+        return {
+          type: 'error',
+          error: {
+            code: 'not-implemented',
+            message: '"exportAudit" is not implemented yet.',
+            detail: 'Scheduled in P5; see docs/PLAN.md.',
+          },
+          requestType: request.type,
+        };
 
       default: {
         const exhaustive: never = request;

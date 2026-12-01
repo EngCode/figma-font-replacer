@@ -10,7 +10,9 @@ const tree: FakeNodeSpec = {
   id: 'page',
   name: 'Page',
   type: 'PAGE',
-  children: [{ id: 't1', name: 'Title', type: 'TEXT', text: { characters: 'Hello', fonts: [INTER_REGULAR] } }],
+  children: [
+    { id: 't1', name: 'Title', type: 'TEXT', text: { characters: 'Hello', fonts: [INTER_REGULAR] } },
+  ],
 };
 
 function setup(): { gateway: FakeGateway; router: PluginRouter } {
@@ -31,6 +33,7 @@ describe('mergeSettings', () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
       scope: 'galaxy' as never,
       instancePolicy: 'destroy' as never,
+      styleLinkedPolicy: 'destroy' as never,
       mappings: [{ fromKey: '' }] as never,
       uiWidth: Number.NaN,
     });
@@ -41,11 +44,13 @@ describe('mergeSettings', () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, {
       scope: 'file',
       instancePolicy: 'all',
+      styleLinkedPolicy: 'replace',
       showMixed: false,
       mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
     });
     expect(merged.scope).toBe('file');
     expect(merged.instancePolicy).toBe('all');
+    expect(merged.styleLinkedPolicy).toBe('replace');
     expect(merged.showMixed).toBe(false);
     expect(merged.mappings).toHaveLength(1);
   });
@@ -70,7 +75,10 @@ describe('PluginRouter', () => {
     expect(response.settings.scope).toBe('page');
     expect(gateway.settings?.scope).toBe('page');
 
-    const again = (await router.handle({ type: 'getSettings' })) as Extract<PluginResponse, { type: 'settingsResult' }>;
+    const again = (await router.handle({ type: 'getSettings' })) as Extract<
+      PluginResponse,
+      { type: 'settingsResult' }
+    >;
     expect(again.settings.scope).toBe('page');
   });
 
@@ -101,6 +109,75 @@ describe('PluginRouter', () => {
     expect(gateway.writes).toHaveLength(0);
   });
 
+  it('uses the style-linked setting when planning', async () => {
+    const styledTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'styled',
+          name: 'Styled',
+          type: 'TEXT',
+          text: { characters: 'Hello', fonts: [INTER_REGULAR], textStyleId: 'S:body' },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: styledTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+    const request = {
+      type: 'plan' as const,
+      mode: 'pairwise' as const,
+      scope: 'page' as const,
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+    };
+
+    const first = (await router.handle(request)) as Extract<PluginResponse, { type: 'planResult' }>;
+    expect(first.plan.entries.at(0)?.reason).toBe('style-linked');
+
+    await router.handle({ type: 'setSettings', settings: { styleLinkedPolicy: 'replace' } });
+    const second = (await router.handle(request)) as Extract<PluginResponse, { type: 'planResult' }>;
+    expect(second.plan.entries.at(0)?.action).toBe('replace');
+  });
+
+  it('uses the instance setting when planning', async () => {
+    const instanceTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'card',
+          name: 'Card',
+          type: 'INSTANCE',
+          children: [
+            {
+              id: 'card-text',
+              name: 'Card Text',
+              type: 'TEXT',
+              text: { characters: 'Hi', fonts: [INTER_REGULAR] },
+            },
+          ],
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: instanceTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+    const request = {
+      type: 'plan' as const,
+      mode: 'pairwise' as const,
+      scope: 'page' as const,
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+    };
+
+    const first = (await router.handle(request)) as Extract<PluginResponse, { type: 'planResult' }>;
+    expect(first.plan.entries.at(0)?.reason).toBe('instance-main');
+
+    await router.handle({ type: 'setSettings', settings: { instancePolicy: 'all' } });
+    const second = (await router.handle(request)) as Extract<PluginResponse, { type: 'planResult' }>;
+    expect(second.plan.entries.at(0)?.action).toBe('replace');
+  });
+
   it('echoes a preview without any writes', async () => {
     const { router, gateway } = setup();
     const plan = testPlan([planEntry({ nodeId: 't1' })]);
@@ -115,10 +192,11 @@ describe('PluginRouter', () => {
 
   it('refuses to apply without confirmation', async () => {
     const { router } = setup();
-    const response = (await router.handle({ type: 'apply', plan: testPlan([planEntry({ nodeId: 't1' })]), confirm: false })) as Extract<
-      PluginResponse,
-      { type: 'error' }
-    >;
+    const response = (await router.handle({
+      type: 'apply',
+      plan: testPlan([planEntry({ nodeId: 't1' })]),
+      confirm: false,
+    })) as Extract<PluginResponse, { type: 'error' }>;
     expect(response.error.code).toBe('apply-failed');
   });
 

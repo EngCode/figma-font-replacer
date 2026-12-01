@@ -46,20 +46,20 @@ font downloads, no telemetry.
 `v0.1.0` — MVP core is shipped; audit export and the hard phases are still open.
 Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-235` onward).
 
-| Phase | Scope | State |
-| --- | --- | --- |
-| P0 | Scaffold, contracts, gateway seam, UI shell | ✅ shipped |
-| P1 | Plugin bootstrap, real Figma gateway, connected shell | ✅ shipped |
-| P2 | Font inventory: scan, progress, cancel, search, locate | ✅ shipped |
-| P3 | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ shipped |
-| P4 | Missing-font detection and mixed-node run inspector | ✅ shipped |
-| P5 | Preview, audit report, settings, MVP release | 🚧 dry-run + settings shipped; report/CSV and QA pending |
-| P6 | Mixed-font segment resolution and per-range apply | ⏳ |
-| P7 | Missing-font substitution workflow | ⏳ |
-| P8 | Text Style definition updates | ⏳ |
-| P9 | Font variables (per mode) | ⏳ |
-| P10 | Component-instance policy engine | ⏳ |
-| P11 | Performance hardening and v1.0 | ⏳ |
+| Phase | Scope                                                                | State                                                    |
+| ----- | -------------------------------------------------------------------- | -------------------------------------------------------- |
+| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ shipped                                               |
+| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ shipped                                               |
+| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ shipped                                               |
+| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ shipped                                               |
+| P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped                                               |
+| P5    | Preview, audit report, settings, MVP release                         | 🚧 dry-run + settings shipped; report/CSV and QA pending |
+| P6    | Mixed-font segment resolution and per-range apply                    | ⏳                                                       |
+| P7    | Missing-font substitution workflow                                   | ⏳                                                       |
+| P8    | Text Style definition updates                                        | ⏳                                                       |
+| P9    | Font variables (per mode)                                            | ⏳                                                       |
+| P10   | Component-instance policy engine                                     | ⏳                                                       |
+| P11   | Performance hardening and v1.0                                       | ⏳                                                       |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -91,18 +91,18 @@ Figma's plugin iframe cannot fetch sibling assets from the sandbox.
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `pnpm install` | Install dependencies from `pnpm-lock.yaml`. |
-| `pnpm typecheck` | Strict TypeScript check (`tsc --noEmit`). |
-| `pnpm test` | Run the Vitest suite once. |
-| `pnpm test:watch` | Watch mode for tests. |
-| `pnpm build` | Clean `dist/` and bundle plugin + UI. |
-| `pnpm watch` | Rebuild on change while developing in Figma. |
-| `pnpm dev:ui` | Serve `dist/ui.html` on `http://127.0.0.1:5175`. |
-| `pnpm lint` | ESLint (non-blocking for releases). |
-| `pnpm format` | Prettier write. |
-| `pnpm clean` | Remove `dist/`. |
+| Script            | What it does                                     |
+| ----------------- | ------------------------------------------------ |
+| `pnpm install`    | Install dependencies from `pnpm-lock.yaml`.      |
+| `pnpm typecheck`  | Strict TypeScript check (`tsc --noEmit`).        |
+| `pnpm test`       | Run the Vitest suite once.                       |
+| `pnpm test:watch` | Watch mode for tests.                            |
+| `pnpm build`      | Clean `dist/` and bundle plugin + UI.            |
+| `pnpm watch`      | Rebuild on change while developing in Figma.     |
+| `pnpm dev:ui`     | Serve `dist/ui.html` on `http://127.0.0.1:5175`. |
+| `pnpm lint`       | ESLint (non-blocking for releases).              |
+| `pnpm format`     | Prettier write.                                  |
+| `pnpm clean`      | Remove `dist/`.                                  |
 
 ---
 
@@ -157,21 +157,31 @@ are aggregated into `FontUsageGroup`s sorted by usage.
 deterministic `ReplacementPlan` where every node is either `replace` or `skip` with
 a typed reason:
 
-`excluded`, `empty-text`, `mixed-fonts`, `instance-main`, `not-text`, `no-mapping`,
-`already-target`, `missing-target-font`.
+`excluded`, `empty-text`, `mixed-fonts`, `instance-main`, `locked`, `style-linked`,
+`not-text`, `no-mapping`, `already-target`, `missing-target-font`.
 
 Mixed-font nodes are deliberately skipped until the segment phases (P6). Missing
 fonts are detected and surfaced but never used as replacement targets (P7).
+Locked nodes and style-linked text are skipped by default so the preview never
+promises a write that apply would refuse or silently turn into a local override.
+Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
+a lock setting exists, and the instance policy engine is P10.
 
 The plan is a dry run: no document writes happen while scanning or planning.
 
 ### 3. Apply
 
 `applyPlan` first loads **every** distinct target font. Only after all loads resolve
-does it write nodes, and all writes run in one tick so `commitUndo` groups them into
-a single Figma undo step. Failures do not abort the run: locked/deleted nodes and
-failed font loads are recorded per node, and the summary reconciles
+does it write nodes; the awaited writes are then committed with a single
+`commitUndo`, so the whole run is one Figma undo step. Before writing a whole-node
+entry it re-reads the node: a deleted node becomes `node-deleted`, and a node whose
+font no longer matches the plan's `from` becomes `node-changed` instead of being
+overwritten. Failures do not abort the run, and the summary reconciles
 `changed + skipped + failed = total`.
+
+File-wide runs and plans above 25 changes require an explicit confirmation. After a
+successful run the UI clears the stale plan and rescans, so a second Apply cannot
+rewrite nodes that already changed.
 
 ---
 
@@ -186,6 +196,11 @@ failed font loads are recorded per node, and the summary reconciles
   malformed payloads become `invalid-payload`, not a thrown error across
   `postMessage`.
 - **Instances are skipped by default.** The broader policy engine is P10.
+- **Stale plans are refused.** Apply re-reads each whole-node entry and reports
+  `node-changed` / `node-deleted` rather than trusting a preview made earlier.
+- **Locked and style-linked text are excluded by default.** Locked nodes are
+  skipped; style-linked replacement must be enabled in Settings and is clearly
+  labelled as creating overrides (P8 will update style definitions).
 - **Corrupt settings never brick the plugin.** Invalid stored values are ignored and
   merged over defaults.
 
@@ -238,23 +253,23 @@ intermediate files are kept for debugging.
 All shared types live in `src/shared/contracts.ts` and must stay structured-clone
 friendly: no `Error` instances, functions or class instances cross the boundary.
 
-| Type | Purpose |
-| --- | --- |
-| `FontRef` | `{ family, style }` as Figma identifies a font. |
-| `FontKey` | Normalised `"family::style"` lookup key. |
-| `TextNodeSnapshot` | Per-node read model used by the planner. |
-| `FontUsageGroup` | Aggregated font usage, with missing/mixed/style/instance signals. |
-| `Mapping` | One source font key -> target `FontRef`. |
-| `ReplacementPlan` | Deterministic entries, totals, normalised mappings. |
-| `ApplySummary` | Changed/skipped/failed counts plus per-node errors. |
-| `AuditReport` | Report payload for text and CSV export (P5-T2). |
-| `PluginError` | Typed error envelope with a finite code union. |
+| Type               | Purpose                                                           |
+| ------------------ | ----------------------------------------------------------------- |
+| `FontRef`          | `{ family, style }` as Figma identifies a font.                   |
+| `FontKey`          | Normalised `"family::style"` lookup key.                          |
+| `TextNodeSnapshot` | Per-node read model used by the planner.                          |
+| `FontUsageGroup`   | Aggregated font usage, with missing/mixed/style/instance signals. |
+| `Mapping`          | One source font key -> target `FontRef`.                          |
+| `ReplacementPlan`  | Deterministic entries, totals, normalised mappings.               |
+| `ApplySummary`     | Changed/skipped/failed counts plus per-node errors.               |
+| `AuditReport`      | Report payload for text and CSV export (P5-T2).                   |
+| `PluginError`      | Typed error envelope with a finite code union.                    |
 
 Protocol (`src/shared/messages.ts`):
 
-| Direction | Variants |
-| --- | --- |
-| UI -> plugin | `ready`, `scan`, `cancel`, `plan`, `preview`, `apply`, `locate`, `inspectNode`, `exportAudit`, `listStyles`, `getSettings`, `setSettings`, `resize` |
+| Direction    | Variants                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI -> plugin | `ready`, `scan`, `cancel`, `plan`, `preview`, `apply`, `locate`, `inspectNode`, `exportAudit`, `listStyles`, `getSettings`, `setSettings`, `resize`                    |
 | plugin -> UI | `ready`, `scanProgress`, `scanResult`, `planResult`, `previewResult`, `applyResult`, `exportResult`, `stylesResult`, `runsResult`, `settingsResult`, `notify`, `error` |
 
 `parseUiRequest` and `parsePluginResponse` validate every inbound payload.
@@ -268,14 +283,15 @@ P5-T2; the Report tab is a placeholder.
 Settings are stored per user in `figma.clientStorage` under
 `fontSwap.settings.v1` and validated on every load and merge:
 
-| Setting | Default | Notes |
-| --- | --- | --- |
-| `scope` | `selection` | `selection`, `page` or `file`. |
-| `mappings` | `[]` | Last used font mappings. |
-| `uiWidth` | `720` | Clamped to 360–1400. |
-| `uiHeight` | `560` | Clamped to 320–1000. |
-| `showMixed` | `true` | Filter mixed-only font groups in the inventory. |
-| `instancePolicy` | `skip` | `skip`, `overrides-only` or `all`; only `skip` is fully wired until P10. |
+| Setting             | Default     | Notes                                                                                                 |
+| ------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
+| `scope`             | `selection` | `selection`, `page` or `file`.                                                                        |
+| `mappings`          | `[]`        | Persisted mappings; restoring them into the Replace tab is still pending.                             |
+| `uiWidth`           | `720`       | Clamped to 360–1400.                                                                                  |
+| `uiHeight`          | `560`       | Clamped to 320–1000.                                                                                  |
+| `showMixed`         | `true`      | Filter mixed-only font groups in the inventory.                                                       |
+| `instancePolicy`    | `skip`      | `skip`, `overrides-only` or `all`; only `skip` is fully wired until P10.                              |
+| `styleLinkedPolicy` | `skip`      | `skip` or `replace`; `replace` writes a local override on style-linked text (P8 updates definitions). |
 
 Invalid values in a stored payload are ignored and replaced with defaults. A corrupt
 object never throws.
@@ -286,9 +302,9 @@ object never throws.
 
 Two GitHub Actions workflows live in `.github/workflows/`:
 
-| Workflow | Trigger | What it does |
-| --- | --- | --- |
-| `ci.yml` | Push to `main`, every pull request | Installs with a frozen lockfile, runs typecheck, tests and the production build. |
+| Workflow      | Trigger                             | What it does                                                                                                                   |
+| ------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `ci.yml`      | Push to `main`, every pull request  | Installs with a frozen lockfile, runs typecheck, tests and the production build.                                               |
 | `release.yml` | Push a `v*` tag, or manual dispatch | Repeats verification, checks the tag against `package.json`, packages the importable Figma zip and publishes a GitHub Release. |
 
 ### Cut a release
@@ -321,16 +337,16 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 `pnpm test` runs 99 Vitest specs in a plain Node environment — no Figma runtime:
 
-| Spec | Covers |
-| --- | --- |
-| `fontKey.test.ts` | Key normalisation, comparison, uniqueness. |
-| `messages.test.ts` | Request/response validators, malformed payloads. |
-| `aggregate.test.ts` | Usage aggregation, missing fonts, mixed counts. |
-| `inventory.test.ts` | Snapshot mapping, chunked scan, progress, cancel. |
-| `planner.test.ts` | Skip reasons, pairwise/consolidate totals, determinism. |
-| `apply.test.ts` | Preload-before-write, partial failures, one undo commit. |
+| Spec                  | Covers                                                    |
+| --------------------- | --------------------------------------------------------- |
+| `fontKey.test.ts`     | Key normalisation, comparison, uniqueness.                |
+| `messages.test.ts`    | Request/response validators, malformed payloads.          |
+| `aggregate.test.ts`   | Usage aggregation, missing fonts, mixed counts.           |
+| `inventory.test.ts`   | Snapshot mapping, chunked scan, progress, cancel.         |
+| `planner.test.ts`     | Skip reasons, pairwise/consolidate totals, determinism.   |
+| `apply.test.ts`       | Preload-before-write, partial failures, one undo commit.  |
 | `fakeGateway.test.ts` | Tree traversal, scopes, mutations, styled runs, metadata. |
-| `router.test.ts` | Every request variant, settings merge, error envelopes. |
+| `router.test.ts`      | Every request variant, settings merge, error envelopes.   |
 
 Key invariants asserted by the suite:
 
@@ -345,24 +361,24 @@ Key invariants asserted by the suite:
 
 Remaining work, mirrored in Axiom project **FSW**:
 
-| Task | Axiom | Scope |
-| --- | --- | --- |
-| P5-T2 | `FSW-235` | Report model, clipboard copy and RFC 4180 CSV export. |
-| P5-T4 | `FSW-236` | QA matrix (`docs/QA.md`), release checklist, docs sync. |
-| P6-T1 | `FSW-237` | Segment resolution service: contiguous ranges over the full string. |
-| P6-T2 | `FSW-238` | Per-range apply for mixed nodes, still one undo step. |
-| P6-T3 | `FSW-239` | Editable segment review with include/exclude. |
-| P7-T1 | `FSW-240` | Missing-font substitute scorer (weight, italic, alias). |
-| P7-T2 | `FSW-241` | Missing-font resolution wizard reusing planner/apply. |
-| P7-T3 | `FSW-242` | Persistent ignore list for missing fonts. |
-| P8-T1 | `FSW-243` | Update local text style definitions, keep `textStyleId` links. |
-| P8-T2 | `FSW-244` | Styles tab with read-only library styles. |
-| P9-T1 | `FSW-245` | Font variable enumeration and per-mode update. |
-| P9-T2 | `FSW-246` | Variables tab (modes x values matrix). |
-| P10-T1 | `FSW-247` | Instance policy engine (`skip`/`overrides-only`/push/all). |
-| P10-T2 | `FSW-248` | Instance-aware apply and selector. |
-| P11-T1 | `FSW-249` | 1k/5k node benchmarks, budgets in `docs/PERF.md`. |
-| P11-T2 | `FSW-250` | v1.0 docs, changelog, release verification. |
+| Task   | Axiom     | Scope                                                               |
+| ------ | --------- | ------------------------------------------------------------------- |
+| P5-T2  | `FSW-235` | Report model, clipboard copy and RFC 4180 CSV export.               |
+| P5-T4  | `FSW-236` | QA matrix (`docs/QA.md`), release checklist, docs sync.             |
+| P6-T1  | `FSW-237` | Segment resolution service: contiguous ranges over the full string. |
+| P6-T2  | `FSW-238` | Per-range apply for mixed nodes, still one undo step.               |
+| P6-T3  | `FSW-239` | Editable segment review with include/exclude.                       |
+| P7-T1  | `FSW-240` | Missing-font substitute scorer (weight, italic, alias).             |
+| P7-T2  | `FSW-241` | Missing-font resolution wizard reusing planner/apply.               |
+| P7-T3  | `FSW-242` | Persistent ignore list for missing fonts.                           |
+| P8-T1  | `FSW-243` | Update local text style definitions, keep `textStyleId` links.      |
+| P8-T2  | `FSW-244` | Styles tab with read-only library styles.                           |
+| P9-T1  | `FSW-245` | Font variable enumeration and per-mode update.                      |
+| P9-T2  | `FSW-246` | Variables tab (modes x values matrix).                              |
+| P10-T1 | `FSW-247` | Instance policy engine (`skip`/`overrides-only`/push/all).          |
+| P10-T2 | `FSW-248` | Instance-aware apply and selector.                                  |
+| P11-T1 | `FSW-249` | 1k/5k node benchmarks, budgets in `docs/PERF.md`.                   |
+| P11-T2 | `FSW-250` | v1.0 docs, changelog, release verification.                         |
 
 Each task has a deliverable and an acceptance checklist in `docs/PLAN.md`; a task is
 done only after `pnpm typecheck && pnpm test && pnpm build` pass.
@@ -375,7 +391,10 @@ These are intentional, not bugs:
 
 - Mixed-font nodes are **detected and inspectable**, not rewritten (P6).
 - Missing fonts are **detected and counted**, not resolved (P7).
-- Text Style definitions and font variables are **read-only** (P8/P9).
+- Text Style definitions and font variables are **read-only** (P8/P9), so style-linked
+  nodes are skipped unless you explicitly opt into creating local overrides.
+- Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
+  the preview and apply stay consistent until a lock setting exists.
 - Component-instance text is **skipped** by default; the other policy options are
   placeholders until P10.
 - No audit export yet — the Report tab arrives with P5-T2.
@@ -385,15 +404,15 @@ These are intentional, not bugs:
 
 ## Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| `dist/ui.html is missing` | Run `pnpm build` before `pnpm dev:ui` or importing in Figma. |
-| Plugin shows "not implemented yet" | That phase has not landed; check `docs/PLAN.md` and the Axiom roadmap. |
-| Settings look stale | Settings are per user; use the Settings tab to reset defaults, or clear `fontSwap.settings.v1` in Figma's plugin storage. |
-| Fonts list looks short | Figma returns fonts available to the current editor; missing fonts are reported separately in the inventory. |
-| Scan is slow on a huge file | Use `selection` scope first. The scan is chunked and cancellable; P11 hardens 1k+ node files. |
-| `pnpm install` warns about ignored build scripts | `pnpm-workspace.yaml` already allows `esbuild`; run `pnpm rebuild esbuild` if a build fails. |
-| Release workflow rejects the tag | The tag must equal `v<package.json version>`, e.g. `v0.1.0`. |
+| Symptom                                          | Fix                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `dist/ui.html is missing`                        | Run `pnpm build` before `pnpm dev:ui` or importing in Figma.                                                              |
+| Plugin shows "not implemented yet"               | That phase has not landed; check `docs/PLAN.md` and the Axiom roadmap.                                                    |
+| Settings look stale                              | Settings are per user; use the Settings tab to reset defaults, or clear `fontSwap.settings.v1` in Figma's plugin storage. |
+| Fonts list looks short                           | Figma returns fonts available to the current editor; missing fonts are reported separately in the inventory.              |
+| Scan is slow on a huge file                      | Use `selection` scope first. The scan is chunked and cancellable; P11 hardens 1k+ node files.                             |
+| `pnpm install` warns about ignored build scripts | `pnpm-workspace.yaml` already allows `esbuild`; run `pnpm rebuild esbuild` if a build fails.                              |
+| Release workflow rejects the tag                 | The tag must equal `v<package.json version>`, e.g. `v0.1.0`.                                                              |
 
 ---
 

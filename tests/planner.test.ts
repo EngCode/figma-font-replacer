@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { TextNodeSnapshot } from '../src/shared/contracts';
 import { makeFontKey } from '../src/shared/fontKey';
-import { buildPlan, consolidateMappings, describeSkipReason, planEntriesByAction } from '../src/shared/planner';
+import {
+  buildPlan,
+  consolidateMappings,
+  describeSkipReason,
+  planEntriesByAction,
+} from '../src/shared/planner';
 import { AVAILABLE_FONTS, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD } from './helpers';
 
 function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
@@ -88,6 +93,16 @@ describe('buildPlan', () => {
     expect(plan([instanceNode], { instancePolicy: 'all' }).entries.at(0)?.action).toBe('replace');
   });
 
+  it('skips locked nodes so the preview matches apply', () => {
+    expect(plan([node({ isLocked: true })]).entries.at(0)?.reason).toBe('locked');
+  });
+
+  it('skips style-linked text by default and can replace it explicitly', () => {
+    const styled = node({ textStyleId: 'S:body' });
+    expect(plan([styled]).entries.at(0)?.reason).toBe('style-linked');
+    expect(plan([styled], { styleLinkedPolicy: 'replace' }).entries.at(0)?.action).toBe('replace');
+  });
+
   it('is deterministic regardless of input order', () => {
     const nodes = [node({ nodeId: 'b' }), node({ nodeId: 'a' })];
     const forward = plan(nodes);
@@ -138,5 +153,7 @@ describe('describeSkipReason', () => {
     expect(describeSkipReason('mixed-fonts')).toContain('P6');
     expect(describeSkipReason(undefined)).toBe('Skipped');
     expect(describeSkipReason('instance-main')).toContain('component');
+    expect(describeSkipReason('locked')).toContain('Locked');
+    expect(describeSkipReason('style-linked')).toContain('style');
   });
 });

@@ -1,10 +1,27 @@
-import type { ApplyError, ApplySummary, FontKey, FontRef, ReplacementPlan, ReplacementPlanEntry } from '../../shared/contracts';
-import { makeFontKey } from '../../shared/fontKey';
+import type {
+  ApplyError,
+  ApplySummary,
+  FontKey,
+  FontRef,
+  ReplacementPlan,
+  ReplacementPlanEntry,
+} from '../../shared/contracts';
+import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { GatewayError, type FontGateway } from '../gateway/types';
 
 export interface ApplyOptions {
   now?: () => number;
   onProgress?: (done: number, total: number) => void;
+}
+
+function sameFontSet(a: FontRef[], b: FontRef[]): boolean {
+  const left = new Set(a.map(makeFontKey));
+  const right = new Set(b.map(makeFontKey));
+  if (left.size !== right.size) return false;
+  for (const key of left) {
+    if (!right.has(key)) return false;
+  }
+  return true;
 }
 
 function errorMessage(error: unknown): string {
@@ -26,8 +43,16 @@ function toApplyError(entry: ReplacementPlanEntry, error: unknown): ApplyError {
  *
  * Failures never abort the run: a locked node or a failed font load is recorded
  * in `summary.errors` and the remaining nodes still change.
+ *
+ * Whole-node entries are revalidated against the live document before writing.
+ * If a node disappeared or now uses a different font than the plan's `from`,
+ * it is reported as `node-deleted` / `node-changed` instead of being overwritten.
  */
-export async function applyPlan(gateway: FontGateway, plan: ReplacementPlan, options: ApplyOptions = {}): Promise<ApplySummary> {
+export async function applyPlan(
+  gateway: FontGateway,
+  plan: ReplacementPlan,
+  options: ApplyOptions = {},
+): Promise<ApplySummary> {
   const now = options.now ?? Date.now;
   const startedAt = now();
 
@@ -64,20 +89,52 @@ export async function applyPlan(gateway: FontGateway, plan: ReplacementPlan, opt
     const loadFailure = loadFailures.get(key);
     if (loadFailure) {
       failed += 1;
-      errors.push({ nodeId: entry.nodeId, nodeName: entry.nodeName, code: 'font-load-failed', message: loadFailure });
+      errors.push({
+        nodeId: entry.nodeId,
+        nodeName: entry.nodeName,
+        code: 'font-load-failed',
+        message: loadFailure,
+      });
       options.onProgress?.(done, plan.entries.length);
       continue;
     }
 
     try {
+      let canWrite = true;
       if (entry.wholeNode) {
-        await gateway.setNodeFont(entry.nodeId, entry.to);
-      } else {
-        for (const range of entry.ranges) {
-          await gateway.setNodeRangeFont(entry.nodeId, range.start, range.end, entry.to);
+        const current = await gateway.readNode(entry.nodeId);
+        if (!current) {
+          failed += 1;
+          canWrite = false;
+          errors.push({
+            nodeId: entry.nodeId,
+            nodeName: entry.nodeName,
+            code: 'node-deleted',
+            message: `Text node "${entry.nodeName}" no longer exists.`,
+          });
+        } else if (!sameFontSet(current.fonts, entry.from)) {
+          failed += 1;
+          canWrite = false;
+          const currentLabel = current.fonts.map(fontLabel).join(', ') || 'no font';
+          errors.push({
+            nodeId: entry.nodeId,
+            nodeName: entry.nodeName,
+            code: 'node-changed',
+            message: `Font changed since this plan was made (now ${currentLabel}). Re-run Preview.`,
+          });
         }
       }
-      changed += 1;
+
+      if (canWrite) {
+        if (entry.wholeNode) {
+          await gateway.setNodeFont(entry.nodeId, entry.to);
+        } else {
+          for (const range of entry.ranges) {
+            await gateway.setNodeRangeFont(entry.nodeId, range.start, range.end, entry.to);
+          }
+        }
+        changed += 1;
+      }
     } catch (error) {
       failed += 1;
       errors.push(toApplyError(entry, error));
