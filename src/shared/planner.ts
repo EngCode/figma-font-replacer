@@ -3,9 +3,12 @@ import type {
   InstancePolicy,
   Mapping,
   PlanMode,
+  PlanSegment,
+  RangeTarget,
   ReplacementPlan,
   ReplacementPlanEntry,
   ScanScope,
+  SegmentOverride,
   SkipReason,
   StyleLinkedPolicy,
   TextNodeSnapshot,
@@ -13,7 +16,7 @@ import type {
 } from './contracts';
 import { makeFontKey } from './fontKey';
 import type { FontRef } from './contracts';
-import { resolveSegments } from './segments';
+import { resolveSegments, type ResolvedSegment } from './segments';
 
 export interface PlanInput {
   mode: PlanMode;
@@ -25,6 +28,8 @@ export interface PlanInput {
   excludedNodeIds?: string[];
   /** Font runs for mixed nodes, fetched on demand by the router. */
   runsByNode?: Record<string, TextRun[]>;
+  /** Per-range target/exclusion edits from the segment review. */
+  segmentOverrides?: Record<string, SegmentOverride[]>;
   instancePolicy?: InstancePolicy;
   styleLinkedPolicy?: StyleLinkedPolicy;
   now?: () => number;
@@ -39,61 +44,87 @@ function normalizeMappings(mappings: Mapping[]): Mapping[] {
 }
 
 type MixedResolution =
-  { target: FontRef; ranges: Array<{ start: number; end: number }> } | { reason: SkipReason };
+  | {
+      target: FontRef | null;
+      ranges: Array<{ start: number; end: number }>;
+      rangeTargets: RangeTarget[];
+      segments: PlanSegment[];
+    }
+  | { reason: SkipReason; segments?: PlanSegment[] };
+
+const MAX_SEGMENT_TEXT = 80;
+
+function mixedSkipReason(segments: ResolvedSegment[]): SkipReason {
+  if (segments.length === 0) return 'mixed-fonts';
+  if (segments.every((segment) => segment.reason === 'excluded')) return 'excluded';
+  const actionable = segments.filter((segment) => segment.reason !== 'already-target');
+  if (actionable.length > 0 && actionable.every((segment) => segment.reason === 'missing-target-font')) {
+    return 'missing-target-font';
+  }
+  return 'mixed-fonts';
+}
 
 /**
- * A mixed node can only become one font in a single entry, because the plan
- * contract carries one `to` per node. Every mapped font must therefore agree on
- * the same target; runs already using that target are left alone.
+ * Mixed nodes resolve per range. Runs already using a target, missing mappings
+ * and user exclusions stay in the segment list but are not written. `to` is set
+ * only when every replaced range shares one target.
  */
 function resolveMixedNode(
   node: TextNodeSnapshot,
   mappings: Mapping[],
-  targetBySource: Map<FontKey, FontRef>,
-  availableKeys: Set<FontKey>,
+  availableFonts: FontRef[],
   runs: TextRun[] | undefined,
+  overrides: SegmentOverride[] | undefined,
 ): MixedResolution {
   if (!runs || runs.length === 0) return { reason: 'mixed-fonts' };
 
-  const targets = new Map<FontKey, FontRef>();
-  for (const font of node.fonts) {
-    const target = targetBySource.get(makeFontKey(font));
-    if (target) targets.set(makeFontKey(target), target);
-  }
-  if (targets.size !== 1) return { reason: 'mixed-fonts' };
-
-  const [targetKey, target] = [...targets.entries()][0]!;
-  if (!availableKeys.has(targetKey)) return { reason: 'missing-target-font' };
-
-  const withSelf = mappings.some((mapping) => mapping.fromKey === targetKey)
-    ? mappings
-    : [...mappings, { fromKey: targetKey, to: target }];
-
   const resolution = resolveSegments({
     runs,
-    mappings: withSelf,
+    mappings,
     characterCount: node.characterCount,
+    availableFonts,
+    overrides,
   });
-  if (resolution.replacements.length !== 1) return { reason: 'mixed-fonts' };
 
-  const group = resolution.replacements[0];
-  if (!group || group.ranges.length === 0) return { reason: 'mixed-fonts' };
-  for (const segment of resolution.segments) {
-    if (segment.action === 'replace') {
-      if (!segment.target || makeFontKey(segment.target) !== targetKey) return { reason: 'mixed-fonts' };
-    } else if (segment.reason !== 'already-target') {
-      return { reason: 'mixed-fonts' };
-    }
+  const segments: PlanSegment[] = resolution.segments.map((segment) => ({
+    start: segment.start,
+    end: segment.end,
+    font: segment.font,
+    text:
+      segment.text.length > MAX_SEGMENT_TEXT ? `${segment.text.slice(0, MAX_SEGMENT_TEXT)}…` : segment.text,
+    to: segment.target,
+    action: segment.action,
+    excluded: segment.reason === 'excluded',
+    reason: segment.reason,
+  }));
+
+  if (resolution.replacements.length === 0) {
+    return { reason: mixedSkipReason(resolution.segments), segments };
   }
 
-  return { target: group.target, ranges: group.ranges };
+  const rangeTargets: RangeTarget[] = [];
+  for (const group of resolution.replacements) {
+    for (const range of group.ranges) {
+      rangeTargets.push({ start: range.start, end: range.end, to: group.target });
+    }
+  }
+  rangeTargets.sort((a, b) => (a.start === b.start ? a.end - b.end : a.start - b.start));
+  if (rangeTargets.length === 0) return { reason: 'mixed-fonts', segments };
+
+  return {
+    target: resolution.replacements.length === 1 ? resolution.replacements[0]!.target : null,
+    ranges: rangeTargets.map((range) => ({ start: range.start, end: range.end })),
+    rangeTargets,
+    segments,
+  };
 }
 
 /**
  * Builds a deterministic replacement plan. Pure: no gateway, no Figma, no time.
- * Mixed-font nodes are skipped until phase P6 provides per-range plans.
- * Locked nodes and style-linked nodes are skipped by default so the preview
- * never promises a write that apply would refuse or silently override.
+ * Mixed nodes become per-range entries when runs are supplied; unresolved nodes
+ * keep the `mixed-fonts` skip. Locked nodes and style-linked nodes are skipped by
+ * default so the preview never promises a write that apply would refuse or
+ * silently override.
  */
 export function buildPlan(input: PlanInput): ReplacementPlan {
   const mappings = normalizeMappings(input.mappings);
@@ -146,12 +177,14 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
       const mixed = resolveMixedNode(
         node,
         mappings,
-        targetBySource,
-        availableKeys,
+        input.availableFonts,
         input.runsByNode?.[node.nodeId],
+        input.segmentOverrides?.[node.nodeId],
       );
       if ('reason' in mixed) {
-        entries.push(skip(mixed.reason));
+        const skipped = skip(mixed.reason);
+        if (mixed.segments) skipped.segments = mixed.segments;
+        entries.push(skipped);
         continue;
       }
       entries.push({
@@ -162,6 +195,8 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
         action: 'replace',
         wholeNode: false,
         ranges: mixed.ranges,
+        rangeTargets: mixed.rangeTargets,
+        segments: mixed.segments,
       });
       continue;
     }

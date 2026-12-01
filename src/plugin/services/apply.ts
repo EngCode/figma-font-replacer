@@ -58,8 +58,11 @@ export async function applyPlan(
 
   const targets = new Map<FontKey, FontRef>();
   for (const entry of plan.entries) {
-    if (entry.action !== 'replace' || !entry.to) continue;
-    targets.set(makeFontKey(entry.to), entry.to);
+    if (entry.action !== 'replace') continue;
+    if (entry.to) targets.set(makeFontKey(entry.to), entry.to);
+    for (const range of entry.rangeTargets ?? []) {
+      targets.set(makeFontKey(range.to), range.to);
+    }
   }
 
   const loadFailures = new Map<FontKey, string>();
@@ -79,14 +82,27 @@ export async function applyPlan(
 
   for (const entry of plan.entries) {
     done += 1;
-    if (entry.action !== 'replace' || !entry.to) {
+    if (entry.action !== 'replace') {
       skipped += 1;
       options.onProgress?.(done, plan.entries.length);
       continue;
     }
 
-    const key = makeFontKey(entry.to);
-    const loadFailure = loadFailures.get(key);
+    const entryTargets =
+      entry.rangeTargets && entry.rangeTargets.length > 0
+        ? entry.rangeTargets.map((range) => range.to)
+        : entry.to
+          ? [entry.to]
+          : [];
+    if (entryTargets.length === 0) {
+      skipped += 1;
+      options.onProgress?.(done, plan.entries.length);
+      continue;
+    }
+
+    const loadFailure = entryTargets
+      .map((font) => loadFailures.get(makeFontKey(font)))
+      .find((message): message is string => message !== undefined);
     if (loadFailure) {
       failed += 1;
       errors.push({
@@ -127,9 +143,13 @@ export async function applyPlan(
       }
 
       if (canWrite) {
-        if (entry.wholeNode) {
+        if (entry.wholeNode && entry.to) {
           await gateway.setNodeFont(entry.nodeId, entry.to);
-        } else {
+        } else if (entry.rangeTargets && entry.rangeTargets.length > 0) {
+          for (const range of entry.rangeTargets) {
+            await gateway.setNodeRangeFont(entry.nodeId, range.start, range.end, range.to);
+          }
+        } else if (entry.to) {
           for (const range of entry.ranges) {
             await gateway.setNodeRangeFont(entry.nodeId, range.start, range.end, entry.to);
           }

@@ -10,6 +10,7 @@ export interface FontPickerProps {
   placeholder?: string;
   disabled?: boolean;
   id?: string;
+  inputAriaLabel?: string;
 }
 
 const MAX_RESULTS = 60;
@@ -22,6 +23,7 @@ export function FontPicker({
   placeholder = 'Search fonts…',
   disabled = false,
   id,
+  inputAriaLabel,
 }: FontPickerProps): JSX.Element {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -30,9 +32,7 @@ export function FontPicker({
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const filtered = needle
-      ? fonts.filter((font) => fontLabel(font).toLowerCase().includes(needle))
-      : fonts;
+    const filtered = needle ? fonts.filter((font) => fontLabel(font).toLowerCase().includes(needle)) : fonts;
     return filtered.slice(0, MAX_RESULTS);
   }, [fonts, query]);
 
@@ -87,6 +87,7 @@ export function FontPicker({
           className="field__input"
           type="text"
           role="combobox"
+          aria-label={inputAriaLabel}
           aria-expanded={open}
           aria-controls={id ? `${id}-listbox` : undefined}
           aria-autocomplete="list"

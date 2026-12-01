@@ -323,9 +323,9 @@ tests shipped as `FSW-253` (121 specs; coverage baseline in README). The P5-T4 Q
 is recorded in `docs/QA.md` and `docs/RELEASE.md`; its scope-metadata follow-up is
 `FSW-254`.
 
-P6-T1 (`FSW-237`) and P6-T2 (`FSW-238`) are implemented locally and sit in Testing
-QA: gap-free segment resolution plus one-target range plans/apply. Segment review and
-exclusions remain `FSW-239`.
+P6-T1–T3 (`FSW-237`–`FSW-239`) are implemented locally and sit in Testing QA:
+gap-free segment resolution, per-range apply with one undo step, and the Replace-tab
+segment review with per-range targets and exclusions.
 
 ---
 

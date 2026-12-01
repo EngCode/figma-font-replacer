@@ -4,7 +4,15 @@ import type { PluginResponse } from '../src/shared/messages';
 import { FakeGateway, type FakeNodeSpec } from '../src/plugin/gateway/fakeGateway';
 import { PluginRouter } from '../src/plugin/router';
 import { mergeSettings, MAX_UI_WIDTH, MIN_UI_WIDTH } from '../src/plugin/services/settings';
-import { AVAILABLE_FONTS, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD, planEntry, testPlan } from './helpers';
+import {
+  AVAILABLE_FONTS,
+  INTER_BOLD,
+  INTER_REGULAR,
+  MISSING_SANS,
+  POPPINS_BOLD,
+  planEntry,
+  testPlan,
+} from './helpers';
 
 const tree: FakeNodeSpec = {
   id: 'page',
@@ -206,6 +214,84 @@ describe('PluginRouter', () => {
 
     expect(applied.summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
     expect((await gateway.readNode('mixed'))?.fonts).toEqual([POPPINS_BOLD]);
+    expect(gateway.undoLabels).toHaveLength(1);
+  });
+
+  it('applies per-range segment overrides when planning', async () => {
+    const mixedTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'mixed',
+          name: 'Mixed',
+          type: 'TEXT',
+          text: { characters: 'abcdef', fonts: [INTER_REGULAR, INTER_BOLD] },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: mixedTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const response = (await router.handle({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+      segmentOverrides: { mixed: [{ start: 3, end: 6, to: INTER_REGULAR }] },
+    })) as Extract<PluginResponse, { type: 'planResult' }>;
+
+    expect(response.plan.entries.at(0)).toMatchObject({
+      nodeId: 'mixed',
+      action: 'replace',
+      wholeNode: false,
+      to: null,
+      rangeTargets: [
+        { start: 0, end: 3, to: POPPINS_BOLD },
+        { start: 3, end: 6, to: INTER_REGULAR },
+      ],
+    });
+  });
+
+  it('does not write an excluded segment', async () => {
+    const mixedTree: FakeNodeSpec = {
+      id: 'page',
+      name: 'Page',
+      type: 'PAGE',
+      children: [
+        {
+          id: 'mixed',
+          name: 'Mixed',
+          type: 'TEXT',
+          text: { characters: 'abcdef', fonts: [INTER_REGULAR, INTER_BOLD] },
+        },
+      ],
+    };
+    const gateway = new FakeGateway({ tree: mixedTree, availableFonts: AVAILABLE_FONTS });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const planned = (await router.handle({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [
+        { fromKey: 'inter::regular', to: POPPINS_BOLD },
+        { fromKey: 'inter::bold', to: POPPINS_BOLD },
+      ],
+      segmentOverrides: { mixed: [{ start: 0, end: 3, to: null }] },
+    })) as Extract<PluginResponse, { type: 'planResult' }>;
+
+    const applied = (await router.handle({
+      type: 'apply',
+      plan: planned.plan,
+      confirm: true,
+    })) as Extract<PluginResponse, { type: 'applyResult' }>;
+
+    expect(applied.summary).toMatchObject({ changed: 1, failed: 0 });
+    expect(gateway.writes).toEqual([
+      { kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 3, end: 6 },
+    ]);
     expect(gateway.undoLabels).toHaveLength(1);
   });
 

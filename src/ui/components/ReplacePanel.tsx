@@ -6,10 +6,12 @@ import type {
   Mapping,
   ReplacementPlan,
   ScanSummary,
+  SegmentOverride,
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { describeSkipReason } from '../../shared/planner';
 import { FontPicker } from './FontPicker';
+import { SegmentReview } from './SegmentReview';
 
 export interface ReplacePanelProps {
   fonts: FontRef[];
@@ -18,7 +20,7 @@ export interface ReplacePanelProps {
   result: ApplySummary | null;
   busy: boolean;
   onScan: () => void;
-  onPlan: (mappings: Mapping[]) => void;
+  onPlan: (mappings: Mapping[], segmentOverrides?: Record<string, SegmentOverride[]>) => void;
   onApply: (plan: ReplacementPlan) => void;
   onReset: () => void;
 }
@@ -40,6 +42,7 @@ export function ReplacePanel({
   const [targets, setTargets] = useState<Record<FontKey, FontKey>>({});
   const [consolidate, setConsolidate] = useState<FontRef | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [segmentOverrides, setSegmentOverrides] = useState<Record<string, SegmentOverride[]>>({});
 
   useEffect(() => {
     setConfirming(false);
@@ -65,6 +68,7 @@ export function ReplacePanel({
 
   const setTargetForAll = (font: FontRef | null): void => {
     setConsolidate(font);
+    setSegmentOverrides({});
     onReset();
     if (!font) {
       setTargets({});
@@ -103,6 +107,12 @@ export function ReplacePanel({
     if (!plan) return;
     setConfirming(false);
     onApply(plan);
+  };
+
+  const updateSegments = (nodeId: string, overrides: SegmentOverride[]): void => {
+    const next = { ...segmentOverrides, [nodeId]: overrides };
+    setSegmentOverrides(next);
+    onPlan(mappings, next);
   };
 
   if (!scan) {
@@ -162,6 +172,7 @@ export function ReplacePanel({
                     const value = event.target.value;
                     // A plan belongs to the mappings that produced it. Editing a
                     // target must invalidate it so Apply cannot use old mappings.
+                    setSegmentOverrides({});
                     onReset();
                     setTargets((current) => {
                       const next = { ...current };
@@ -188,7 +199,7 @@ export function ReplacePanel({
         <button
           type="button"
           className="button button--primary"
-          onClick={() => onPlan(mappings)}
+          onClick={() => onPlan(mappings, segmentOverrides)}
           disabled={busy || mappings.length === 0}
         >
           {busy ? 'Working…' : 'Preview plan'}
@@ -246,7 +257,12 @@ export function ReplacePanel({
                 <li key={entry.nodeId} className="plan__item">
                   <span className="plan__node">{entry.nodeName}</span>
                   <span className="plan__change">
-                    {entry.from.map(fontLabel).join(', ') || '—'} → {entry.to ? fontLabel(entry.to) : '—'}
+                    {entry.from.map(fontLabel).join(', ') || '—'} →{' '}
+                    {entry.to
+                      ? fontLabel(entry.to)
+                      : entry.rangeTargets && entry.rangeTargets.length > 0
+                        ? `${entry.rangeTargets.length} targets`
+                        : '—'}
                   </span>
                 </li>
               ))}
@@ -264,6 +280,17 @@ export function ReplacePanel({
             </ul>
           ) : null}
         </section>
+      ) : null}
+
+      {plan ? (
+        <SegmentReview
+          entries={plan.entries}
+          fonts={fonts}
+          mappings={mappings}
+          overrides={segmentOverrides}
+          busy={busy}
+          onChange={updateSegments}
+        />
       ) : null}
 
       {result ? (

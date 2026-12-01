@@ -125,6 +125,57 @@ describe('applyPlan', () => {
     expect(gw.undoLabels).toEqual(['Font Swap: 1 node']);
   });
 
+  it('writes per-range targets from rangeTargets', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'mixed',
+            name: 'Mixed',
+            type: 'TEXT',
+            text: {
+              characters: 'abcdef',
+              fonts: [INTER_REGULAR, INTER_BOLD],
+              runs: [
+                { start: 0, end: 3, font: INTER_REGULAR },
+                { start: 3, end: 6, font: INTER_BOLD },
+              ],
+            },
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+    });
+    const entry = planEntry({
+      nodeId: 'mixed',
+      from: [INTER_REGULAR, INTER_BOLD],
+      to: null,
+      wholeNode: false,
+      ranges: [
+        { start: 0, end: 3 },
+        { start: 3, end: 6 },
+      ],
+      rangeTargets: [
+        { start: 0, end: 3, to: POPPINS_BOLD },
+        { start: 3, end: 6, to: INTER_REGULAR },
+      ],
+    });
+
+    const summary = await applyPlan(gw, testPlan([entry]));
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
+    expect(gw.loadedFonts).toEqual([POPPINS_BOLD, INTER_REGULAR]);
+    expect(gw.writes).toEqual([
+      { kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 0, end: 3 },
+      { kind: 'range', nodeId: 'mixed', font: INTER_REGULAR, start: 3, end: 6 },
+    ]);
+    expect((await gw.readNode('mixed'))?.fonts).toEqual([POPPINS_BOLD, INTER_REGULAR]);
+    expect(gw.undoLabels).toHaveLength(1);
+  });
+
   it('refuses a stale range plan before writing', async () => {
     const gw = gateway();
     const entry = planEntry({

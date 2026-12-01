@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import type { FontRef, Mapping, TextRun } from '../src/shared/contracts';
 import { resolveSegments, type SegmentResolution } from '../src/shared/segments';
 import { INTER_BOLD, INTER_REGULAR, POPPINS_BOLD } from './helpers';
@@ -44,9 +44,10 @@ describe('resolveSegments', () => {
       mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 7, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
     ]);
+    expect(result.segments[0]?.text).toBe('xxxxxxx');
     expect(result.replacements).toEqual([{ target: POPPINS_BOLD, ranges: [{ start: 0, end: 7 }] }]);
     expectCoverage(result, 7);
   });
@@ -62,7 +63,7 @@ describe('resolveSegments', () => {
       characterCount: 12,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 4, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
       { start: 4, end: 9, font: INTER_BOLD, target: INTER_REGULAR, action: 'replace' },
       { start: 9, end: 12, font: ROBOTO, target: null, action: 'skip', reason: 'no-mapping' },
@@ -100,7 +101,7 @@ describe('resolveSegments', () => {
       characterCount: 8,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 5, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
       { start: 5, end: 8, font: INTER_BOLD, target: INTER_REGULAR, action: 'replace' },
     ]);
@@ -114,7 +115,7 @@ describe('resolveSegments', () => {
       characterCount: 8,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 5, font: INTER_REGULAR, target: null, action: 'skip', reason: 'no-mapping' },
       { start: 5, end: 8, font: INTER_BOLD, target: null, action: 'skip', reason: 'no-mapping' },
     ]);
@@ -132,7 +133,7 @@ describe('resolveSegments', () => {
       characterCount: 10,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 2, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
       { start: 2, end: 6, font: INTER_REGULAR, target: null, action: 'skip', reason: 'excluded' },
       { start: 6, end: 10, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
@@ -162,7 +163,7 @@ describe('resolveSegments', () => {
       characterCount: 5,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 2, font: INTER_REGULAR, target: null, action: 'skip', reason: 'excluded' },
       { start: 2, end: 4, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
       { start: 4, end: 5, font: INTER_REGULAR, target: null, action: 'skip', reason: 'excluded' },
@@ -181,7 +182,7 @@ describe('resolveSegments', () => {
       characterCount: 8,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       {
         start: 0,
         end: 4,
@@ -210,9 +211,70 @@ describe('resolveSegments', () => {
       characterCount: 5,
     });
 
-    expect(result.segments).toEqual([
+    expect(result.segments).toMatchObject([
       { start: 0, end: 5, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
     ]);
     expectCoverage(result, 5);
+  });
+
+  it('applies per-range target overrides', () => {
+    const result = resolveSegments({
+      runs: [run(0, 3, INTER_REGULAR), run(3, 6, INTER_BOLD)],
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+      overrides: [{ start: 3, end: 6, to: INTER_REGULAR }],
+      characterCount: 6,
+    });
+
+    expect(result.segments).toMatchObject([
+      { start: 0, end: 3, font: INTER_REGULAR, target: POPPINS_BOLD, action: 'replace' },
+      { start: 3, end: 6, font: INTER_BOLD, target: INTER_REGULAR, action: 'replace' },
+    ]);
+    expect(result.replacements).toEqual([
+      { target: POPPINS_BOLD, ranges: [{ start: 0, end: 3 }] },
+      { target: INTER_REGULAR, ranges: [{ start: 3, end: 6 }] },
+    ]);
+    expectCoverage(result, 6);
+  });
+
+  it('excludes ranges through an override with a null target', () => {
+    const result = resolveSegments({
+      runs: [run(0, 6, INTER_REGULAR)],
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+      overrides: [{ start: 2, end: 4, to: null }],
+      characterCount: 6,
+    });
+
+    expect(result.segments).toMatchObject([
+      { start: 0, end: 2, action: 'replace' },
+      { start: 2, end: 4, action: 'skip', reason: 'excluded' },
+      { start: 4, end: 6, action: 'replace' },
+    ]);
+    expect(result.replacements).toEqual([
+      {
+        target: POPPINS_BOLD,
+        ranges: [
+          { start: 0, end: 2 },
+          { start: 4, end: 6 },
+        ],
+      },
+    ]);
+    expectCoverage(result, 6);
+  });
+
+  it('lets an explicit exclusion win over a target override', () => {
+    const result = resolveSegments({
+      runs: [run(0, 6, INTER_REGULAR)],
+      mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+      excludedRanges: [{ start: 3, end: 5 }],
+      overrides: [{ start: 3, end: 5, to: INTER_BOLD }],
+      characterCount: 6,
+    });
+
+    expect(result.segments).toMatchObject([
+      { start: 0, end: 3, action: 'replace' },
+      { start: 3, end: 5, action: 'skip', reason: 'excluded' },
+      { start: 5, end: 6, action: 'replace' },
+    ]);
+    expectCoverage(result, 6);
   });
 });

@@ -108,8 +108,8 @@ describe('buildPlan', () => {
     });
   });
 
-  it('skips mixed nodes whose mappings disagree on the target', () => {
-    const mixed = node({ isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
+  it('keeps distinct per-range targets when mappings disagree', () => {
+    const mixed = node({ characterCount: 6, isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
     const result = plan([mixed], {
       mappings: [
         { fromKey: 'inter::regular', to: POPPINS_BOLD },
@@ -123,11 +123,23 @@ describe('buildPlan', () => {
       },
     });
 
-    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'mixed-fonts' });
+    expect(result.entries.at(0)).toMatchObject({
+      action: 'replace',
+      wholeNode: false,
+      to: null,
+      ranges: [
+        { start: 0, end: 3 },
+        { start: 3, end: 6 },
+      ],
+      rangeTargets: [
+        { start: 0, end: 3, to: POPPINS_BOLD },
+        { start: 3, end: 6, to: INTER_REGULAR },
+      ],
+    });
   });
 
-  it('skips mixed nodes when a run has no mapping', () => {
-    const mixed = node({ isMixed: true, fonts: [INTER_REGULAR, MISSING_SANS] });
+  it('replaces mapped runs and leaves an unmapped run in the review', () => {
+    const mixed = node({ characterCount: 6, isMixed: true, fonts: [INTER_REGULAR, MISSING_SANS] });
     const result = plan([mixed], {
       runsByNode: {
         n1: [
@@ -137,11 +149,19 @@ describe('buildPlan', () => {
       },
     });
 
-    expect(result.entries.at(0)).toMatchObject({ action: 'skip', reason: 'mixed-fonts' });
+    const entry = result.entries.at(0);
+    expect(entry).toMatchObject({
+      action: 'replace',
+      wholeNode: false,
+      ranges: [{ start: 0, end: 3 }],
+      rangeTargets: [{ start: 0, end: 3, to: POPPINS_BOLD }],
+    });
+    expect(entry?.segments).toHaveLength(2);
+    expect(entry?.segments?.at(1)).toMatchObject({ action: 'skip', reason: 'no-mapping', excluded: false });
   });
 
   it('reports a missing target font for a mixed node', () => {
-    const mixed = node({ isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
+    const mixed = node({ characterCount: 6, isMixed: true, fonts: [INTER_REGULAR, INTER_BOLD] });
     const result = plan([mixed], {
       mappings: [
         { fromKey: 'inter::regular', to: MISSING_SANS },

@@ -13,6 +13,7 @@ import type {
   ScanProgress,
   ScanScope,
   ScanSummary,
+  SegmentOverride,
   TextRun,
   TextStyleInfo,
 } from './contracts';
@@ -26,7 +27,13 @@ export type UiRequest =
   | { type: 'ready' }
   | { type: 'scan'; scope: ScanScope }
   | { type: 'cancel' }
-  | { type: 'plan'; mode: PlanMode; mappings: Mapping[]; scope: ScanScope }
+  | {
+      type: 'plan';
+      mode: PlanMode;
+      mappings: Mapping[];
+      scope: ScanScope;
+      segmentOverrides?: Record<string, SegmentOverride[]>;
+    }
   | { type: 'preview'; plan: ReplacementPlan }
   | { type: 'apply'; plan: ReplacementPlan; confirm: boolean }
   | { type: 'locate'; nodeId: string }
@@ -128,9 +135,72 @@ function isPlanEntry(value: unknown): value is ReplacementPlanEntry {
   if (value.from !== undefined && readFontList(value.from) === null) return false;
   if (value.to !== null && value.to !== undefined && readFont(value.to) === null) return false;
   if (!Array.isArray(value.ranges)) return false;
-  return value.ranges.every(
-    (range) => isObject(range) && isNumber(range.start) && isNumber(range.end) && range.end >= range.start,
-  );
+  if (
+    !value.ranges.every(
+      (range) => isObject(range) && isNumber(range.start) && isNumber(range.end) && range.end >= range.start,
+    )
+  ) {
+    return false;
+  }
+  if (value.rangeTargets !== undefined) {
+    if (!Array.isArray(value.rangeTargets)) return false;
+    if (
+      !value.rangeTargets.every(
+        (range) =>
+          isObject(range) &&
+          isNumber(range.start) &&
+          isNumber(range.end) &&
+          range.end >= range.start &&
+          readFont(range.to) !== null,
+      )
+    ) {
+      return false;
+    }
+  }
+  if (value.segments !== undefined) {
+    if (!Array.isArray(value.segments)) return false;
+    if (
+      !value.segments.every(
+        (segment) =>
+          isObject(segment) &&
+          isNumber(segment.start) &&
+          isNumber(segment.end) &&
+          segment.end >= segment.start &&
+          readFont(segment.font) !== null &&
+          isString(segment.text) &&
+          (segment.to === null || readFont(segment.to) !== null) &&
+          (segment.action === 'replace' || segment.action === 'skip') &&
+          isBoolean(segment.excluded),
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Validates per-node segment overrides sent with a plan request. */
+export function readSegmentOverrides(value: unknown): Record<string, SegmentOverride[]> | null {
+  if (!isObject(value)) return null;
+  const out: Record<string, SegmentOverride[]> = {};
+  for (const [nodeId, entries] of Object.entries(value)) {
+    if (!nodeId || !Array.isArray(entries)) return null;
+    const overrides: SegmentOverride[] = [];
+    for (const entry of entries) {
+      if (!isObject(entry) || !isNumber(entry.start) || !isNumber(entry.end) || entry.end < entry.start) {
+        return null;
+      }
+      if (entry.to === null) {
+        overrides.push({ start: entry.start, end: entry.end, to: null });
+        continue;
+      }
+      const font = readFont(entry.to);
+      if (!font) return null;
+      overrides.push({ start: entry.start, end: entry.end, to: font });
+    }
+    out[nodeId] = overrides;
+  }
+  return out;
 }
 
 function isPlanTotals(value: unknown): boolean {
@@ -271,7 +341,11 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
       const scope = readScope(input.scope);
       if (!mode || !mappings || !scope)
         return err('invalid-payload', 'plan requires mode, mappings and scope.');
-      return ok({ type: 'plan', mode, mappings, scope });
+      const parsedOverrides =
+        input.segmentOverrides === undefined ? undefined : readSegmentOverrides(input.segmentOverrides);
+      if (input.segmentOverrides !== undefined && !parsedOverrides)
+        return err('invalid-payload', 'plan.segmentOverrides is malformed.');
+      return ok({ type: 'plan', mode, mappings, scope, segmentOverrides: parsedOverrides ?? undefined });
     }
 
     case 'preview': {

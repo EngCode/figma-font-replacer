@@ -138,6 +138,7 @@ export class PluginRouter {
           mappings: request.mappings,
           availableFonts: summary.availableFonts,
           runsByNode,
+          segmentOverrides: request.segmentOverrides,
           instancePolicy,
           styleLinkedPolicy: settings.styleLinkedPolicy,
         });

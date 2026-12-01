@@ -126,6 +126,31 @@ export interface RangePlan {
   end: number;
 }
 
+/** One range with its own target font, used when a mixed node has several targets. */
+export interface RangeTarget extends RangePlan {
+  to: FontRef;
+}
+
+/** A resolved mixed-node segment shown in the review editor. */
+export interface PlanSegment {
+  start: number;
+  end: number;
+  font: FontRef;
+  text: string;
+  /** Intended target, or null when this range stays untouched. */
+  to: FontRef | null;
+  action: 'replace' | 'skip';
+  excluded: boolean;
+  reason?: SkipReason;
+}
+
+/** A user override for one mixed-node segment. `to: null` excludes it. */
+export interface SegmentOverride {
+  start: number;
+  end: number;
+  to: FontRef | null;
+}
+
 export interface ReplacementPlanEntry {
   nodeId: string;
   nodeName: string;
@@ -136,6 +161,10 @@ export interface ReplacementPlanEntry {
   /** Whole-node replace (set `fontName`) vs. per-range rewrite (P6+). */
   wholeNode: boolean;
   ranges: RangePlan[];
+  /** Authoritative per-range targets for mixed entries; apply prefers this. */
+  rangeTargets?: RangeTarget[];
+  /** Resolved segments for the mixed-node review editor. */
+  segments?: PlanSegment[];
 }
 
 export interface ReplacementPlanTotals {

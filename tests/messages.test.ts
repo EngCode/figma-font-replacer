@@ -61,6 +61,78 @@ describe('parseUiRequest', () => {
     ).toBe(false);
   });
 
+  it('validates segment overrides in plan requests', () => {
+    const parsed = parseUiRequest({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [{ fromKey: makeFontKey(INTER_REGULAR), to: POPPINS_BOLD }],
+      segmentOverrides: {
+        n1: [
+          { start: 0, end: 3, to: POPPINS_BOLD },
+          { start: 3, end: 6, to: null },
+        ],
+      },
+    });
+    expect(parsed.ok).toBe(true);
+
+    expect(
+      parseUiRequest({
+        type: 'plan',
+        mode: 'pairwise',
+        scope: 'page',
+        mappings: [],
+        segmentOverrides: { n1: [{ start: 0, end: 3, to: 'nope' }] },
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseUiRequest({
+        type: 'plan',
+        mode: 'pairwise',
+        scope: 'page',
+        mappings: [],
+        segmentOverrides: { n1: [{ start: 5, end: 2, to: null }] },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it('validates per-range targets and review segments', () => {
+    const entry = planEntry({
+      wholeNode: false,
+      to: null,
+      ranges: [{ start: 0, end: 3 }],
+      rangeTargets: [{ start: 0, end: 3, to: POPPINS_BOLD }],
+      segments: [
+        {
+          start: 0,
+          end: 3,
+          font: INTER_REGULAR,
+          text: 'abc',
+          to: POPPINS_BOLD,
+          action: 'replace',
+          excluded: false,
+        },
+      ],
+    });
+    expect(parseUiRequest({ type: 'apply', plan: testPlan([entry]), confirm: true }).ok).toBe(true);
+
+    const badSegment = {
+      ...entry,
+      segments: [
+        {
+          start: 0,
+          end: 3,
+          font: INTER_REGULAR,
+          text: 'abc',
+          to: POPPINS_BOLD,
+          action: 'bogus' as never,
+          excluded: false,
+        },
+      ],
+    };
+    expect(parseUiRequest({ type: 'apply', plan: testPlan([badSegment]), confirm: true }).ok).toBe(false);
+  });
+
   it('rejects unknown types and non-objects', () => {
     expect(parseUiRequest(null).ok).toBe(false);
     expect(parseUiRequest('ready').ok).toBe(false);

@@ -1,12 +1,13 @@
-import type { FontKey, FontRef, Mapping, RangePlan, TextRun } from './contracts';
+import type { FontKey, FontRef, Mapping, RangePlan, SegmentOverride, TextRun } from './contracts';
 import { makeFontKey } from './fontKey';
 
 /**
- * Pure per-range resolution for mixed-font nodes (P6-T1).
+ * Pure per-range resolution for mixed-font nodes (P6).
  *
  * The service turns Figma text segments (or any contiguous runs) into one
  * resolution per character range. Output segments always cover `0..characterCount`
- * exactly once, in order, with no gaps or overlaps.
+ * exactly once, in order, with no gaps or overlaps. User overrides can replace the
+ * target of a range or exclude it; exclusions win over overrides.
  */
 
 export type SegmentSkipReason = 'excluded' | 'no-mapping' | 'already-target' | 'missing-target-font';
@@ -16,6 +17,7 @@ export interface ResolvedSegment {
   end: number;
   /** Source font for the range, after overlap normalisation. */
   font: FontRef;
+  text: string;
   /** Intended target when the segment resolves to a replacement or a skipped target. */
   target: FontRef | null;
   action: 'replace' | 'skip';
@@ -44,6 +46,8 @@ export interface ResolveSegmentsInput {
   characterCount?: number;
   /** Character ranges the user excluded; overlaps are merged before use. */
   excludedRanges?: RangePlan[];
+  /** Per-range target overrides; `to: null` excludes the range. */
+  overrides?: SegmentOverride[];
   /** When present, targets outside this list are skipped as missing. */
   availableFonts?: FontRef[];
 }
@@ -52,6 +56,13 @@ interface FontRun {
   start: number;
   end: number;
   font: FontRef;
+  text: string;
+}
+
+interface NormalizedOverride {
+  start: number;
+  end: number;
+  to: FontRef | null;
 }
 
 function finiteInt(value: number): boolean {
@@ -60,6 +71,12 @@ function finiteInt(value: number): boolean {
 
 function sortRuns(runs: TextRun[]): TextRun[] {
   return [...runs].sort((a, b) => (a.start === b.start ? a.end - b.end : a.start - b.start));
+}
+
+function sliceRunText(run: TextRun, start: number, end: number): string {
+  const text = run.text ?? '';
+  const offset = Math.max(0, start - Math.max(0, run.start));
+  return text.slice(offset, offset + Math.max(0, end - start));
 }
 
 /**
@@ -85,15 +102,17 @@ function normalizeRuns(runs: TextRun[], limit: number): FontRun[] {
       if (out.length > 0) {
         out[out.length - 1]!.end = start;
       } else {
-        out.push({ start: 0, end: start, font: run.font });
+        out.push({ start: 0, end: start, font: run.font, text: '' });
       }
     }
 
+    const text = sliceRunText(run, start, end);
     const last = out.at(-1);
     if (last && last.end === start && makeFontKey(last.font) === makeFontKey(run.font)) {
       last.end = end;
+      last.text += text;
     } else {
-      out.push({ start, end, font: run.font });
+      out.push({ start, end, font: run.font, text });
     }
     cursor = end;
   }
@@ -124,29 +143,16 @@ function normalizeExclusions(ranges: RangePlan[], limit: number): RangePlan[] {
   return merged;
 }
 
-/** Splits one run around exclusions; excluded pieces stay in the output as skips. */
-function splitByExclusions(run: FontRun, exclusions: RangePlan[]): Array<FontRun & { excluded: boolean }> {
-  const out: Array<FontRun & { excluded: boolean }> = [];
-  let cursor = run.start;
-
-  for (const exclusion of exclusions) {
-    if (exclusion.end <= cursor) continue;
-    if (exclusion.start >= run.end) break;
-
-    if (exclusion.start > cursor) {
-      out.push({ start: cursor, end: exclusion.start, font: run.font, excluded: false });
-    }
-    const skipStart = Math.max(cursor, exclusion.start);
-    const skipEnd = Math.min(run.end, exclusion.end);
-    if (skipEnd > skipStart) {
-      out.push({ start: skipStart, end: skipEnd, font: run.font, excluded: true });
-    }
-    cursor = Math.max(cursor, skipEnd);
-    if (cursor >= run.end) break;
-  }
-
-  if (cursor < run.end) out.push({ start: cursor, end: run.end, font: run.font, excluded: false });
-  return out;
+function normalizeOverrides(overrides: SegmentOverride[], limit: number): NormalizedOverride[] {
+  return overrides
+    .filter((override) => finiteInt(override.start) && finiteInt(override.end))
+    .map((override) => ({
+      start: Math.max(0, Math.min(limit, Math.floor(override.start))),
+      end: Math.max(0, Math.min(limit, Math.ceil(override.end))),
+      to: override.to,
+    }))
+    .filter((override) => override.end > override.start)
+    .sort((a, b) => (a.start === b.start ? a.end - b.end : a.start - b.start));
 }
 
 function targetMap(mappings: Mapping[]): Map<FontKey, FontRef> {
@@ -155,6 +161,21 @@ function targetMap(mappings: Mapping[]): Map<FontKey, FontRef> {
     if (!targets.has(mapping.fromKey)) targets.set(mapping.fromKey, mapping.to);
   }
   return targets;
+}
+
+function boundaryPoints(run: FontRun, exclusions: RangePlan[], overrides: NormalizedOverride[]): number[] {
+  const points = new Set<number>([run.start, run.end]);
+  for (const exclusion of exclusions) {
+    if (exclusion.start >= run.end || exclusion.end <= run.start) continue;
+    points.add(Math.max(exclusion.start, run.start));
+    points.add(Math.min(exclusion.end, run.end));
+  }
+  for (const override of overrides) {
+    if (override.start >= run.end || override.end <= run.start) continue;
+    points.add(Math.max(override.start, run.start));
+    points.add(Math.min(override.end, run.end));
+  }
+  return [...points].sort((a, b) => a - b);
 }
 
 export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution {
@@ -178,6 +199,7 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
   }
 
   const exclusions = normalizeExclusions(input.excludedRanges ?? [], characterCount);
+  const overrides = normalizeOverrides(input.overrides ?? [], characterCount);
   const targets = targetMap(input.mappings);
   const available = input.availableFonts ? new Set(input.availableFonts.map(makeFontKey)) : null;
 
@@ -186,75 +208,73 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
   let replaceCharacters = 0;
   let skipCharacters = 0;
 
+  const add = (segment: ResolvedSegment): void => {
+    segments.push(segment);
+    const length = segment.end - segment.start;
+    if (segment.action !== 'replace' || !segment.target) {
+      skipCharacters += length;
+      return;
+    }
+
+    replaceCharacters += length;
+    const key = makeFontKey(segment.target);
+    let group = replacements.get(key);
+    if (!group) {
+      group = { target: segment.target, ranges: [] };
+      replacements.set(key, group);
+    }
+    const lastRange = group.ranges.at(-1);
+    if (lastRange && lastRange.end === segment.start) lastRange.end = segment.end;
+    else group.ranges.push({ start: segment.start, end: segment.end });
+  };
+
   for (const run of runs) {
-    for (const piece of splitByExclusions(run, exclusions)) {
-      const length = piece.end - piece.start;
-      if (piece.excluded) {
-        segments.push({
-          start: piece.start,
-          end: piece.end,
-          font: piece.font,
-          target: null,
-          action: 'skip',
-          reason: 'excluded',
-        });
-        skipCharacters += length;
+    const points = boundaryPoints(run, exclusions, overrides);
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const start = points[index]!;
+      const end = points[index + 1]!;
+      if (end <= start) continue;
+      const text = run.text.slice(start - run.start, end - run.start);
+
+      const excluded = exclusions.some((range) => range.start <= start && range.end >= end);
+      if (excluded) {
+        add({ start, end, font: run.font, text, target: null, action: 'skip', reason: 'excluded' });
         continue;
       }
 
-      const sourceKey = makeFontKey(piece.font);
-      const target = targets.get(sourceKey);
+      const override = overrides.filter((range) => range.start <= start && range.end >= end).at(-1);
+      if (override && override.to === null) {
+        add({ start, end, font: run.font, text, target: null, action: 'skip', reason: 'excluded' });
+        continue;
+      }
+
+      const sourceKey = makeFontKey(run.font);
+      const target = override?.to ?? targets.get(sourceKey);
       if (!target) {
-        segments.push({
-          start: piece.start,
-          end: piece.end,
-          font: piece.font,
-          target: null,
-          action: 'skip',
-          reason: 'no-mapping',
-        });
-        skipCharacters += length;
+        add({ start, end, font: run.font, text, target: null, action: 'skip', reason: 'no-mapping' });
         continue;
       }
 
       const targetKey = makeFontKey(target);
       if (targetKey === sourceKey) {
-        segments.push({
-          start: piece.start,
-          end: piece.end,
-          font: piece.font,
-          target,
-          action: 'skip',
-          reason: 'already-target',
-        });
-        skipCharacters += length;
+        add({ start, end, font: run.font, text, target, action: 'skip', reason: 'already-target' });
         continue;
       }
 
       if (available && !available.has(targetKey)) {
-        segments.push({
-          start: piece.start,
-          end: piece.end,
-          font: piece.font,
+        add({
+          start,
+          end,
+          font: run.font,
+          text,
           target,
           action: 'skip',
           reason: 'missing-target-font',
         });
-        skipCharacters += length;
         continue;
       }
 
-      segments.push({ start: piece.start, end: piece.end, font: piece.font, target, action: 'replace' });
-      replaceCharacters += length;
-
-      let group = replacements.get(targetKey);
-      if (!group) {
-        group = { target, ranges: [] };
-        replacements.set(targetKey, group);
-      }
-      const lastRange = group.ranges.at(-1);
-      if (lastRange && lastRange.end === piece.start) lastRange.end = piece.end;
-      else group.ranges.push({ start: piece.start, end: piece.end });
+      add({ start, end, font: run.font, text, target, action: 'replace' });
     }
   }
 

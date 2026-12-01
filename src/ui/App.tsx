@@ -9,6 +9,7 @@ import type {
   ReplacementPlan,
   ScanScope,
   ScanSummary,
+  SegmentOverride,
   TextRun,
   TextStyleInfo,
 } from '../shared/contracts';
@@ -172,13 +173,13 @@ export function App({ transport }: AppProps): JSX.Element {
     send({ type: 'scan', scope });
   };
 
-  const onPlan = (mappings: Mapping[]): void => {
+  const onPlan = (mappings: Mapping[], segmentOverrides?: Record<string, SegmentOverride[]>): void => {
     setError(null);
     setBusy(true);
     setPlan(null);
     setApplyResult(null);
     setReportStatus(null);
-    send({ type: 'plan', mode: 'pairwise', scope, mappings });
+    send({ type: 'plan', mode: 'pairwise', scope, mappings, segmentOverrides });
   };
 
   const onApply = (next: ReplacementPlan): void => {
