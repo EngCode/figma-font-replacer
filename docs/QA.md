@@ -1,0 +1,96 @@
+# QA matrix and MVP sign-off (P5-T4)
+
+**Status:** automated suite and browser harness complete; the Figma desktop pass is
+pending.
+
+| Item          | Value                                      |
+| ------------- | ------------------------------------------ |
+| QA date       | 2026-12-01                                 |
+| Commit tested | `dd50548`                                  |
+| OS            | Windows 10 Pro                             |
+| Node          | 24.19.0                                    |
+| pnpm          | 12.15.0                                    |
+| Figma desktop | 126.11.11 (installed; manual pass pending) |
+| Harness       | OpenCode in-app Chromium, `127.0.0.1:5175` |
+
+## Automated baseline
+
+- `pnpm typecheck` — pass
+- `pnpm test` — 121/121 pass in 11 files
+- `pnpm build` — pass
+- `pnpm lint` — pass
+- `pnpm coverage` — 79.08% statements / 81.58% branches / 78.87% functions
+- Clean clone — see the sign-off table below
+
+## Smoke matrix
+
+`✅` = passed, `—` = not applicable, `⏳` = pending on Figma desktop.
+
+| Check                | Expected                                                   | Automated evidence                                 | Browser harness                                             | Figma desktop |
+| -------------------- | ---------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- | ------------- |
+| Selection scan       | Only selected subtree; counts match                        | `inventory.test`, `fakeGateway.test`               | ✅ 1 selected · 7 nodes · 4 fonts · 1 mixed                 | ⏳            |
+| Page scan            | Every text node on the page                                | `inventory.test`, `router.test`                    | ✅ 7 fonts · 1 mixed · 1 missing                            | ⏳            |
+| File scan            | All pages; no cross-page writes                            | `fakeGateway.test`, `inventory.test`               | ✅ same fixture as page (single-page file)                  | ⏳            |
+| Single-font replace  | Whole-node rewrite, one undo step                          | `planner`, `apply`, `router`, `ui/replacePanel`    | ✅ applied 1 node, inventory rescanned                      | ⏳            |
+| Mixed-font node      | Detected and skipped until P6                              | `planner.test`, `aggregate.test`                   | ✅ `1 mixed` chip; report skip reason `mixed-fonts`         | ⏳            |
+| Missing font         | Detected, reported, never a target                         | `aggregate.test`, `planner.test`, `inventory.test` | ✅ `1 missing` chip; report lists `missing sans::regular`   | ⏳            |
+| Locked node          | Skipped by the planner; no gateway failure                 | `planner.test`, `apply.test`                       | ✅ report shows `locked` for CTA label                      | ⏳            |
+| Instance text        | Skipped by default; `all` includes it                      | `planner.test`, `router.test`, `ui/policy`         | Fixture shows `instance-main`; policy path covered by tests | ⏳            |
+| Style-linked text    | Skipped by default; `replace` is explicit                  | `planner.test`, `router.test`, `ui/policy`         | Fixture shows `style-linked`; policy path covered by tests  | ⏳            |
+| Empty text           | Skipped, no empty font list                                | `planner.test`                                     | —                                                           | ⏳            |
+| Stale plan           | `node-changed` / `node-deleted`, zero writes               | `apply.test`                                       | —                                                           | ⏳            |
+| Apply confirmation   | File scope and >25 changes never auto-apply                | `ui/replacePanel`                                  | —                                                           | ⏳            |
+| Report text          | Deterministic, no `generatedAt`                            | `report.test`, `router.test`                       | ✅ copied to clipboard                                      | ⏳            |
+| Report CSV           | RFC 4180, quoted commas/quotes/newlines, unicode           | `report.test` snapshot                             | ✅ downloaded 548-byte CSV and inspected quoting            | ⏳            |
+| Report after apply   | Audit survives the post-apply rescan                       | `ui/replacePanel`                                  | ✅ report still rendered after apply                        | ⏳            |
+| Settings persistence | Validated merge, clamps, corrupt payloads ignored          | `router.test`, `fakeGateway.test`                  | In-memory only; reload resets the harness                   | ⏳            |
+| Undo grouping        | All writes before one `commitUndo`                         | `apply.test`                                       | Harness `FakeGateway` records labels but cannot undo        | ⏳            |
+| Large file           | Chunked scan, progress, cancel; 1k/5k budgets in P11       | `inventory.test`                                   | —                                                           | ⏳            |
+| Clean clone          | `pnpm install && pnpm verify` green from the pushed commit | recorded below                                     | —                                                           | —             |
+
+## Figma desktop pass (required before tagging)
+
+Run from a clean clone and record the Figma version, date and result for each row.
+
+| Check                | Steps                                                                                     | Result |
+| -------------------- | ----------------------------------------------------------------------------------------- | ------ |
+| Import plugin        | Import the clean-clone `manifest.json`; run **Font Swap**                                 | ⏳     |
+| Scan scopes          | Scan selection, page and file; confirm counts and progress                                | ⏳     |
+| Single replacement   | Preview, apply one node; confirm the text uses the target font                            | ⏳     |
+| Undo                 | Press Ctrl/Cmd+Z once; confirm the whole run reverts                                      | ⏳     |
+| Locked node          | Confirm it is skipped by the plan and untouched after apply                               | ⏳     |
+| Style-linked node    | Default skip; enable **Replace** and confirm a local override appears                     | ⏳     |
+| Instance text        | Default skip; set **Include all instance text** and confirm the override changes          | ⏳     |
+| Missing font         | Confirm it is reported and cannot be chosen as a target                                   | ⏳     |
+| Mixed node           | Confirm it is listed with its runs and skipped by the plan                                | ⏳     |
+| Report copy          | Copy the text report and paste into a text editor                                         | ⏳     |
+| Report CSV           | Download the CSV and open it in a spreadsheet; check quoted fields                        | ⏳     |
+| Settings persistence | Reload the plugin and confirm scope, mappings and policies persist                        | ⏳     |
+| Large file           | Scan a 1k+ node file; confirm responsiveness and cancel works                             | ⏳     |
+| Error surfaces       | Disconnect/rename a node between preview and apply; confirm `node-changed`/`node-deleted` | ⏳     |
+
+Fill in before the release tag:
+
+| Field                 | Value |
+| --------------------- | ----- |
+| Figma desktop version |       |
+| QA date               |       |
+| Tester                |       |
+| Result                |       |
+| Notes                 |       |
+
+## Known issues recorded during QA
+
+- **Scope chip shows document-wide text count.** In selection scope the harness showed
+  `7 text nodes` (the document total) while the scan listed 4 fonts from the selection.
+  The scan results are correct; the chip uses `DocumentInfo.textNodeCount`. Tracked as
+  `FSW-254`.
+- **File scope uses the current page name** in scan metadata until the per-page audit
+  work lands.
+- **`overrides-only` instance policy** is disabled in the UI until P10.
+- The browser harness cannot verify native Figma undo; that requires the desktop pass.
+
+## Sign-off
+
+The MVP may be tagged only after the Figma desktop table is complete and the
+[release checklist](RELEASE.md) has been reviewed.

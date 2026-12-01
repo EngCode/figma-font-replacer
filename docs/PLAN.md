@@ -319,7 +319,9 @@ P5-T3 (settings persistence).
 
 Post-review safety hardening (stale-plan revalidation, locked/style-linked planning
 policies, apply confirmation, post-apply rescan) shipped as `FSW-252`. UI-level safety
-tests shipped as `FSW-253` (121 specs; coverage baseline in README).
+tests shipped as `FSW-253` (121 specs; coverage baseline in README). The P5-T4 QA pass
+is recorded in `docs/QA.md` and `docs/RELEASE.md`; its scope-metadata follow-up is
+`FSW-254`.
 
 ---
 

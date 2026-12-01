@@ -95,6 +95,7 @@ Figma's plugin iframe cannot fetch sibling assets from the sandbox.
 | ----------------- | ------------------------------------------------ |
 | `pnpm install`    | Install dependencies from `pnpm-lock.yaml`.      |
 | `pnpm typecheck`  | Strict TypeScript check (`tsc --noEmit`).        |
+| `pnpm verify`     | Typecheck, test and build in one command.        |
 | `pnpm test`       | Run the Vitest suite once.                       |
 | `pnpm test:watch` | Watch mode for tests.                            |
 | `pnpm coverage`   | Run the suite and print the coverage baseline.   |
@@ -322,6 +323,9 @@ Two GitHub Actions workflows live in `.github/workflows/`:
 
 ### Cut a release
 
+Follow [docs/RELEASE.md](docs/RELEASE.md) and complete the Figma desktop pass in
+[docs/QA.md](docs/QA.md) before tagging. The short version:
+
 1. Update `version` in `package.json` (the manifest has no version field).
 2. Update `CHANGELOG.md` if present, commit, and push.
 3. Tag and push:
@@ -456,5 +460,6 @@ These are intentional, not bugs:
 ## Project documents
 
 - [`docs/PLAN.md`](docs/PLAN.md) — phases, contracts, deliverables, acceptance.
-- `docs/QA.md` — smoke matrix (arrives with P5-T4).
+- [`docs/QA.md`](docs/QA.md) — smoke matrix, harness results and desktop sign-off.
+- [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
 - `docs/PERF.md` — performance budgets (arrives with P11-T1).
