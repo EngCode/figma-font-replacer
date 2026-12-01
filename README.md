@@ -59,7 +59,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P8    | Text Style definition updates                                        | 🚧 Styles tab shipped; QA pending                   |
 | P9    | Font variables (per mode)                                            | 🚧 Variables tab shipped; QA pending                |
 | P10   | Component-instance policy engine                                     | 🚧 selector + grouped results shipped; QA pending   |
-| P11   | Performance hardening and v1.0                                       | ⏳                                                  |
+| P11   | Performance hardening and v1.0                                       | 🚧 1k/5k benchmark shipped; v1.0 docs pending       |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -99,6 +99,7 @@ Figma's plugin iframe cannot fetch sibling assets from the sandbox.
 | `pnpm test`       | Run the Vitest suite once.                       |
 | `pnpm test:watch` | Watch mode for tests.                            |
 | `pnpm coverage`   | Run the suite and print the coverage baseline.   |
+| `pnpm bench`      | Run the 1k/5k performance benchmark.             |
 | `pnpm build`      | Clean `dist/` and bundle plugin + UI.            |
 | `pnpm watch`      | Rebuild on change while developing in Figma.     |
 | `pnpm dev:ui`     | Serve `dist/ui.html` on `http://127.0.0.1:5175`. |
@@ -440,6 +441,12 @@ Coverage baseline (`pnpm coverage`, v8): **85.70% statements / 83.06% branches /
 `apply.ts` 94.9%, `planner.ts` 92.5%, `ReplacePanel.tsx` 91.3%, `router.ts` 92.4%.
 Coverage is reported, not gated.
 
+### Performance
+
+`pnpm bench` runs synthetic 1k/5k-node fixtures with budgets in
+[`docs/PERF.md`](docs/PERF.md). Reference run: 5k scan 979 ms, 5k plan 7 ms, 5k apply
+1,116 ms, one undo step. The benchmark is a separate script, not part of `pnpm test`.
+
 ---
 
 ## Roadmap
@@ -520,4 +527,4 @@ These are intentional, not bugs:
 - [`docs/PLAN.md`](docs/PLAN.md) — phases, contracts, deliverables, acceptance.
 - [`docs/QA.md`](docs/QA.md) — smoke matrix, harness results and desktop sign-off.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
-- `docs/PERF.md` — performance budgets (arrives with P11-T1).
+- [`docs/PERF.md`](docs/PERF.md) — 1k/5k benchmarks and budgets.

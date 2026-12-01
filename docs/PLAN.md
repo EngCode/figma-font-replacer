@@ -332,7 +332,9 @@ wizard, and the persisted ignore list with v2 settings migration. P8-T1–T2
 with remote/library styles read-only. P9-T1–T2 (`FSW-245`–`FSW-246`) add binding-driven
 font variable enumeration and the modes × values Variables tab with per-mode and
 all-modes updates. P10-T1–T2 (`FSW-247`–`FSW-248`) add strict instance policies and
-the page/component/instance scope selector with grouped apply results.
+the page/component/instance scope selector with grouped apply results. P11-T1
+(`FSW-249`) adds the 1k/5k benchmark and budgets in `docs/PERF.md`; v1.0 docs and the
+final release build remain `FSW-250`.
 
 ---
 

@@ -38,6 +38,7 @@ Run from a clean checkout of the pushed commit:
 pnpm install --frozen-lockfile
 pnpm verify          # typecheck + test + build
 pnpm lint
+pnpm bench           # optional: compare timings to docs/PERF.md
 ```
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on

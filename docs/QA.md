@@ -74,6 +74,8 @@ pending.
 | `overrides-only` master guard  | ✅ main-component text never planned; direct font overrides still replace |
 | Scope selector                 | ✅ page 2, component 2, instance 1; apply filtered and grouped            |
 | Grouped result                 | ✅ instance apply reported `Instance Card / default · 1 changed`          |
+| 1k/5k benchmark                | ✅ scan 979 ms, plan 7 ms, apply 1,116 ms; one undo; budgets in PERF.md   |
+| 5k cancellation                | ✅ monotonic progress, partial nodes, `cancelled: true`                   |
 
 ## Figma desktop pass (required before tagging)
 
