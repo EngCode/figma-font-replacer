@@ -46,20 +46,20 @@ font downloads, no telemetry.
 `v0.1.0` — MVP core and audit export are shipped; the hard phases are still open.
 Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` onward).
 
-| Phase | Scope                                                                | State                                        |
-| ----- | -------------------------------------------------------------------- | -------------------------------------------- |
-| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ shipped                                   |
-| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ shipped                                   |
-| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ shipped                                   |
-| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ shipped                                   |
-| P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped                                   |
-| P5    | Preview, audit report, settings, MVP release                         | 🚧 report/CSV + settings shipped; QA pending |
-| P6    | Mixed-font segment resolution and per-range apply                    | ⏳                                           |
-| P7    | Missing-font substitution workflow                                   | ⏳                                           |
-| P8    | Text Style definition updates                                        | ⏳                                           |
-| P9    | Font variables (per mode)                                            | ⏳                                           |
-| P10   | Component-instance policy engine                                     | ⏳                                           |
-| P11   | Performance hardening and v1.0                                       | ⏳                                           |
+| Phase | Scope                                                                | State                                         |
+| ----- | -------------------------------------------------------------------- | --------------------------------------------- |
+| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ shipped                                    |
+| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ shipped                                    |
+| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ shipped                                    |
+| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ shipped                                    |
+| P4    | Missing-font detection and mixed-node run inspector                  | ✅ shipped                                    |
+| P5    | Preview, audit report, settings, MVP release                         | 🚧 report/CSV + settings shipped; QA pending  |
+| P6    | Mixed-font segment resolution and per-range apply                    | 🚧 segment resolver shipped; apply/UI pending |
+| P7    | Missing-font substitution workflow                                   | ⏳                                            |
+| P8    | Text Style definition updates                                        | ⏳                                            |
+| P9    | Font variables (per mode)                                            | ⏳                                            |
+| P10   | Component-instance policy engine                                     | ⏳                                            |
+| P11   | Performance hardening and v1.0                                       | ⏳                                            |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -162,8 +162,10 @@ a typed reason:
 `excluded`, `empty-text`, `mixed-fonts`, `instance-main`, `locked`, `style-linked`,
 `not-text`, `no-mapping`, `already-target`, `missing-target-font`.
 
-Mixed-font nodes are deliberately skipped until the segment phases (P6). Missing
-fonts are detected and surfaced but never used as replacement targets (P7).
+Mixed-font nodes are deliberately skipped until the segment phases (P6). The pure
+`resolveSegments` service now turns runs into gap-free per-range resolutions; the
+planner/apply/UI wiring lands with P6-T2 and P6-T3. Missing fonts are detected and
+surfaced but never used as replacement targets (P7).
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
@@ -228,6 +230,7 @@ src/
     messages.ts           UI <-> plugin protocol + runtime validators
     aggregate.ts          usage aggregation + missing-font detection
     planner.ts            pure pairwise/consolidate replacement planner
+    segments.ts           per-range resolution for mixed-font nodes
     report.ts             deterministic audit text + RFC 4180 CSV
   plugin/
     code.ts               entry: showUI + inbound message dispatch
@@ -352,7 +355,7 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 121 Vitest specs. Pure logic runs in a plain Node environment;
+`pnpm test` runs 131 Vitest specs. Pure logic runs in a plain Node environment;
 the two UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                  | Covers                                                          |
@@ -362,6 +365,7 @@ the two UI specs opt into jsdom with Testing Library — no Figma runtime anywhe
 | `aggregate.test.ts`   | Usage aggregation, missing fonts, mixed counts.                 |
 | `inventory.test.ts`   | Snapshot mapping, chunked scan, progress, cancel.               |
 | `planner.test.ts`     | Skip reasons, pairwise/consolidate totals, determinism.         |
+| `segments.test.ts`    | Gap-free runs, overlap normalisation, exclusions, coalescing.   |
 | `report.test.ts`      | RFC 4180 escaping snapshots, deterministic text/CSV output.     |
 | `apply.test.ts`       | Preload-before-write, stale-node guard, partial failures.       |
 | `fakeGateway.test.ts` | Tree traversal, scopes, mutations, styled runs, metadata.       |
@@ -380,10 +384,10 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **79.08% statements / 81.58% branches /
-78.87% functions**. The safety-critical modules are above 90% statements —
-`report.ts` 100%, `apply.ts` 98.3%, `ReplacePanel.tsx` 91.9%, `planner.ts` 92.5%,
-`router.ts` 92.4%. Coverage is reported, not gated.
+Coverage baseline (`pnpm coverage`, v8): **80.34% statements / 81.84% branches /
+79.86% functions**. The safety-critical modules are above 90% statements —
+`report.ts` 100%, `segments.ts` 98.1%, `apply.ts` 98.3%, `ReplacePanel.tsx` 91.9%,
+`planner.ts` 92.5%, `router.ts` 92.4%. Coverage is reported, not gated.
 
 ---
 
