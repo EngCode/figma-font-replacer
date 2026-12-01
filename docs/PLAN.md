@@ -2,11 +2,11 @@
 
 > **Status:** `plan.md` in the repo root was truncated after §2 (no phases, no contracts).
 > This file reconstructs and completes it. The live tracker is Axiom project
-> **FSW / Font Swap**: the unfinished rows in §5 are `FSW-235`–`FSW-250` (see the
+> **FSW / Font Swap**: the unfinished rows in §5 are `FSW-236`–`FSW-250` (see the
 > mapping at the end of §5). The `TASK-###` values in the Axiom column below are from
 > an aborted seed run and are kept only as historical plan ids — they are not in the
-> workspace. Completed MVP work (P0–P4, P5-T1 and P5-T3) was verified in code before
-> the project was created, so it is not duplicated as Axiom tasks.
+> workspace. Completed MVP work (P0–P4, P5-T1, P5-T2 and P5-T3) was verified in code
+> before the project was created, so it is not duplicated as Axiom tasks.
 
 > **How to use this document:** each phase is a self-contained, verifiable increment.
 > Each task is sized for one agent session and must pass its acceptance checklist before
@@ -295,31 +295,31 @@ Legend: **Axiom** = tracker id (`node "$HOME/.config/opencode/skills/axiom-tasks
 
 Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
 
-| Plan task | Axiom     | Deliverable                             |
-| --------- | --------- | --------------------------------------- |
-| P5-T2     | `FSW-235` | Report model + clipboard + RFC 4180 CSV |
-| P5-T4     | `FSW-236` | QA matrix, release checklist, docs      |
-| P6-T1     | `FSW-237` | Segment resolution service              |
-| P6-T2     | `FSW-238` | Per-range apply                         |
-| P6-T3     | `FSW-239` | Segment review UI                       |
-| P7-T1     | `FSW-240` | Substitute scorer                       |
-| P7-T2     | `FSW-241` | Resolution wizard                       |
-| P7-T3     | `FSW-242` | Persistent ignore list                  |
-| P8-T1     | `FSW-243` | Update style definitions, keep links    |
-| P8-T2     | `FSW-244` | Styles tab                              |
-| P9-T1     | `FSW-245` | Font variables, per-mode update         |
-| P9-T2     | `FSW-246` | Variables tab                           |
-| P10-T1    | `FSW-247` | Instance policy engine                  |
-| P10-T2    | `FSW-248` | Instance-aware apply + selector         |
-| P11-T1    | `FSW-249` | 1k/5k benchmark + hardening             |
-| P11-T2    | `FSW-250` | v1.0 docs, changelog, release build     |
+| Plan task | Axiom     | Deliverable                          |
+| --------- | --------- | ------------------------------------ |
+| P5-T4     | `FSW-236` | QA matrix, release checklist, docs   |
+| P6-T1     | `FSW-237` | Segment resolution service           |
+| P6-T2     | `FSW-238` | Per-range apply                      |
+| P6-T3     | `FSW-239` | Segment review UI                    |
+| P7-T1     | `FSW-240` | Substitute scorer                    |
+| P7-T2     | `FSW-241` | Resolution wizard                    |
+| P7-T3     | `FSW-242` | Persistent ignore list               |
+| P8-T1     | `FSW-243` | Update style definitions, keep links |
+| P8-T2     | `FSW-244` | Styles tab                           |
+| P9-T1     | `FSW-245` | Font variables, per-mode update      |
+| P9-T2     | `FSW-246` | Variables tab                        |
+| P10-T1    | `FSW-247` | Instance policy engine               |
+| P10-T2    | `FSW-248` | Instance-aware apply + selector      |
+| P11-T1    | `FSW-249` | 1k/5k benchmark + hardening          |
+| P11-T2    | `FSW-250` | v1.0 docs, changelog, release build  |
 
 Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
-P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview) and P5-T3 (settings persistence).
+P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview), P5-T2 (report/CSV, `FSW-235`) and
+P5-T3 (settings persistence).
 
 Post-review safety hardening (stale-plan revalidation, locked/style-linked planning
 policies, apply confirmation, post-apply rescan) shipped as `FSW-252`. UI-level safety
-tests shipped as `FSW-253` (113 specs; coverage baseline in README).
+tests shipped as `FSW-253` (121 specs; coverage baseline in README).
 
 ---
 

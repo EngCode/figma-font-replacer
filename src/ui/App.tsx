@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ApplySummary,
   DocumentInfo,
@@ -19,6 +19,9 @@ import { StatusHeader } from './components/StatusHeader';
 import { Banner, Panel } from './components/Panel';
 import { InventoryTable } from './components/InventoryTable';
 import { ReplacePanel } from './components/ReplacePanel';
+import { ReportPanel } from './components/ReportPanel';
+import { copyTextToClipboard, downloadTextFile } from './clipboard';
+import { buildAuditReport, renderAuditText } from '../shared/report';
 
 interface Session {
   info: DocumentInfo;
@@ -50,7 +53,10 @@ export function App({ transport }: AppProps): JSX.Element {
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
   const [applyResult, setApplyResult] = useState<ApplySummary | null>(null);
   const [runsByNode, setRunsByNode] = useState<Record<string, TextRun[]>>({});
+  const [lastPlan, setLastPlan] = useState<ReplacementPlan | null>(null);
+  const [reportStatus, setReportStatus] = useState<string | null>(null);
   const scopeRef = useRef<ScanScope>('selection');
+  const pendingExportRef = useRef<'csv' | 'text' | null>(null);
 
   useEffect(() => {
     const unsubscribe = transport.subscribe((response: PluginResponse) => {
@@ -72,7 +78,10 @@ export function App({ transport }: AppProps): JSX.Element {
           break;
         case 'planResult':
           setPlan(response.plan);
+          // Keep the plan as the audit source after apply clears the active plan.
+          setLastPlan(response.plan);
           setApplyResult(null);
+          setReportStatus(null);
           setBusy(false);
           break;
         case 'applyResult':
@@ -86,6 +95,18 @@ export function App({ transport }: AppProps): JSX.Element {
             transport.send({ type: 'scan', scope: scopeRef.current });
           }
           break;
+        case 'exportResult': {
+          const pending = pendingExportRef.current;
+          pendingExportRef.current = null;
+          const downloaded =
+            pending === 'csv' ? downloadTextFile(response.filename, response.content, 'text/csv') : false;
+          setReportStatus(
+            downloaded
+              ? `Downloaded ${response.filename}`
+              : `Export ready: ${response.filename}. Copy the preview if the download is blocked.`,
+          );
+          break;
+        }
         case 'runsResult':
           setRunsByNode((current) => ({ ...current, [response.nodeId]: response.runs }));
           break;
@@ -97,6 +118,7 @@ export function App({ transport }: AppProps): JSX.Element {
           else setNotice(response.message);
           break;
         case 'error':
+          pendingExportRef.current = null;
           setError(response.error);
           setBusy(false);
           break;
@@ -139,7 +161,9 @@ export function App({ transport }: AppProps): JSX.Element {
     patchSettings({ scope: next });
     if (scan && scan.scope !== next) setScan(null);
     setPlan(null);
+    setLastPlan(null);
     setApplyResult(null);
+    setReportStatus(null);
   };
 
   const onRescan = (): void => {
@@ -153,6 +177,7 @@ export function App({ transport }: AppProps): JSX.Element {
     setBusy(true);
     setPlan(null);
     setApplyResult(null);
+    setReportStatus(null);
     send({ type: 'plan', mode: 'pairwise', scope, mappings });
   };
 
@@ -164,7 +189,37 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const resetReplace = (): void => {
     setPlan(null);
+    setLastPlan(null);
     setApplyResult(null);
+    setReportStatus(null);
+  };
+
+  const reportPlan = plan ?? lastPlan;
+  const report = useMemo(
+    () => (scan && reportPlan ? buildAuditReport(scan, reportPlan, new Date().toISOString()) : null),
+    [scan, reportPlan],
+  );
+  const reportPreview = useMemo(() => (report ? renderAuditText(report) : ''), [report]);
+
+  const copyReport = async (): Promise<void> => {
+    if (!report) return;
+    const copied = await copyTextToClipboard(renderAuditText(report));
+    setReportStatus(
+      copied ? 'Report copied to clipboard.' : 'Clipboard unavailable — copy the preview manually.',
+    );
+    if (!copied) {
+      setError({
+        code: 'internal',
+        message: 'Could not write to the clipboard. Select the preview text and copy it manually.',
+      });
+    }
+  };
+
+  const exportCsv = (): void => {
+    if (!report) return;
+    pendingExportRef.current = 'csv';
+    setReportStatus('Preparing CSV…');
+    send({ type: 'exportAudit', report, format: 'csv' });
   };
 
   return (
@@ -255,7 +310,22 @@ export function App({ transport }: AppProps): JSX.Element {
 
         {session && tab === 'report' ? (
           <Panel title="Audit report" hint="Copy or export a record of every planned and applied change.">
-            <p className="placeholder">Report rendering and CSV export arrive in phase P5 (task P5-T2).</p>
+            {report ? (
+              <ReportPanel
+                report={report}
+                preview={reportPreview}
+                status={reportStatus}
+                busy={busy}
+                onCopyText={() => {
+                  void copyReport();
+                }}
+                onDownloadCsv={exportCsv}
+              />
+            ) : (
+              <p className="placeholder">
+                Run a scan, preview a plan in Replace, then come back here to copy or export the audit.
+              </p>
+            )}
           </Panel>
         ) : null}
 

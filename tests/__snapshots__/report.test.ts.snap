@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderAuditCsv > escapes commas, quotes, newlines and unicode per RFC 4180 1`] = `
+"action,reason,nodeId,nodeName,from,to,wholeNode,ranges
+skip,locked,n1,Locked,Inter Regular,,no,
+replace,,n2,"Comma, quote "" and
+line — café",Inter Regular,Poppins Bold,yes,0-5
+"
+`;

@@ -7,6 +7,7 @@ import { applyPlan } from './services/apply';
 import { scanFonts } from './services/inventory';
 import { defaultSettings, mergeSettings } from './services/settings';
 import { buildPlan } from '../shared/planner';
+import { auditFilename, renderAuditCsv, renderAuditText } from '../shared/report';
 
 export type ResponseSink = (response: PluginResponse) => void;
 
@@ -142,16 +143,11 @@ export class PluginRouter {
         return { type: 'applyResult', summary };
       }
 
-      case 'exportAudit':
-        return {
-          type: 'error',
-          error: {
-            code: 'not-implemented',
-            message: '"exportAudit" is not implemented yet.',
-            detail: 'Scheduled in P5; see docs/PLAN.md.',
-          },
-          requestType: request.type,
-        };
+      case 'exportAudit': {
+        const content =
+          request.format === 'csv' ? renderAuditCsv(request.report) : renderAuditText(request.report);
+        return { type: 'exportResult', filename: auditFilename(request.report, request.format), content };
+      }
 
       default: {
         const exhaustive: never = request;

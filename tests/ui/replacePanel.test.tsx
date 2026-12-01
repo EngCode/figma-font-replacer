@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/ui/App';
 import { TestTransport, applyResponse, planResponse, SCAN, readyResponse, type PlanOptions } from './helpers';
 
 type User = ReturnType<typeof userEvent.setup>;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 async function openScannedReplace(): Promise<{ transport: TestTransport; user: User }> {
   const transport = new TestTransport();
@@ -125,5 +128,42 @@ describe('ReplacePanel safety flows', () => {
 
     expect(screen.getByLabelText('Plan preview')).toBeInTheDocument();
     expect(transport.ofType('scan')).toHaveLength(1);
+  });
+
+  it('builds, copies and downloads the audit report', async () => {
+    const { transport, user } = await openScannedReplace();
+    await mapAndPreview(transport, user);
+    emit(transport, { replace: 1 });
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const createObjectURL = vi.fn(() => 'blob:report');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectURL, configurable: true });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    await user.click(screen.getByRole('tab', { name: 'Report' }));
+    const preview = screen.getByLabelText('Report preview');
+    expect(preview).toHaveTextContent('Font Swap audit');
+    expect(preview).toHaveTextContent('Document: Test file');
+
+    await user.click(screen.getByRole('button', { name: 'Copy text' }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0]?.[0] ?? '')).toContain('Font Swap audit');
+    expect(screen.getByText('Report copied to clipboard.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Download CSV' }));
+    const request = transport.ofType('exportAudit').at(-1);
+    expect(request?.format).toBe('csv');
+    expect(request?.report.documentName).toBe('Test file');
+
+    act(() =>
+      transport.emit({ type: 'exportResult', filename: 'font-swap-audit-page.csv', content: 'a,b\r\n' }),
+    );
+
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Downloaded font-swap-audit-page.csv')).toBeInTheDocument();
   });
 });

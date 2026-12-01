@@ -212,13 +212,41 @@ describe('PluginRouter', () => {
     expect(gateway.writes).toHaveLength(1);
   });
 
-  it('returns typed not-implemented errors for unfinished phases', async () => {
-    const { router } = setup();
+  it('exports an audit report as CSV with zero document writes', async () => {
+    const { router, gateway } = setup();
     const response = (await router.handle({
       type: 'exportAudit',
       format: 'csv',
       report: {
         scope: 'page',
+        documentName: 'Doc',
+        pageName: 'Page',
+        mode: 'pairwise',
+        mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
+        totals: { total: 1, replace: 1, skip: 0 },
+        entries: [planEntry({ nodeId: 't1', nodeName: 'Title' })],
+        missingFontKeys: [],
+        mixedNodeCount: 0,
+        generatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    })) as Extract<PluginResponse, { type: 'exportResult' }>;
+
+    expect(response.type).toBe('exportResult');
+    expect(response.filename).toBe('font-swap-audit-page.csv');
+    expect(response.content.startsWith('action,reason,nodeId,nodeName,from,to,wholeNode,ranges\r\n')).toBe(
+      true,
+    );
+    expect(response.content).toContain('Title');
+    expect(gateway.writes).toHaveLength(0);
+  });
+
+  it('exports the readable text report', async () => {
+    const { router, gateway } = setup();
+    const response = (await router.handle({
+      type: 'exportAudit',
+      format: 'text',
+      report: {
+        scope: 'selection',
         documentName: 'Doc',
         pageName: 'Page',
         mode: 'pairwise',
@@ -229,10 +257,12 @@ describe('PluginRouter', () => {
         mixedNodeCount: 0,
         generatedAt: '2026-01-01T00:00:00.000Z',
       },
-    })) as Extract<PluginResponse, { type: 'error' }>;
-    expect(response.type).toBe('error');
-    expect(response.error.code).toBe('not-implemented');
-    expect(response.requestType).toBe('exportAudit');
+    })) as Extract<PluginResponse, { type: 'exportResult' }>;
+
+    expect(response.filename).toBe('font-swap-audit-selection.txt');
+    expect(response.content).toContain('Font Swap audit');
+    expect(response.content).toContain('Totals: 0 replace, 0 skip, 0 total');
+    expect(gateway.writes).toHaveLength(0);
   });
 
   it('never throws: gateway failures become error envelopes', async () => {
