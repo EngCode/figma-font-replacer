@@ -3,15 +3,16 @@
 **Status:** automated suite and browser harness complete; the Figma desktop pass is
 pending.
 
-| Item          | Value                                                 |
-| ------------- | ----------------------------------------------------- |
-| QA date       | 2026-12-02 (P5 baseline 2026-12-01)                   |
-| Commit tested | `dd50548` (P5); current HEAD adds local P6/P7 commits |
-| OS            | Windows 10 Pro                                        |
-| Node          | 24.19.0                                               |
-| pnpm          | 12.15.0                                               |
-| Figma desktop | 126.11.11 (installed; manual pass pending)            |
-| Harness       | OpenCode in-app Chromium, `127.0.0.1:5175`            |
+| Item          | Value                                                  |
+| ------------- | ------------------------------------------------------ |
+| QA date       | 2026-12-02 (P5 baseline 2026-12-01)                    |
+| Commit tested | `dd50548` (P5); current HEAD adds local P6–P11 commits |
+| Version map   | `0.1.1`–`0.1.10`; final `1.0.0` pending this pass      |
+| OS            | Windows 10 Pro                                         |
+| Node          | 24.19.0                                                |
+| pnpm          | 12.15.0                                                |
+| Figma desktop | 126.11.11 (installed; manual pass pending)             |
+| Harness       | OpenCode in-app Chromium, `127.0.0.1:5175`             |
 
 ## Automated baseline
 

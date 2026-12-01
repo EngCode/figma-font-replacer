@@ -319,7 +319,7 @@ export function App({ transport }: AppProps): JSX.Element {
             <p className="app__subtitle">Audit and consolidate fonts — no network access.</p>
           </div>
         </div>
-        <span className="app__version">v0.1</span>
+        <span className="app__version">v{__APP_VERSION__}</span>
       </header>
 
       {error ? (

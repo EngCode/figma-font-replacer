@@ -5,16 +5,18 @@ allowed only after the Figma desktop table is complete.
 
 ## Current readiness
 
-| Gate                        | State                                                 |
-| --------------------------- | ----------------------------------------------------- |
-| Automated suite             | ✅ 216/216 pass                                       |
-| Typecheck / lint / build    | ✅ pass                                               |
-| Clean clone (`pnpm verify`) | ✅ on `dd50548`; rerun after the P6/P7 push           |
-| Browser harness pass        | ✅ scan, plan, mixed segments, apply, report copy/CSV |
-| Figma desktop pass          | ⏳ pending (Figma 126.11.11)                          |
-| QA sign-off in `docs/QA.md` | ⏳ pending                                            |
+| Gate                        | State                                                      |
+| --------------------------- | ---------------------------------------------------------- |
+| Automated suite             | ✅ 216/216 pass                                            |
+| Typecheck / lint / build    | ✅ pass                                                    |
+| Clean clone (`pnpm verify`) | ⏳ rerun after the current unpushed patch series is pushed |
+| Browser harness pass        | ✅ scan, plan, segments, apply, report, styles, variables  |
+| 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                     |
+| Figma desktop pass          | ⏳ pending (Figma 126.11.11)                               |
+| QA sign-off in `docs/QA.md` | ⏳ pending                                                 |
 
-Do **not** tag `v0.2.0` until the two pending gates are checked.
+Current `package.json` version: **0.1.10** (latest patch). Do **not** tag `v1.0.0`
+until the two pending gates are checked.
 
 ## 1. Preflight
 
@@ -25,10 +27,13 @@ Do **not** tag `v0.2.0` until the two pending gates are checked.
 
 ## 2. Version bump
 
-- [ ] Update `version` in `package.json` (the manifest has no version field).
+The patch series is documented in [VERSIONS.md](VERSIONS.md); the final release is
+`1.0.0`.
+
+- [ ] Update `version` in `package.json` from `0.1.10` to `1.0.0`.
 - [ ] Update the README status line and roadmap if the feature set changed.
-- [ ] Update `CHANGELOG.md` if the file exists.
-- [ ] Commit with a `chore: release vX.Y.Z` message and push.
+- [ ] Move the `Unreleased` changelog entry to `1.0.0` with the QA date.
+- [ ] Commit with a `chore: release v1.0.0` message and push.
 
 ## 3. Verification
 
@@ -43,8 +48,8 @@ pnpm bench           # optional: compare timings to docs/PERF.md
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on
 2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 216 tests; rerun `pnpm verify` from a clean clone after the
-P6/P7/P8 push.
+The current suite has 216 tests; rerun `pnpm verify` from a clean clone after pushing
+the current patch series.
 
 ## 4. Manual Figma import
 
@@ -59,8 +64,8 @@ P6/P7/P8 push.
 The tag must equal `v<package.json version>` exactly.
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 `release.yml` then:

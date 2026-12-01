@@ -7,6 +7,7 @@ const isDev = watch || process.argv.includes('--dev');
 
 const OUT_DIR = 'dist';
 const UI_TEMPLATE = 'src/ui/index.html';
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 
 async function readOptional(path) {
   try {
@@ -57,6 +58,7 @@ const shared = {
   minify: !isDev,
   define: {
     'process.env.NODE_ENV': JSON.stringify(isDev ? 'development' : 'production'),
+    __APP_VERSION__: JSON.stringify(pkg.version),
   },
 };
 
