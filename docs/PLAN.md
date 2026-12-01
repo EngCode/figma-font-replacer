@@ -1,10 +1,12 @@
 # Font Swap — Agentic Development Plan
 
 > **Status:** `plan.md` in the repo root was truncated after §2 (no phases, no contracts).
-> This file reconstructs and completes it. Task ids (`P<phase>-T<n>`) match the Axiom
-> task tracker (`[P0-T1] …` titles); the Axiom id column is the tracker's `TASK-###`.
-> Canonical set: `TASK-101`–`TASK-136`. (`TASK-97`–`TASK-100` came from an aborted
-> seed run and are marked `[superseded]`.)
+> This file reconstructs and completes it. The live tracker is Axiom project
+> **FSW / Font Swap**: the unfinished rows in §5 are `FSW-235`–`FSW-250` (see the
+> mapping at the end of §5). The `TASK-###` values in the Axiom column below are from
+> an aborted seed run and are kept only as historical plan ids — they are not in the
+> workspace. Completed MVP work (P0–P4, P5-T1 and P5-T3) was verified in code before
+> the project was created, so it is not duplicated as Axiom tasks.
 
 > **How to use this document:** each phase is a self-contained, verifiable increment.
 > Each task is sized for one agent session and must pass its acceptance checklist before
@@ -258,6 +260,32 @@ Legend: **Axiom** = tracker id (`node "$HOME/.config/opencode/skills/axiom-tasks
 |---|---|---|---|
 | P11-T1 | TASK-135 | 1k/5k node benchmark + hardening | budgets in docs/PERF.md |
 | P11-T2 | TASK-136 | v1.0 docs, changelog, release build | clean-clone verification green |
+
+### 5.1 Live Axiom mapping (incomplete work only)
+
+Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
+
+| Plan task | Axiom | Deliverable |
+|---|---|---|
+| P5-T2 | `FSW-235` | Report model + clipboard + RFC 4180 CSV |
+| P5-T4 | `FSW-236` | QA matrix, release checklist, docs |
+| P6-T1 | `FSW-237` | Segment resolution service |
+| P6-T2 | `FSW-238` | Per-range apply |
+| P6-T3 | `FSW-239` | Segment review UI |
+| P7-T1 | `FSW-240` | Substitute scorer |
+| P7-T2 | `FSW-241` | Resolution wizard |
+| P7-T3 | `FSW-242` | Persistent ignore list |
+| P8-T1 | `FSW-243` | Update style definitions, keep links |
+| P8-T2 | `FSW-244` | Styles tab |
+| P9-T1 | `FSW-245` | Font variables, per-mode update |
+| P9-T2 | `FSW-246` | Variables tab |
+| P10-T1 | `FSW-247` | Instance policy engine |
+| P10-T2 | `FSW-248` | Instance-aware apply + selector |
+| P11-T1 | `FSW-249` | 1k/5k benchmark + hardening |
+| P11-T2 | `FSW-250` | v1.0 docs, changelog, release build |
+
+Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
+P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview) and P5-T3 (settings persistence).
 
 ---
 
