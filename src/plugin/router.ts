@@ -6,6 +6,7 @@ import type { TextRun } from '../shared/contracts';
 import { GatewayError, type FontGateway } from './gateway/types';
 import { applyPlan } from './services/apply';
 import { applyStylePlan } from './services/styleApply';
+import { applyVariablePlan } from './services/variableApply';
 import { scanFonts } from './services/inventory';
 import { defaultSettings, mergeSettings } from './services/settings';
 import { buildPlan } from '../shared/planner';
@@ -189,6 +190,23 @@ export class PluginRouter {
         }
         const summary = await applyStylePlan(this.gateway, request.plan);
         return { type: 'styleApplyResult', summary };
+      }
+
+      case 'listFontVariables': {
+        const snapshot = await this.gateway.listFontVariables();
+        return { type: 'fontVariablesResult', snapshot };
+      }
+
+      case 'applyVariables': {
+        if (!request.confirm) {
+          return {
+            type: 'error',
+            error: { code: 'apply-failed', message: 'Variable apply requires explicit confirmation.' },
+            requestType: 'applyVariables',
+          };
+        }
+        const summary = await applyVariablePlan(this.gateway, request.plan);
+        return { type: 'variableApplyResult', summary };
       }
 
       case 'exportAudit': {

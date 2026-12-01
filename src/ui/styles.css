@@ -1170,6 +1170,89 @@ select {
   font-size: 10.5px;
 }
 
+.variables {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.variables__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.variableCollection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.variableCollection__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.variables__scroll {
+  overflow-x: auto;
+}
+
+.variables__table td {
+  vertical-align: top;
+}
+
+.variables__input {
+  min-width: 120px;
+  padding: 4px 6px;
+}
+
+.variables__fields {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 6px;
+  flex-wrap: wrap;
+}
+
+.unsupported {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  background: var(--bg-secondary);
+  font-size: 10.5px;
+}
+
+.unsupported summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.unsupported ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.unsupported li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.variables__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.variables__result {
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;

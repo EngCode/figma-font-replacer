@@ -57,7 +57,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P6    | Mixed-font segment resolution and per-range apply                    | 🚧 segment review + range apply shipped; QA pending |
 | P7    | Missing-font substitution workflow                                   | 🚧 ignore list shipped; QA pending                  |
 | P8    | Text Style definition updates                                        | 🚧 Styles tab shipped; QA pending                   |
-| P9    | Font variables (per mode)                                            | 🚧 variable API shipped; Variables tab pending      |
+| P9    | Font variables (per mode)                                            | 🚧 Variables tab shipped; QA pending                |
 | P10   | Component-instance policy engine                                     | ⏳                                                  |
 | P11   | Performance hardening and v1.0                                       | ⏳                                                  |
 
@@ -183,10 +183,10 @@ library styles are read-only and skipped; local updates keep every linked node's
 `textStyleId`.
 
 Font variables are discovered from actual bindings, not names: `fontFamily` and
-`fontStyle` STRING variables plus `fontWeight` FLOAT variables. Each mode is exposed
-with its current value, and updates only change that mode's value, so node bindings
-stay intact. Other variables are surfaced as unsupported. The Variables tab arrives
-with P9-T2.
+`fontStyle` STRING variables plus `fontWeight` FLOAT variables. The Variables tab shows
+a modes × values matrix, edits one mode at a time, and offers “All modes” when the same
+value should be written everywhere. Updates only change the requested mode values, so
+node bindings stay intact. Other variables are surfaced as unsupported.
 
 The plan is a dry run: no document writes happen while scanning or planning.
 
@@ -274,6 +274,7 @@ src/
     components/SegmentReview.tsx  per-range target and exclusion editor
     components/MissingFontWizard.tsx  suggested substitutes + apply gate
     components/StylesPanel.tsx  style list, targets and style plan
+    components/VariablesPanel.tsx  collection × mode value matrix
     dev/mockTransport.ts  browser harness (same router, FakeGateway)
 tests/                    Vitest specs, no Figma runtime
 ```
@@ -383,8 +384,8 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 201 Vitest specs. Pure logic runs in a plain Node environment;
-the five UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
+`pnpm test` runs 208 Vitest specs. Pure logic runs in a plain Node environment;
+the six UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                   | Covers                                                          |
 | ---------------------- | --------------------------------------------------------------- |
@@ -408,6 +409,7 @@ the five UI specs opt into jsdom with Testing Library — no Figma runtime anywh
 | `ui/segmentReview`     | Per-range target edits, exclusions, coverage summary.           |
 | `ui/missingFontWizard` | Suggestions, resolved state and the missing-source apply gate.  |
 | `ui/stylesPanel`       | Read-only library rows, style targets, apply and filtering.     |
+| `ui/variablesPanel`    | Mode matrix, per-mode edits, all-modes copy, unsupported list.  |
 
 Key invariants asserted by the suite:
 
@@ -420,8 +422,8 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **85.66% statements / 83.20% branches /
-85.85% functions**. The safety-critical modules are above 90% statements —
+Coverage baseline (`pnpm coverage`, v8): **85.11% statements / 82.59% branches /
+86.17% functions**. The safety-critical modules are above 90% statements —
 `report.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%,
 `styleApply.ts` 97.3%, `variableApply.ts` 96.1%, `StylesPanel.tsx` 94.7%,
 `apply.ts` 94.9%, `planner.ts` 93.9%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%.
@@ -464,8 +466,8 @@ These are intentional, not bugs:
   the review but are not written until a target is chosen.
 - Missing fonts are **detected, ranked, resolved or ignored**; ignored keys are
   persisted and never appear as targets.
-- Font variables are **enumerated and updated per mode** through the gateway/service;
-  the Variables tab arrives in P9-T2. Non-binding variables stay read-only.
+- Font variables are **enumerated and updated per mode** in the Variables tab, with an
+  optional all-modes copy. Non-binding variables stay read-only.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
   the preview and apply stay consistent until a lock setting exists.
 - Component-instance text is **skipped** by default; the other policy options are

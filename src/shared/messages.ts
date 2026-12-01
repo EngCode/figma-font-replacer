@@ -4,6 +4,7 @@ import type {
   DocumentInfo,
   FontKey,
   FontRef,
+  FontVariablesSnapshot,
   Mapping,
   PlanMode,
   PluginError,
@@ -19,6 +20,8 @@ import type {
   StyleUpdatePlan,
   TextRun,
   TextStyleInfo,
+  VariableApplySummary,
+  VariableUpdatePlan,
 } from './contracts';
 import { MAX_IGNORED_FONTS } from './contracts';
 import { uniqueFonts, parseFontKey } from './fontKey';
@@ -41,6 +44,8 @@ export type UiRequest =
   | { type: 'preview'; plan: ReplacementPlan }
   | { type: 'apply'; plan: ReplacementPlan; confirm: boolean }
   | { type: 'applyStyles'; plan: StyleUpdatePlan; confirm: boolean }
+  | { type: 'listFontVariables' }
+  | { type: 'applyVariables'; plan: VariableUpdatePlan; confirm: boolean }
   | { type: 'locate'; nodeId: string }
   | { type: 'inspectNode'; nodeId: string }
   | { type: 'exportAudit'; report: AuditReport; format: 'csv' | 'text' }
@@ -61,6 +66,8 @@ export type PluginResponse =
   | { type: 'previewResult'; plan: ReplacementPlan }
   | { type: 'applyResult'; summary: ApplySummary }
   | { type: 'styleApplyResult'; summary: StyleApplySummary }
+  | { type: 'fontVariablesResult'; snapshot: FontVariablesSnapshot }
+  | { type: 'variableApplyResult'; summary: VariableApplySummary }
   | { type: 'exportResult'; filename: string; content: string }
   | { type: 'stylesResult'; styles: TextStyleInfo[] }
   | { type: 'runsResult'; nodeId: string; runs: TextRun[] }
@@ -290,6 +297,75 @@ function isStyleApplySummary(value: unknown): value is StyleApplySummary {
   return Array.isArray(value.errors);
 }
 
+const FONT_VARIABLE_FIELDS = new Set(['fontFamily', 'fontStyle', 'fontWeight']);
+
+function isFontVariablesSnapshot(value: unknown): value is FontVariablesSnapshot {
+  if (!isObject(value) || !Array.isArray(value.collections) || !Array.isArray(value.unsupported)) {
+    return false;
+  }
+  const collectionsOk = value.collections.every(
+    (collection) =>
+      isObject(collection) &&
+      isString(collection.id) &&
+      isString(collection.name) &&
+      Array.isArray(collection.modes) &&
+      collection.modes.every((mode) => isObject(mode) && isString(mode.modeId) && isString(mode.name)) &&
+      Array.isArray(collection.variables) &&
+      collection.variables.every(
+        (variable) =>
+          isObject(variable) &&
+          isString(variable.id) &&
+          isString(variable.name) &&
+          isString(variable.collectionId) &&
+          isString(variable.collectionName) &&
+          isString(variable.resolvedType) &&
+          Array.isArray(variable.fields) &&
+          variable.fields.every((field) => isString(field) && FONT_VARIABLE_FIELDS.has(field)) &&
+          Array.isArray(variable.valuesByMode) &&
+          variable.valuesByMode.every(
+            (entry) =>
+              isObject(entry) &&
+              isString(entry.modeId) &&
+              isString(entry.modeName) &&
+              (entry.value === null || isString(entry.value) || isNumber(entry.value)),
+          ),
+      ),
+  );
+  if (!collectionsOk) return false;
+  return value.unsupported.every(
+    (entry) =>
+      isObject(entry) &&
+      isString(entry.id) &&
+      isString(entry.name) &&
+      isString(entry.resolvedType) &&
+      isString(entry.reason),
+  );
+}
+
+function isVariableUpdatePlan(value: unknown): value is VariableUpdatePlan {
+  if (!isObject(value) || !isObject(value.totals) || !Array.isArray(value.entries)) return false;
+  if (!isNumber(value.totals.total) || !isNumber(value.totals.update)) return false;
+  if (value.totals.total !== value.totals.update || value.entries.length !== value.totals.update)
+    return false;
+  return value.entries.every(
+    (entry) =>
+      isObject(entry) &&
+      isString(entry.variableId) &&
+      isString(entry.variableName) &&
+      isString(entry.modeId) &&
+      isString(entry.modeName) &&
+      (isString(entry.value) || isNumber(entry.value)),
+  );
+}
+
+function isVariableApplySummary(value: unknown): value is VariableApplySummary {
+  if (!isObject(value)) return false;
+  for (const field of ['total', 'updated', 'failed', 'durationMs'] as const) {
+    if (!isNumber(value[field])) return false;
+  }
+  return Array.isArray(value.errors);
+}
+
 export function isAuditReport(value: unknown): value is AuditReport {
   if (!isObject(value)) return false;
   if (readScope(value.scope) === null || readMode(value.mode) === null) return false;
@@ -419,6 +495,17 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
       return ok({ type: 'applyStyles', plan: input.plan, confirm: input.confirm });
     }
 
+    case 'listFontVariables':
+      return ok({ type: 'listFontVariables' });
+
+    case 'applyVariables': {
+      if (!isVariableUpdatePlan(input.plan))
+        return err('invalid-payload', 'applyVariables requires a valid variable plan.');
+      if (!isBoolean(input.confirm))
+        return err('invalid-payload', 'applyVariables requires a boolean confirm flag.');
+      return ok({ type: 'applyVariables', plan: input.plan, confirm: input.confirm });
+    }
+
     case 'locate': {
       return isString(input.nodeId) && input.nodeId
         ? ok({ type: 'locate', nodeId: input.nodeId })
@@ -507,6 +594,16 @@ export function parsePluginResponse(input: unknown): Result<PluginResponse> {
       return isStyleApplySummary(input.summary)
         ? ok({ type: 'styleApplyResult', summary: input.summary })
         : err('invalid-payload', 'Malformed styleApplyResult.');
+
+    case 'fontVariablesResult':
+      return isFontVariablesSnapshot(input.snapshot)
+        ? ok({ type: 'fontVariablesResult', snapshot: input.snapshot })
+        : err('invalid-payload', 'Malformed fontVariablesResult.');
+
+    case 'variableApplyResult':
+      return isVariableApplySummary(input.summary)
+        ? ok({ type: 'variableApplyResult', summary: input.summary })
+        : err('invalid-payload', 'Malformed variableApplyResult.');
 
     case 'exportResult': {
       if (!isString(input.filename) || !isString(input.content)) {

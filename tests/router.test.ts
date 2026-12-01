@@ -548,6 +548,86 @@ describe('PluginRouter', () => {
     expect(response.error.code).toBe('apply-failed');
   });
 
+  it('lists and applies font variable values per mode', async () => {
+    const gateway = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'themed',
+            name: 'Themed',
+            type: 'TEXT',
+            text: {
+              characters: 'Hello',
+              fonts: [INTER_REGULAR],
+              boundVariables: { fontFamily: ['V:family'] },
+            },
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+      variableCollections: [
+        {
+          id: 'C:type',
+          name: 'Typography',
+          modes: [
+            { modeId: 'M:light', name: 'Light' },
+            { modeId: 'M:dark', name: 'Dark' },
+          ],
+          variables: [
+            {
+              id: 'V:family',
+              name: 'font/family',
+              collectionId: 'C:type',
+              resolvedType: 'STRING',
+              valuesByMode: { 'M:light': 'Inter', 'M:dark': 'Inter' },
+            },
+          ],
+        },
+      ],
+    });
+    const router = new PluginRouter(gateway, () => undefined);
+
+    const listed = (await router.handle({ type: 'listFontVariables' })) as Extract<
+      PluginResponse,
+      { type: 'fontVariablesResult' }
+    >;
+    expect(listed.snapshot.collections[0]?.variables).toHaveLength(1);
+
+    const applied = (await router.handle({
+      type: 'applyVariables',
+      confirm: true,
+      plan: {
+        entries: [
+          {
+            variableId: 'V:family',
+            variableName: 'font/family',
+            modeId: 'M:light',
+            modeName: 'Light',
+            value: 'Poppins',
+          },
+        ],
+        totals: { total: 1, update: 1 },
+      },
+    })) as Extract<PluginResponse, { type: 'variableApplyResult' }>;
+
+    expect(applied.summary).toMatchObject({ total: 1, updated: 1, failed: 0 });
+    expect(gateway.variableWrites).toEqual([{ variableId: 'V:family', modeId: 'M:light', value: 'Poppins' }]);
+    expect(gateway.undoLabels).toHaveLength(1);
+  });
+
+  it('refuses a variable apply without confirmation', async () => {
+    const { router } = setup();
+    const response = (await router.handle({
+      type: 'applyVariables',
+      confirm: false,
+      plan: { entries: [], totals: { total: 0, update: 0 } },
+    })) as Extract<PluginResponse, { type: 'error' }>;
+    expect(response.error.code).toBe('apply-failed');
+  });
+
   it('never throws: gateway failures become error envelopes', async () => {
     class BrokenGateway extends FakeGateway {
       override async getDocumentInfo(): Promise<never> {

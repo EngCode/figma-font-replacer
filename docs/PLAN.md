@@ -329,8 +329,9 @@ segment review with per-range targets and exclusions. P7-T1–T3 (`FSW-240`–`F
 are also awaiting Testing QA: the pure substitute scorer, the Replace-tab missing font
 wizard, and the persisted ignore list with v2 settings migration. P8-T1–T2
 (`FSW-243`–`FSW-244`) add local-style planning/apply and the searchable Styles tab,
-with remote/library styles read-only. P9-T1 (`FSW-245`) adds binding-driven font
-variable enumeration and per-mode updates; the Variables tab is `FSW-246`.
+with remote/library styles read-only. P9-T1–T2 (`FSW-245`–`FSW-246`) add binding-driven
+font variable enumeration and the modes × values Variables tab with per-mode and
+all-modes updates.
 
 ---
 

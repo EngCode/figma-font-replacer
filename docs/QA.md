@@ -16,10 +16,10 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 201/201 pass in 20 files
+- `pnpm test` — 208/208 pass in 21 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 85.66% statements / 83.20% branches / 85.85% functions
+- `pnpm coverage` — 85.11% statements / 82.59% branches / 86.17% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -68,6 +68,7 @@ pending.
 | Styles tab                     | ✅ Body/Default → Poppins Bold applied once; table refreshed, no errors   |
 | Font variable discovery        | ✅ family/style STRING + weight FLOAT bindings; modes enumerated          |
 | Per-mode variable update       | ✅ Light/Dark values written independently; bindings/fields preserved     |
+| Variables tab                  | ✅ Light family → Poppins; Dark stayed Inter; All-modes weight 600/600    |
 | Unsupported variables          | ✅ unbound/typed errors surfaced; scans still work with no variables      |
 
 ## Figma desktop pass (required before tagging)

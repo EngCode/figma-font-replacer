@@ -4,6 +4,7 @@ import type {
   DocumentInfo,
   FontKey,
   FontRef,
+  FontVariablesSnapshot,
   Mapping,
   PluginError,
   PluginSettings,
@@ -15,6 +16,8 @@ import type {
   StyleUpdatePlan,
   TextRun,
   TextStyleInfo,
+  VariableApplySummary,
+  VariableUpdatePlan,
 } from '../shared/contracts';
 import type { PluginResponse, UiRequest } from '../shared/messages';
 import type { UiTransport } from './transport';
@@ -25,6 +28,7 @@ import { InventoryTable } from './components/InventoryTable';
 import { ReplacePanel } from './components/ReplacePanel';
 import { ReportPanel } from './components/ReportPanel';
 import { StylesPanel } from './components/StylesPanel';
+import { VariablesPanel } from './components/VariablesPanel';
 import { copyTextToClipboard, downloadTextFile } from './clipboard';
 import { buildAuditReport, renderAuditText } from '../shared/report';
 
@@ -35,12 +39,13 @@ interface Session {
   settings: PluginSettings;
 }
 
-type TabId = 'inventory' | 'replace' | 'styles' | 'report' | 'settings';
+type TabId = 'inventory' | 'replace' | 'styles' | 'variables' | 'report' | 'settings';
 
 const TABS: TabDef[] = [
   { id: 'inventory', label: 'Inventory' },
   { id: 'replace', label: 'Replace' },
   { id: 'styles', label: 'Styles' },
+  { id: 'variables', label: 'Variables' },
   { id: 'report', label: 'Report' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -59,6 +64,9 @@ export function App({ transport }: AppProps): JSX.Element {
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
   const [applyResult, setApplyResult] = useState<ApplySummary | null>(null);
   const [styleResult, setStyleResult] = useState<StyleApplySummary | null>(null);
+  const [variables, setVariables] = useState<FontVariablesSnapshot | null>(null);
+  const [variableResult, setVariableResult] = useState<VariableApplySummary | null>(null);
+  const [variablesLoading, setVariablesLoading] = useState(false);
   const [runsByNode, setRunsByNode] = useState<Record<string, TextRun[]>>({});
   const [lastPlan, setLastPlan] = useState<ReplacementPlan | null>(null);
   const [reportStatus, setReportStatus] = useState<string | null>(null);
@@ -129,6 +137,22 @@ export function App({ transport }: AppProps): JSX.Element {
             }
           }
           break;
+        case 'fontVariablesResult':
+          setVariables(response.snapshot);
+          setVariablesLoading(false);
+          break;
+        case 'variableApplyResult':
+          setVariableResult(response.summary);
+          setBusy(false);
+          if (response.summary.updated > 0) {
+            setVariablesLoading(true);
+            transport.send({ type: 'listFontVariables' });
+            if (scanRef.current) {
+              setBusy(true);
+              transport.send({ type: 'scan', scope: scopeRef.current });
+            }
+          }
+          break;
         case 'runsResult':
           setRunsByNode((current) => ({ ...current, [response.nodeId]: response.runs }));
           break;
@@ -141,6 +165,7 @@ export function App({ transport }: AppProps): JSX.Element {
           break;
         case 'error':
           pendingExportRef.current = null;
+          setVariablesLoading(false);
           setError(response.error);
           setBusy(false);
           break;
@@ -232,6 +257,21 @@ export function App({ transport }: AppProps): JSX.Element {
     send({ type: 'applyStyles', plan: next, confirm: true });
   };
 
+  const onApplyVariables = (next: VariableUpdatePlan): void => {
+    setError(null);
+    setBusy(true);
+    setVariableResult(null);
+    send({ type: 'applyVariables', plan: next, confirm: true });
+  };
+
+  const openTab = (id: TabId): void => {
+    setTab(id);
+    if (id === 'variables') {
+      setVariablesLoading(true);
+      send({ type: 'listFontVariables' });
+    }
+  };
+
   const resetReplace = (): void => {
     setPlan(null);
     setLastPlan(null);
@@ -294,7 +334,7 @@ export function App({ transport }: AppProps): JSX.Element {
         </Banner>
       ) : null}
 
-      <Tabs tabs={TABS} active={tab} onChange={(id) => setTab(id as TabId)} />
+      <Tabs tabs={TABS} active={tab} onChange={(id) => openTab(id as TabId)} />
 
       <div className="app__body">
         {!session ? (
@@ -370,6 +410,17 @@ export function App({ transport }: AppProps): JSX.Element {
               ignoredFontKeys={session.settings.ignoredFontKeys}
               result={styleResult}
               onApply={onApplyStyles}
+            />
+          </Panel>
+        ) : null}
+
+        {session && tab === 'variables' ? (
+          <Panel title="Font variables" hint="Modes × values for variables bound to text font fields.">
+            <VariablesPanel
+              snapshot={variables}
+              busy={busy || variablesLoading}
+              result={variableResult}
+              onApply={onApplyVariables}
             />
           </Panel>
         ) : null}

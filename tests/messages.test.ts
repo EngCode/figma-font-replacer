@@ -158,6 +158,48 @@ describe('parseUiRequest', () => {
     );
   });
 
+  it('validates font variable requests and results', () => {
+    expect(parseUiRequest({ type: 'listFontVariables' }).ok).toBe(true);
+
+    const plan = {
+      entries: [
+        {
+          variableId: 'V:family',
+          variableName: 'font/family',
+          modeId: 'M:light',
+          modeName: 'Light',
+          value: 'Poppins',
+        },
+      ],
+      totals: { total: 1, update: 1 },
+    };
+    expect(parseUiRequest({ type: 'applyVariables', plan, confirm: true }).ok).toBe(true);
+    expect(parseUiRequest({ type: 'applyVariables', plan }).ok).toBe(false);
+    expect(
+      parseUiRequest({
+        type: 'applyVariables',
+        plan: { ...plan, totals: { total: 2, update: 1 } },
+        confirm: true,
+      }).ok,
+    ).toBe(false);
+
+    expect(
+      parsePluginResponse({ type: 'fontVariablesResult', snapshot: { collections: [], unsupported: [] } }).ok,
+    ).toBe(true);
+    expect(
+      parsePluginResponse({
+        type: 'fontVariablesResult',
+        snapshot: { collections: [{ id: 'C', name: 'Type' }], unsupported: [] },
+      }).ok,
+    ).toBe(false);
+    expect(
+      parsePluginResponse({
+        type: 'variableApplyResult',
+        summary: { total: 1, updated: 1, failed: 0, durationMs: 2, errors: [] },
+      }).ok,
+    ).toBe(true);
+  });
+
   it('rejects unknown types and non-objects', () => {
     expect(parseUiRequest(null).ok).toBe(false);
     expect(parseUiRequest('ready').ok).toBe(false);
