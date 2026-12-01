@@ -42,6 +42,9 @@ export interface FakeNodeSpec {
   type: FakeNodeType;
   children?: FakeNodeSpec[];
   text?: FakeTextSpec;
+  /** For INSTANCE nodes: the main component this instance reflects. */
+  mainComponentId?: string;
+  mainComponentName?: string;
 }
 
 export interface FakeVariableSpec {
@@ -161,13 +164,28 @@ export class FakeGateway implements FontGateway {
     if (!spec) return null;
     const characters = spec.characters ?? '';
     const ancestors = this.ancestorsOf(this.tree, nodeId, []) ?? [];
-    const instanceDepth = ancestors.filter((ancestor) => ancestor.type === 'INSTANCE').length;
-    const isMainComponentText =
-      instanceDepth === 0 &&
-      ancestors.some((ancestor) => ancestor.type === 'COMPONENT' || ancestor.type === 'COMPONENT_SET');
+    const instanceAncestors = ancestors.filter((ancestor) => ancestor.type === 'INSTANCE');
+    const nearestInstance = instanceAncestors.at(-1) ?? null;
+    const page = ancestors.find((ancestor) => ancestor.type === 'PAGE') ?? this.tree;
+    const mainComponent =
+      nearestInstance === null
+        ? (ancestors
+            .filter((ancestor) => ancestor.type === 'COMPONENT' || ancestor.type === 'COMPONENT_SET')
+            .at(-1) ?? null)
+        : null;
+    const componentId = nearestInstance?.mainComponentId ?? mainComponent?.id ?? null;
+    const componentName = nearestInstance?.mainComponentName ?? mainComponent?.name ?? null;
+    const instanceDepth = instanceAncestors.length;
+    const isMainComponentText = instanceDepth === 0 && mainComponent !== null;
     return {
       id: node.id,
       name: node.name,
+      pageId: page.id,
+      pageName: page.name,
+      instanceId: nearestInstance?.id ?? null,
+      instanceName: nearestInstance?.name ?? null,
+      componentId,
+      componentName,
       characters,
       fonts: uniqueFonts(spec.fonts),
       textStyleId: spec.textStyleId ?? null,

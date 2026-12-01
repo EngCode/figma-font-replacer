@@ -58,6 +58,12 @@ describe('toSnapshot', () => {
       {
         id: 'x',
         name: 'X',
+        pageId: 'page',
+        pageName: 'Page 1',
+        instanceId: null,
+        instanceName: null,
+        componentId: null,
+        componentName: null,
         characters: '  Hello\n\n world  ',
         fonts: [MISSING_SANS],
         textStyleId: null,
@@ -68,7 +74,6 @@ describe('toSnapshot', () => {
         visible: true,
         locked: false,
       },
-      'Page 1',
       available,
     );
     expect(snapshot.sample).toBe('Hello world');

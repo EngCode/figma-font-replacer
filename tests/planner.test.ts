@@ -5,6 +5,7 @@ import {
   buildPlan,
   consolidateMappings,
   describeSkipReason,
+  filterPlanByNodeIds,
   planEntriesByAction,
 } from '../src/shared/planner';
 import { AVAILABLE_FONTS, INTER_BOLD, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD } from './helpers';
@@ -13,7 +14,12 @@ function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
   return {
     nodeId: 'n1',
     name: 'Node',
+    pageId: '1:1',
     pageName: 'Page 1',
+    instanceId: null,
+    instanceName: null,
+    componentId: null,
+    componentName: null,
     characterCount: 7,
     fonts: [INTER_REGULAR],
     isMixed: false,
@@ -322,6 +328,14 @@ describe('buildPlan', () => {
       plan([node({ isMainComponentText: true, isLocked: true })], { instancePolicy: 'all' }).entries.at(0)
         ?.reason,
     ).toBe('locked');
+  });
+
+  it('filters a plan to a scope without changing the remaining entries', () => {
+    const full = plan([node({ nodeId: 'a' }), node({ nodeId: 'b' }), node({ nodeId: 'c', isLocked: true })]);
+    const filtered = filterPlanByNodeIds(full, new Set(['a', 'c']));
+    expect(filtered.entries.map((entry) => entry.nodeId)).toEqual(['a', 'c']);
+    expect(filtered.totals).toEqual({ total: 2, replace: 1, skip: 1 });
+    expect(filtered.mappings).toEqual(full.mappings);
   });
 
   it('skips locked nodes so the preview matches apply', () => {

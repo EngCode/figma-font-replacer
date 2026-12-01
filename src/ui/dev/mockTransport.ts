@@ -60,9 +60,24 @@ const TREE: FakeNodeSpec = {
       ],
     },
     {
+      id: 'component:card',
+      name: 'Card',
+      type: 'COMPONENT',
+      children: [
+        {
+          id: 'text:card-master',
+          name: 'Card title master',
+          type: 'TEXT',
+          text: { characters: 'Master card title', fonts: [{ family: 'Inter', style: 'Semi Bold' }] },
+        },
+      ],
+    },
+    {
       id: 'instance:card',
       name: 'Card / default',
       type: 'INSTANCE',
+      mainComponentId: 'component:card',
+      mainComponentName: 'Card',
       children: [
         {
           id: 'text:card-title',

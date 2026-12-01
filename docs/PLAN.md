@@ -331,9 +331,8 @@ wizard, and the persisted ignore list with v2 settings migration. P8-T1–T2
 (`FSW-243`–`FSW-244`) add local-style planning/apply and the searchable Styles tab,
 with remote/library styles read-only. P9-T1–T2 (`FSW-245`–`FSW-246`) add binding-driven
 font variable enumeration and the modes × values Variables tab with per-mode and
-all-modes updates. P10-T1 (`FSW-247`) adds strict instance policies: skip,
-overrides-only (direct `fontName` overrides, masters protected), push-to-main, and all;
-the selector remains `FSW-248`.
+all-modes updates. P10-T1–T2 (`FSW-247`–`FSW-248`) add strict instance policies and
+the page/component/instance scope selector with grouped apply results.
 
 ---
 

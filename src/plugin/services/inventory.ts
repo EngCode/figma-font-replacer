@@ -15,18 +15,19 @@ export interface ScanOptions {
   now?: () => number;
 }
 
-export function toSnapshot(
-  node: TextNodeRead,
-  pageName: string,
-  availableKeys: ReadonlySet<FontKey>,
-): TextNodeSnapshot {
+export function toSnapshot(node: TextNodeRead, availableKeys: ReadonlySet<FontKey>): TextNodeSnapshot {
   const fonts = node.fonts;
   const hasMissingFont = fonts.some((font) => !availableKeys.has(makeFontKey(font)));
   const characters = node.characters.replace(/\s+/g, ' ').trim();
   return {
     nodeId: node.id,
     name: node.name,
-    pageName,
+    pageId: node.pageId,
+    pageName: node.pageName,
+    instanceId: node.instanceId,
+    instanceName: node.instanceName,
+    componentId: node.componentId,
+    componentName: node.componentName,
     characterCount: node.characters.length,
     fonts,
     isMixed: fonts.length > 1,
@@ -79,7 +80,7 @@ export async function scanFonts(gateway: FontGateway, options: ScanOptions): Pro
     for (const ref of chunk) {
       const read = await gateway.readNode(ref.id);
       if (!read) continue;
-      nodes.push(toSnapshot(read, info.pageName, availableKeys));
+      nodes.push(toSnapshot(read, availableKeys));
     }
     scanned += chunk.length;
     options.onProgress?.({ scanned, total, phase: 'reading' });

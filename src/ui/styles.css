@@ -924,6 +924,25 @@ select {
   color: var(--danger-text);
 }
 
+.result__groups {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result__groups li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.scopeSelector {
+  max-width: 340px;
+}
+
 .result__ok {
   margin: 0;
   color: inherit;

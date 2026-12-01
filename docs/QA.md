@@ -16,10 +16,10 @@ pending.
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 210/210 pass in 21 files
+- `pnpm test` — 216/216 pass in 22 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 85.20% statements / 82.61% branches / 86.23% functions
+- `pnpm coverage` — 85.70% statements / 83.06% branches / 86.60% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -72,6 +72,8 @@ pending.
 | Unsupported variables          | ✅ unbound/typed errors surfaced; scans still work with no variables      |
 | Instance policy matrix         | ✅ plain/main/override/inherited/nested/locked across 4 policies          |
 | `overrides-only` master guard  | ✅ main-component text never planned; direct font overrides still replace |
+| Scope selector                 | ✅ page 2, component 2, instance 1; apply filtered and grouped            |
+| Grouped result                 | ✅ instance apply reported `Instance Card / default · 1 changed`          |
 
 ## Figma desktop pass (required before tagging)
 

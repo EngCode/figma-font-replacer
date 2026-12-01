@@ -58,7 +58,7 @@ Work is tracked in Axiom Core as project **FSW / Font Swap** (tasks `FSW-236` on
 | P7    | Missing-font substitution workflow                                   | 🚧 ignore list shipped; QA pending                  |
 | P8    | Text Style definition updates                                        | 🚧 Styles tab shipped; QA pending                   |
 | P9    | Font variables (per mode)                                            | 🚧 Variables tab shipped; QA pending                |
-| P10   | Component-instance policy engine                                     | 🚧 policy engine shipped; selector pending          |
+| P10   | Component-instance policy engine                                     | 🚧 selector + grouped results shipped; QA pending   |
 | P11   | Performance hardening and v1.0                                       | ⏳                                                  |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
@@ -181,6 +181,10 @@ edits only direct `fontName` overrides and protects main-component text,
 `push-to-main` edits main-component text and skips instances, and `all` includes
 inherited instance text too. Plain text is always eligible.
 
+The Replace tab’s scope selector narrows the plan to a page, component tree or single
+instance before apply; results are grouped by that scope. Snapshots carry the nearest
+instance, owning main component and per-node page so file-scope selection is accurate.
+
 Local text style definitions have a separate planner (`stylePlanner.ts`) and apply
 service. The Styles tab lists every style with its font and linked-node count, lets you
 map a style font to a new font, and applies local updates in one step. Remote and
@@ -279,6 +283,7 @@ src/
     components/SegmentReview.tsx  per-range target and exclusion editor
     components/MissingFontWizard.tsx  suggested substitutes + apply gate
     components/StylesPanel.tsx  style list, targets and style plan
+    components/ScopeSelector.tsx  page/component/instance scope filter
     components/VariablesPanel.tsx  collection × mode value matrix
     dev/mockTransport.ts  browser harness (same router, FakeGateway)
 tests/                    Vitest specs, no Figma runtime
@@ -389,8 +394,8 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 210 Vitest specs. Pure logic runs in a plain Node environment;
-the six UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
+`pnpm test` runs 216 Vitest specs. Pure logic runs in a plain Node environment;
+the seven UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                   | Covers                                                          |
 | ---------------------- | --------------------------------------------------------------- |
@@ -415,6 +420,7 @@ the six UI specs opt into jsdom with Testing Library — no Figma runtime anywhe
 | `ui/missingFontWizard` | Suggestions, resolved state and the missing-source apply gate.  |
 | `ui/stylesPanel`       | Read-only library rows, style targets, apply and filtering.     |
 | `ui/variablesPanel`    | Mode matrix, per-mode edits, all-modes copy, unsupported list.  |
+| `ui/scopeSelector`     | Page/component/instance filtering, filtered apply, grouping.    |
 
 Key invariants asserted by the suite:
 
@@ -427,11 +433,11 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **85.20% statements / 82.61% branches /
-86.23% functions**. The safety-critical modules are above 90% statements —
+Coverage baseline (`pnpm coverage`, v8): **85.70% statements / 83.06% branches /
+86.60% functions**. The safety-critical modules are above 90% statements —
 `report.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%,
 `styleApply.ts` 97.3%, `variableApply.ts` 96.1%, `StylesPanel.tsx` 94.7%,
-`apply.ts` 94.9%, `planner.ts` 92.5%, `ReplacePanel.tsx` 91.9%, `router.ts` 92.4%.
+`apply.ts` 94.9%, `planner.ts` 92.5%, `ReplacePanel.tsx` 91.3%, `router.ts` 92.4%.
 Coverage is reported, not gated.
 
 ---
@@ -477,7 +483,7 @@ These are intentional, not bugs:
   the preview and apply stay consistent until a lock setting exists.
 - Component-instance text is **policy-driven**; `overrides-only` handles direct font
   overrides, `push-to-main` edits masters and skips instances, and `all` includes
-  inherited text. The instance selector arrives in P10-T2.
+  inherited text. The Replace tab can narrow applies to a page, component or instance.
 - No multi-file batch runs, no font fetching, no pairing recommendations.
 
 ---

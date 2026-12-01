@@ -127,16 +127,24 @@ export class FigmaGateway implements FontGateway {
     let instanceDepth = 0;
     let isMainComponentText = false;
     let nearestInstance: InstanceNode | null = null;
+    let page: PageNode | null = null;
+    let mainComponentAncestor: ComponentNode | ComponentSetNode | null = null;
     let parent: BaseNode | null = node.parent;
     while (parent) {
       if (parent.type === 'INSTANCE') {
         instanceDepth += 1;
         if (!nearestInstance) nearestInstance = parent;
-      } else if (instanceDepth === 0 && (parent.type === 'COMPONENT' || parent.type === 'COMPONENT_SET')) {
-        isMainComponentText = true;
+      } else if (parent.type === 'COMPONENT' || parent.type === 'COMPONENT_SET') {
+        if (instanceDepth === 0) isMainComponentText = true;
+        if (!mainComponentAncestor) mainComponentAncestor = parent;
+      } else if (parent.type === 'PAGE' && !page) {
+        page = parent;
       }
       parent = parent.parent;
     }
+
+    const instanceMain = nearestInstance ? await nearestInstance.getMainComponentAsync() : null;
+    const component = nearestInstance ? instanceMain : mainComponentAncestor;
 
     const hasFontOverride =
       nearestInstance?.overrides.some(
@@ -146,6 +154,12 @@ export class FigmaGateway implements FontGateway {
     return {
       id: node.id,
       name: node.name,
+      pageId: page?.id ?? figma.currentPage.id,
+      pageName: page?.name ?? figma.currentPage.name,
+      instanceId: nearestInstance?.id ?? null,
+      instanceName: nearestInstance?.name ?? null,
+      componentId: component?.id ?? null,
+      componentName: component?.name ?? null,
       characters: node.characters,
       fonts,
       textStyleId: node.textStyleId === figma.mixed ? null : node.textStyleId,

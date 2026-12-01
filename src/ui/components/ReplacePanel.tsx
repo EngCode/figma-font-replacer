@@ -9,10 +9,11 @@ import type {
   SegmentOverride,
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
-import { describeSkipReason } from '../../shared/planner';
+import { describeSkipReason, filterPlanByNodeIds } from '../../shared/planner';
 import { FontPicker } from './FontPicker';
 import { SegmentReview } from './SegmentReview';
 import { MissingFontWizard } from './MissingFontWizard';
+import { ScopeSelector, scopeNodeIds } from './ScopeSelector';
 
 export interface ReplacePanelProps {
   fonts: FontRef[];
@@ -48,6 +49,7 @@ export function ReplacePanel({
   const [consolidate, setConsolidate] = useState<FontRef | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [segmentOverrides, setSegmentOverrides] = useState<Record<string, SegmentOverride[]>>({});
+  const [scopeFilter, setScopeFilter] = useState('all');
 
   useEffect(() => {
     setConfirming(false);
@@ -71,6 +73,40 @@ export function ReplacePanel({
     }
     return out;
   }, [sources, targets, fontByKey]);
+
+  const scopedPlan = useMemo(() => {
+    if (!plan) return null;
+    const nodeIds = scopeNodeIds(scan, scopeFilter);
+    return nodeIds ? filterPlanByNodeIds(plan, nodeIds) : plan;
+  }, [plan, scan, scopeFilter]);
+
+  const scopeLabels = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const node of scan?.nodes ?? []) {
+      labels.set(
+        node.nodeId,
+        node.instanceName
+          ? `Instance ${node.instanceName}`
+          : node.componentName
+            ? `Component ${node.componentName}`
+            : node.pageName,
+      );
+    }
+    return labels;
+  }, [scan]);
+
+  const resultGroups = useMemo(() => {
+    if (!result) return [] as Array<{ label: string; count: number }>;
+    const counts = new Map<string, number>();
+    for (const entry of result.entries) {
+      if (entry.action !== 'replace') continue;
+      const label = scopeLabels.get(entry.nodeId) ?? 'Other';
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  }, [result, scopeLabels]);
 
   const setTargetForAll = (font: FontRef | null): void => {
     setConsolidate(font);
@@ -105,46 +141,47 @@ export function ReplacePanel({
   };
 
   const skipCounts = useMemo(() => {
-    if (!plan) return [] as Array<{ reason: string; count: number }>;
+    if (!scopedPlan) return [] as Array<{ reason: string; count: number }>;
     const counts = new Map<string, number>();
-    for (const entry of plan.entries) {
+    for (const entry of scopedPlan.entries) {
       if (entry.action !== 'skip') continue;
       const label = describeSkipReason(entry.reason);
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
     return [...counts.entries()].map(([reason, count]) => ({ reason, count }));
-  }, [plan]);
+  }, [scopedPlan]);
 
-  const applyCount = plan?.totals.replace ?? 0;
+  const applyCount = scopedPlan?.totals.replace ?? 0;
   const unresolvedMissing =
-    plan?.entries.some(
+    scopedPlan?.entries.some(
       (entry) =>
         (entry.action === 'skip' && entry.reason === 'missing-source-font') ||
         entry.segments?.some((segment) => segment.reason === 'missing-source-font'),
     ) ?? false;
   const unresolvedCount =
-    plan?.entries.reduce(
+    scopedPlan?.entries.reduce(
       (count, entry) =>
         count +
         (entry.reason === 'missing-source-font' ? 1 : 0) +
         (entry.segments?.filter((segment) => segment.reason === 'missing-source-font').length ?? 0),
       0,
     ) ?? 0;
-  const needsConfirmation = plan !== null && (plan.scope === 'file' || applyCount > CONFIRM_THRESHOLD);
+  const needsConfirmation =
+    scopedPlan !== null && (scopedPlan.scope === 'file' || applyCount > CONFIRM_THRESHOLD);
 
   const requestApply = (): void => {
-    if (!plan || unresolvedMissing) return;
+    if (!scopedPlan || unresolvedMissing) return;
     if (needsConfirmation) {
       setConfirming(true);
       return;
     }
-    onApply(plan);
+    onApply(scopedPlan);
   };
 
   const confirmApply = (): void => {
-    if (!plan) return;
+    if (!scopedPlan) return;
     setConfirming(false);
-    onApply(plan);
+    onApply(scopedPlan);
   };
 
   const updateSegments = (nodeId: string, overrides: SegmentOverride[]): void => {
@@ -179,6 +216,15 @@ export function ReplacePanel({
           disabled={sources.length === 0}
         />
       </div>
+
+      <ScopeSelector
+        scan={scan}
+        value={scopeFilter}
+        onChange={(value) => {
+          setScopeFilter(value);
+          setConfirming(false);
+        }}
+      />
 
       <MissingFontWizard
         groups={missingGroups}
@@ -251,7 +297,7 @@ export function ReplacePanel({
           type="button"
           className="button"
           onClick={requestApply}
-          disabled={busy || !plan || plan.totals.replace === 0 || unresolvedMissing}
+          disabled={busy || !scopedPlan || scopedPlan.totals.replace === 0 || unresolvedMissing}
         >
           {needsConfirmation ? 'Review' : 'Apply'} {applyCount} change{applyCount === 1 ? '' : 's'}
         </button>
@@ -269,14 +315,14 @@ export function ReplacePanel({
         </span>
       </div>
 
-      {confirming && plan ? (
+      {confirming && scopedPlan ? (
         <section className="replace__confirm" aria-live="polite" aria-label="Confirm apply">
           <h4 className="replace__confirmTitle">
-            Apply {plan.totals.replace} change{plan.totals.replace === 1 ? '' : 's'}?
+            Apply {scopedPlan.totals.replace} change{scopedPlan.totals.replace === 1 ? '' : 's'}?
           </h4>
           <p>
-            This rewrites text nodes in the <strong>{plan.scope}</strong> scope. Figma records the run as one
-            undo step.
+            This rewrites text nodes in the <strong>{scopedPlan.scope}</strong> scope. Figma records the run
+            as one undo step.
           </p>
           <div className="replace__confirmActions">
             <button type="button" className="button button--primary" onClick={confirmApply} disabled={busy}>
@@ -289,13 +335,13 @@ export function ReplacePanel({
         </section>
       ) : null}
 
-      {plan ? (
+      {scopedPlan ? (
         <section className="plan" aria-label="Plan preview">
           <h4 className="plan__title">
-            Plan: {plan.totals.replace} to replace, {plan.totals.skip} to skip
+            Plan: {scopedPlan.totals.replace} to replace, {scopedPlan.totals.skip} to skip
           </h4>
           <ul className="plan__list">
-            {plan.entries
+            {scopedPlan.entries
               .filter((entry) => entry.action === 'replace')
               .slice(0, MAX_PREVIEW_ROWS)
               .map((entry) => (
@@ -312,8 +358,8 @@ export function ReplacePanel({
                 </li>
               ))}
           </ul>
-          {plan.totals.replace > MAX_PREVIEW_ROWS ? (
-            <p className="plan__more">+{plan.totals.replace - MAX_PREVIEW_ROWS} more…</p>
+          {scopedPlan.totals.replace > MAX_PREVIEW_ROWS ? (
+            <p className="plan__more">+{scopedPlan.totals.replace - MAX_PREVIEW_ROWS} more…</p>
           ) : null}
           {skipCounts.length > 0 ? (
             <ul className="plan__skips">
@@ -327,9 +373,9 @@ export function ReplacePanel({
         </section>
       ) : null}
 
-      {plan ? (
+      {scopedPlan ? (
         <SegmentReview
-          entries={plan.entries}
+          entries={scopedPlan.entries}
           fonts={fonts}
           mappings={mappings}
           overrides={segmentOverrides}
@@ -344,6 +390,16 @@ export function ReplacePanel({
             {result.failed > 0 ? 'Applied with errors' : 'Applied'} — {result.changed} changed,{' '}
             {result.skipped} skipped, {result.failed} failed · {result.durationMs} ms
           </h4>
+          {resultGroups.length > 0 ? (
+            <ul className="result__groups" aria-label="Results by scope">
+              {resultGroups.map((group) => (
+                <li key={group.label}>
+                  <span>{group.label}</span>
+                  <span>{group.count} changed</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {result.errors.length > 0 ? (
             <ul className="result__errors">
               {result.errors.map((error, index) => (

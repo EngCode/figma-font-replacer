@@ -272,6 +272,17 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
   };
 }
 
+/** Narrows a plan to a scope selection (page/component/instance) without replanning. */
+export function filterPlanByNodeIds(plan: ReplacementPlan, nodeIds: ReadonlySet<string>): ReplacementPlan {
+  const entries = plan.entries.filter((entry) => nodeIds.has(entry.nodeId));
+  const replace = entries.filter((entry) => entry.action === 'replace').length;
+  return {
+    ...plan,
+    entries,
+    totals: { total: entries.length, replace, skip: entries.length - replace },
+  };
+}
+
 /** Human-readable explanation for a skipped entry, used by the preview table. */
 export function describeSkipReason(reason: SkipReason | undefined): string {
   switch (reason) {

@@ -7,7 +7,7 @@ allowed only after the Figma desktop table is complete.
 
 | Gate                        | State                                                 |
 | --------------------------- | ----------------------------------------------------- |
-| Automated suite             | ✅ 210/210 pass                                       |
+| Automated suite             | ✅ 216/216 pass                                       |
 | Typecheck / lint / build    | ✅ pass                                               |
 | Clean clone (`pnpm verify`) | ✅ on `dd50548`; rerun after the P6/P7 push           |
 | Browser harness pass        | ✅ scan, plan, mixed segments, apply, report copy/CSV |
@@ -42,7 +42,7 @@ pnpm lint
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on
 2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 210 tests; rerun `pnpm verify` from a clean clone after the
+The current suite has 216 tests; rerun `pnpm verify` from a clean clone after the
 P6/P7/P8 push.
 
 ## 4. Manual Figma import

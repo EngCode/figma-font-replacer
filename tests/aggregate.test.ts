@@ -8,7 +8,12 @@ function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
   return {
     nodeId: 'n1',
     name: 'Node',
+    pageId: '1:1',
     pageName: 'Page 1',
+    instanceId: null,
+    instanceName: null,
+    componentId: null,
+    componentName: null,
     characterCount: 5,
     fonts: [INTER_REGULAR],
     isMixed: false,

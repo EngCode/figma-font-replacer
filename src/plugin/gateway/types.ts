@@ -12,6 +12,12 @@ import type {
 export interface TextNodeRead {
   id: string;
   name: string;
+  pageId: string;
+  pageName: string;
+  instanceId: string | null;
+  instanceName: string | null;
+  componentId: string | null;
+  componentName: string | null;
   characters: string;
   /** Distinct fonts used across the node (more than one => mixed). */
   fonts: FontRef[];

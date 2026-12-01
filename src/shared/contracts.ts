@@ -50,7 +50,14 @@ export interface TextRun {
 export interface TextNodeSnapshot {
   nodeId: string;
   name: string;
+  pageId: string;
   pageName: string;
+  /** Nearest instance owner, when the text lives in an instance. */
+  instanceId: string | null;
+  instanceName: string | null;
+  /** Owning main component (direct for main text, via instance lookup otherwise). */
+  componentId: string | null;
+  componentName: string | null;
   characterCount: number;
   /** Every distinct font used by the node; more than one means "mixed". */
   fonts: FontRef[];

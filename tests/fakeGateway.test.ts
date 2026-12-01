@@ -79,6 +79,76 @@ describe('FakeGateway traversal', () => {
     expect(mixed?.fonts).toHaveLength(2);
   });
 
+  it('reports page, component, instance and override metadata', async () => {
+    const gateway = new FakeGateway({
+      tree: {
+        id: 'page-1',
+        name: 'Page 1',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'component',
+            name: 'Card',
+            type: 'COMPONENT',
+            children: [
+              {
+                id: 'main',
+                name: 'Main',
+                type: 'TEXT',
+                text: { characters: 'Main', fonts: [INTER_REGULAR] },
+              },
+            ],
+          },
+          {
+            id: 'instance',
+            name: 'Card instance',
+            type: 'INSTANCE',
+            mainComponentId: 'component',
+            mainComponentName: 'Card',
+            children: [
+              {
+                id: 'inherited',
+                name: 'Inherited',
+                type: 'TEXT',
+                text: { characters: 'Inherited', fonts: [INTER_REGULAR] },
+              },
+              {
+                id: 'override',
+                name: 'Override',
+                type: 'TEXT',
+                text: { characters: 'Override', fonts: [INTER_REGULAR], fontOverride: true },
+              },
+            ],
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+    });
+
+    const main = await gateway.readNode('main');
+    expect(main).toMatchObject({
+      pageId: 'page-1',
+      pageName: 'Page 1',
+      isMainComponentText: true,
+      componentId: 'component',
+      componentName: 'Card',
+      instanceId: null,
+      hasFontOverride: false,
+    });
+
+    const inherited = await gateway.readNode('inherited');
+    expect(inherited).toMatchObject({
+      instanceId: 'instance',
+      instanceName: 'Card instance',
+      componentId: 'component',
+      componentName: 'Card',
+      instanceDepth: 1,
+      hasFontOverride: false,
+    });
+
+    expect((await gateway.readNode('override'))?.hasFontOverride).toBe(true);
+  });
+
   it('handles empty and hidden nodes', async () => {
     const gateway = createGateway();
     const empty = await gateway.readNode('empty');
