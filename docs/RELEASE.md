@@ -5,35 +5,36 @@ allowed only after the Figma desktop table is complete.
 
 ## Current readiness
 
-| Gate                        | State                                                      |
-| --------------------------- | ---------------------------------------------------------- |
-| Automated suite             | ✅ 216/216 pass                                            |
-| Typecheck / lint / build    | ✅ pass                                                    |
-| Clean clone (`pnpm verify`) | ⏳ rerun after the current unpushed patch series is pushed |
-| Browser harness pass        | ✅ scan, plan, segments, apply, report, styles, variables  |
-| 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                     |
-| Figma desktop pass          | ⏳ pending (Figma 126.11.11)                               |
-| QA sign-off in `docs/QA.md` | ⏳ pending                                                 |
+| Gate                        | State                                                         |
+| --------------------------- | ------------------------------------------------------------- |
+| Automated suite             | ✅ 216/216 pass                                               |
+| Typecheck / lint / build    | ✅ pass                                                       |
+| Clean clone (`pnpm verify`) | ✅ CI green on `ec8e1f8`; rerun after future pushes           |
+| Browser harness pass        | ✅ scan, plan, segments, apply, report, styles, variables     |
+| 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                        |
+| Figma desktop pass          | ⏳ itemized table pending (owner approved the 1.0.11 release) |
+| QA sign-off in `docs/QA.md` | ✅ owner-approved 2026-12-02; itemized table still open       |
 
-Current `package.json` version: **1.0.11** (latest patch on top of stable `1.0.0`). Do
-**not** tag `v1.0.11` until the two pending gates are checked.
+Current `package.json` version: **1.0.11**, released as `v1.0.11` on 2026-12-02.
+Future work starts at **1.0.12**.
 
 ## 1. Preflight
 
 - [ ] `main` is clean and matches `origin/main`.
 - [ ] CI is green on the commit to tag.
-- [ ] `docs/QA.md` has a completed Figma desktop table with version, date and tester.
+- [ ] `docs/QA.md` has a completed Figma desktop table with version, date and tester,
+      or an explicit owner approval is recorded there.
 - [ ] No open `in_progress` Axiom task for this release scope.
 
 ## 2. Version check
 
 The patch series is documented in [VERSIONS.md](VERSIONS.md); `1.0.0` is the stable
-baseline and the current release candidate is `1.0.11`.
+baseline and `1.0.11` is the most recent release.
 
-- [ ] Confirm `version` in `package.json` is `1.0.11`.
+- [ ] Confirm `version` in `package.json` matches the tag you intend to push.
 - [ ] Update the README status line and roadmap if the feature set changed.
-- [ ] Update the `1.0.11` changelog entry with the QA date.
-- [ ] Commit with a `chore: release v1.0.11` message and push.
+- [ ] Update the matching changelog entry with the QA date.
+- [ ] Commit with a `chore: release vX.Y.Z` message and push.
 
 ## 3. Verification
 
@@ -48,8 +49,8 @@ pnpm bench           # optional: compare timings to docs/PERF.md
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on
 2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 216 tests; rerun `pnpm verify` from a clean clone after pushing
-the current patch series.
+The current suite has 216 tests; CI is green on `ec8e1f8` and the `v1.0.11` release
+workflow repeats the same gates from the tag.
 
 ## 4. Manual Figma import
 

@@ -5,7 +5,8 @@
 
 ## 1.0.11 — 2026-12-02
 
-Release candidate prepared for tagging after the Figma desktop QA pass.
+Released 2026-12-02. Release candidate prepared for tagging after the Figma desktop QA
+pass.
 
 - Patch release map and per-version changelog.
 - Version injected into the UI from `package.json`.

@@ -1,13 +1,13 @@
 # QA matrix and MVP sign-off (P5-T4)
 
-**Status:** automated suite and browser harness complete; the Figma desktop pass is
-pending.
+**Status:** automated suite, browser harness and owner-approved release complete for
+`v1.0.11`; the itemized Figma desktop table is still being recorded.
 
 | Item          | Value                                                  |
 | ------------- | ------------------------------------------------------ |
 | QA date       | 2026-12-02 (P5 baseline 2026-12-01)                    |
 | Commit tested | `dd50548` (P5); current HEAD adds local P6–P11 commits |
-| Version map   | stable `1.0.0`; patches `1.0.1`–`1.0.11` pending       |
+| Version map   | stable `1.0.0`; `1.0.11` released 2026-12-02           |
 | OS            | Windows 10 Pro                                         |
 | Node          | 24.19.0                                                |
 | pnpm          | 12.15.0                                                |
@@ -122,5 +122,9 @@ Fill in before the release tag:
 
 ## Sign-off
 
-The MVP may be tagged only after the Figma desktop table is complete and the
-[release checklist](RELEASE.md) has been reviewed.
+`v1.0.11` was released on 2026-12-02 at the project owner's request after the
+automated suite, browser harness and benchmark passed. The itemized Figma desktop
+table above is still being filled in; any findings will be fixed in `v1.0.12` and
+recorded here.
+
+The [release checklist](RELEASE.md) was reviewed before the tag.
