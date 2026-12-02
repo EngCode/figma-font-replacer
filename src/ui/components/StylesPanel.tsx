@@ -11,6 +11,7 @@ import type {
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { planStyleUpdates } from '../../shared/stylePlanner';
+import { FontPicker } from './FontPicker';
 
 export interface StylesPanelProps {
   styles: TextStyleInfo[];
@@ -134,28 +135,24 @@ export function StylesPanel({
                   {readOnly || !fromKey ? (
                     <span className="textMuted">library styles cannot be changed</span>
                   ) : (
-                    <select
-                      className="field__input"
-                      aria-label={`Target font for style ${style.name}`}
-                      value={targets[fromKey] ?? ''}
-                      disabled={busy}
-                      onChange={(event) => {
-                        const value = event.target.value;
+                    <FontPicker
+                      compact
+                      id={`style-target-${style.id.replace(/[^a-z0-9-]/gi, '-')}`}
+                      fonts={fonts}
+                      value={targets[fromKey] ? (fontByKey.get(targets[fromKey]) ?? null) : null}
+                      onChange={(font) => {
                         setTargets((current) => {
                           const next = { ...current };
-                          if (value) next[fromKey] = value;
+                          if (font) next[fromKey] = makeFontKey(font);
                           else delete next[fromKey];
                           return next;
                         });
                       }}
-                    >
-                      <option value="">Keep as is</option>
-                      {fonts.map((font) => (
-                        <option key={makeFontKey(font)} value={makeFontKey(font)}>
-                          {fontLabel(font)}
-                        </option>
-                      ))}
-                    </select>
+                      label={`Target font for style ${style.name}`}
+                      inputAriaLabel={`Target font for style ${style.name}`}
+                      placeholder="Keep as is"
+                      disabled={busy}
+                    />
                   )}
                 </td>
               </tr>

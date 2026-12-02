@@ -2,11 +2,12 @@
 
 > **Status:** `plan.md` in the repo root was truncated after §2 (no phases, no contracts).
 > This file reconstructs and completes it. The live tracker is Axiom project
-> **FSW / Font Swap**: the unfinished rows in §5 are `FSW-236`–`FSW-250` (see the
-> mapping at the end of §5). The `TASK-###` values in the Axiom column below are from
-> an aborted seed run and are kept only as historical plan ids — they are not in the
-> workspace. Completed MVP work (P0–P4, P5-T1, P5-T2 and P5-T3) was verified in code
-> before the project was created, so it is not duplicated as Axiom tasks.
+> **FSW / Font Swap**: P0-P11 shipped in stable `1.0.0` plus patches through `1.0.11`;
+> the open UI-improvement phase is `FSW-259`-`FSW-262` (see §5.1). The `TASK-###`
+> values in the Axiom column below are from an aborted seed run and are kept only as
+> historical plan ids - they are not in the workspace. Completed MVP work (P0-P4,
+> P5-T1, P5-T2 and P5-T3) was verified in code before the project was created, so it
+> is not duplicated as Axiom tasks.
 
 > **How to use this document:** each phase is a self-contained, verifiable increment.
 > Each task is sized for one agent session and must pass its acceptance checklist before
@@ -291,6 +292,15 @@ Legend: **Axiom** = tracker id (`node "$HOME/.config/opencode/skills/axiom-tasks
 | P11-T1 | TASK-135 | 1k/5k node benchmark + hardening    | budgets in docs/PERF.md        |
 | P11-T2 | TASK-136 | v1.0 docs, changelog, release build | clean-clone verification green |
 
+### P12 — UI improvements
+
+| Task   | Axiom     | Deliverable                                         | Done when                                                  |
+| ------ | --------- | --------------------------------------------------- | ---------------------------------------------------------- |
+| P12-T1 | `FSW-259` | Searchable font-family select across target pickers | typeahead, family grouping, keyboard and clear covered     |
+| P12-T2 | `FSW-260` | Layout, hierarchy and empty states                  | no clipping at 360px; every tab has an empty/busy state    |
+| P12-T3 | `FSW-261` | Accessibility and keyboard audit                    | full scan → map → preview → apply flow works keyboard-only |
+| P12-T4 | `FSW-262` | Visual QA harness and screenshot checklist          | `docs/UI-QA.md` linked from the release checklist          |
+
 ### 5.1 Live Axiom mapping (incomplete work only)
 
 Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
@@ -312,6 +322,10 @@ Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
 | P10-T2    | `FSW-248` | Instance-aware apply + selector      |
 | P11-T1    | `FSW-249` | 1k/5k benchmark + hardening          |
 | P11-T2    | `FSW-250` | v1.0 docs, changelog, release build  |
+| P12-T1    | `FSW-259` | Searchable font-family select        |
+| P12-T2    | `FSW-260` | Layout, hierarchy and empty states   |
+| P12-T3    | `FSW-261` | Accessibility and keyboard audit     |
+| P12-T4    | `FSW-262` | Visual QA harness and screenshots    |
 
 Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
 P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview), P5-T2 (report/CSV, `FSW-235`) and
@@ -323,20 +337,21 @@ tests shipped as `FSW-253` (121 specs; coverage baseline in README). The P5-T4 Q
 is recorded in `docs/QA.md` and `docs/RELEASE.md`; its scope-metadata follow-up is
 `FSW-254`.
 
-P6-T1–T3 (`FSW-237`–`FSW-239`) are implemented locally and sit in Testing QA:
-gap-free segment resolution, per-range apply with one undo step, and the Replace-tab
-segment review with per-range targets and exclusions. P7-T1–T3 (`FSW-240`–`FSW-242`)
-are also awaiting Testing QA: the pure substitute scorer, the Replace-tab missing font
-wizard, and the persisted ignore list with v2 settings migration. P8-T1–T2
+P6-T1–T3 (`FSW-237`–`FSW-239`) shipped gap-free segment resolution, per-range apply
+with one undo step, and the Replace-tab segment review. P7-T1–T3 (`FSW-240`–`FSW-242`)
+shipped the substitute scorer, missing-font wizard and persisted ignore list. P8-T1–T2
 (`FSW-243`–`FSW-244`) add local-style planning/apply and the searchable Styles tab,
 with remote/library styles read-only. P9-T1–T2 (`FSW-245`–`FSW-246`) add binding-driven
-font variable enumeration and the modes × values Variables tab with per-mode and
-all-modes updates. P10-T1–T2 (`FSW-247`–`FSW-248`) add strict instance policies and
-the page/component/instance scope selector with grouped apply results. P11-T1
-(`FSW-249`) adds the 1k/5k benchmark and budgets in `docs/PERF.md`; v1.0 docs and the
-final release build remain `FSW-250`. Patch versions by task group are tracked in
-`docs/VERSIONS.md`; stable `1.0.0` is the baseline, the current patch is `1.0.11`, and
-future work continues through `1.9.15`.
+font variable enumeration and the modes × values Variables tab. P10-T1–T2
+(`FSW-247`–`FSW-248`) add strict instance policies and the page/component/instance
+scope selector. P11-T1 (`FSW-249`) adds the 1k/5k benchmark and budgets; P11-T2
+(`FSW-250`) prepared and released `v1.0.11` on 2026-12-02. Patch versions by task group
+are tracked in `docs/VERSIONS.md`; stable `1.0.0` is the baseline and future work
+continues through `1.9.15`.
+
+P12 is the UI-improvement phase. P12-T1 (`FSW-259`) is the searchable font-family
+select used by the Replace and Styles target pickers. P12-T2–T4 (`FSW-260`–`FSW-262`)
+cover layout/hierarchy polish, an accessibility audit and a visual QA checklist.
 
 ---
 

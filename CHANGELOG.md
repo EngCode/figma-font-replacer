@@ -1,7 +1,16 @@
 # Changelog
 
-`v1.0.0` is the stable baseline. Post-baseline work is released as `1.0.1` through
-`1.0.11`; future increments follow [`docs/VERSIONS.md`](docs/VERSIONS.md).
+`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.12` is in
+progress. Future increments follow [`docs/VERSIONS.md`](docs/VERSIONS.md).
+
+## 1.0.12 — in progress
+
+UI improvements; started 2026-12-02.
+
+- Searchable font-family combobox for the Replace and Styles target pickers.
+- Results grouped by family, with family/style typeahead and a clear action.
+- Keyboard selection, accessible option names and compact in-table rendering.
+- UI improvement plan: layout/hierarchy polish, accessibility audit and visual QA.
 
 ## 1.0.11 — 2026-12-02
 
@@ -12,7 +21,7 @@ pass.
 - Version injected into the UI from `package.json`.
 - README, QA matrix, release checklist and plan aligned with `1.0.0` stable plus
   `1.0.1`–`1.0.11`.
-- Release build verified locally; desktop QA and tag remain.
+- Release build verified locally and published as `v1.0.11`.
 
 ## 1.0.10 — 2026-12-02
 

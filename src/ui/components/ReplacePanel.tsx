@@ -247,40 +247,40 @@ export function ReplacePanel({
           </tr>
         </thead>
         <tbody>
-          {sources.map((group) => (
-            <tr key={group.key} className={group.missing ? 'table__row--missing' : undefined}>
-              <td>
-                <span className="fontName">{group.font.family}</span>
-                <span className="fontStyle">
-                  {group.font.style}
-                  {group.missing ? ' · unavailable' : ''}
-                </span>
-              </td>
-              <td className="table__num">{group.count}</td>
-              <td>
-                <select
-                  className="field__input"
-                  aria-label={`Target font for ${fontLabel(group.font)}`}
-                  value={targets[group.key] ?? ''}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    const font = value ? fontByKey.get(value) : undefined;
-                    // A plan belongs to the mappings that produced it. Editing a
-                    // target must invalidate it so Apply cannot use old mappings.
-                    if (font) chooseTarget(group.key, font);
-                    else clearTarget(group.key);
-                  }}
-                >
-                  <option value="">Keep as is</option>
-                  {fonts.map((font) => (
-                    <option key={makeFontKey(font)} value={makeFontKey(font)}>
-                      {fontLabel(font)}
-                    </option>
-                  ))}
-                </select>
-              </td>
-            </tr>
-          ))}
+          {sources.map((group) => {
+            const targetKey = targets[group.key];
+            const targetFont = targetKey ? (fontByKey.get(targetKey) ?? null) : null;
+            return (
+              <tr key={group.key} className={group.missing ? 'table__row--missing' : undefined}>
+                <td>
+                  <span className="fontName">{group.font.family}</span>
+                  <span className="fontStyle">
+                    {group.font.style}
+                    {group.missing ? ' · unavailable' : ''}
+                  </span>
+                </td>
+                <td className="table__num">{group.count}</td>
+                <td>
+                  <FontPicker
+                    compact
+                    id={`target-${group.key.replace(/[^a-z0-9-]/gi, '-')}`}
+                    fonts={fonts}
+                    value={targetFont}
+                    onChange={(font) => {
+                      // A plan belongs to the mappings that produced it. Editing a
+                      // target must invalidate it so Apply cannot use old mappings.
+                      if (font) chooseTarget(group.key, font);
+                      else clearTarget(group.key);
+                    }}
+                    label={`Target font for ${fontLabel(group.font)}`}
+                    inputAriaLabel={`Target font for ${fontLabel(group.font)}`}
+                    placeholder="Keep as is"
+                    disabled={busy}
+                  />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
 

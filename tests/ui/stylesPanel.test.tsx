@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TextStyleInfo } from '../../src/shared/contracts';
 import { StylesPanel } from '../../src/ui/components/StylesPanel';
-import { INTER, POPPINS_BOLD, SCAN } from './helpers';
+import { INTER, POPPINS_BOLD, SCAN, chooseFont } from './helpers';
 
 afterEach(cleanup);
 
@@ -42,7 +42,7 @@ describe('StylesPanel', () => {
     const user = userEvent.setup();
     renderPanel(onApply);
 
-    await user.selectOptions(screen.getByLabelText('Target font for style Body'), 'poppins::bold');
+    await chooseFont(user, 'Target font for style Body', 'Poppins', 'Poppins Bold');
     expect(screen.getByLabelText('Style plan')).toHaveTextContent('1 update, 2 skip');
 
     await user.click(screen.getByRole('button', { name: /apply 1 style update/i }));

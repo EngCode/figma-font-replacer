@@ -3,7 +3,15 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/ui/App';
-import { TestTransport, applyResponse, planResponse, SCAN, readyResponse, type PlanOptions } from './helpers';
+import {
+  TestTransport,
+  applyResponse,
+  chooseFont,
+  planResponse,
+  SCAN,
+  readyResponse,
+  type PlanOptions,
+} from './helpers';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -27,7 +35,7 @@ async function openScannedReplace(): Promise<{ transport: TestTransport; user: U
 }
 
 async function mapAndPreview(transport: TestTransport, user: User): Promise<void> {
-  await user.selectOptions(screen.getByLabelText('Target font for Inter Regular'), 'poppins::bold');
+  await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
   await user.click(screen.getByRole('button', { name: /preview plan/i }));
   expect(transport.ofType('plan')).toHaveLength(1);
   expect(transport.ofType('plan')[0]).toMatchObject({
@@ -48,7 +56,7 @@ describe('ReplacePanel safety flows', () => {
     emit(transport, { replace: 2 });
     expect(screen.getByLabelText('Plan preview')).toHaveTextContent('2 to replace');
 
-    await user.selectOptions(screen.getByLabelText('Target font for Inter Regular'), 'inter::bold');
+    await chooseFont(user, 'Target font for Inter Regular', 'Inter', 'Inter Bold');
 
     expect(screen.queryByLabelText('Plan preview')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /apply 0 changes/i })).toBeDisabled();

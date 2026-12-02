@@ -43,26 +43,28 @@ font downloads, no telemetry.
 
 ## Status
 
-`v1.0.11` — current patch release; the stable baseline is `v1.0.0`. Work is tracked in
-Axiom Core as project **FSW / Font Swap**.
+`v1.0.12` — UI-improvement patch in progress; `v1.0.11` is the latest release and
+`v1.0.0` is the stable baseline. Work is tracked in Axiom Core as project
+**FSW / Font Swap**.
 
 The patch-by-patch mapping is in [`docs/VERSIONS.md`](docs/VERSIONS.md); future work
 continues through `v1.9.15` before any `2.0.0` decision.
 
-| Phase | Scope                                                                | State                                         |
-| ----- | -------------------------------------------------------------------- | --------------------------------------------- |
-| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ in stable `1.0.0`                          |
-| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ in stable `1.0.0`                          |
-| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ in stable `1.0.0`                          |
-| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ in stable `1.0.0`                          |
-| P4    | Missing-font detection and mixed-node run inspector                  | ✅ in stable `1.0.0`                          |
-| P5    | Preview, audit report, settings, MVP release                         | ✅ report/CSV `1.0.3` · QA docs `1.0.4`       |
-| P6    | Mixed-font segment resolution and per-range apply                    | ✅ resolver/apply/review — `1.0.5`            |
-| P7    | Missing-font substitution workflow                                   | ✅ scorer/wizard/ignore list — `1.0.6`        |
-| P8    | Text Style definition updates                                        | ✅ planner + Styles tab — `1.0.7`             |
-| P9    | Font variables (per mode)                                            | ✅ variables + Variables tab — `1.0.8`        |
-| P10   | Component-instance policy engine                                     | ✅ policies + selector — `1.0.9`              |
-| P11   | Performance hardening and v1.0                                       | ✅ benchmark `1.0.10` · release prep `1.0.11` |
+| Phase | Scope                                                                | State                                     |
+| ----- | -------------------------------------------------------------------- | ----------------------------------------- |
+| P0    | Scaffold, contracts, gateway seam, UI shell                          | ✅ in stable `1.0.0`                      |
+| P1    | Plugin bootstrap, real Figma gateway, connected shell                | ✅ in stable `1.0.0`                      |
+| P2    | Font inventory: scan, progress, cancel, search, locate               | ✅ in stable `1.0.0`                      |
+| P3    | Replacement on single-font nodes: planner, apply, errors, mapping UI | ✅ in stable `1.0.0`                      |
+| P4    | Missing-font detection and mixed-node run inspector                  | ✅ in stable `1.0.0`                      |
+| P5    | Preview, audit report, settings, MVP release                         | ✅ report/CSV `1.0.3` · QA docs `1.0.4`   |
+| P6    | Mixed-font segment resolution and per-range apply                    | ✅ resolver/apply/review — `1.0.5`        |
+| P7    | Missing-font substitution workflow                                   | ✅ scorer/wizard/ignore list — `1.0.6`    |
+| P8    | Text Style definition updates                                        | ✅ planner + Styles tab — `1.0.7`         |
+| P9    | Font variables (per mode)                                            | ✅ variables + Variables tab — `1.0.8`    |
+| P10   | Component-instance policy engine                                     | ✅ policies + selector — `1.0.9`          |
+| P11   | Performance hardening and v1.0                                       | ✅ benchmark `1.0.10` · released `1.0.11` |
+| P12   | UI improvements                                                      | 🚧 searchable font select `1.0.12`        |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -399,7 +401,7 @@ they are useful for re-publishing a release whose artifacts were lost.
 
 ## Testing
 
-`pnpm test` runs 216 Vitest specs. Pure logic runs in a plain Node environment;
+`pnpm test` runs 220 Vitest specs. Pure logic runs in a plain Node environment;
 the seven UI specs opt into jsdom with Testing Library — no Figma runtime anywhere:
 
 | Spec                   | Covers                                                          |
@@ -438,8 +440,8 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **85.70% statements / 83.06% branches /
-86.60% functions**. The safety-critical modules are above 90% statements —
+Coverage baseline (`pnpm coverage`, v8): **86.04% statements / 83.63% branches /
+87.82% functions**. The safety-critical modules are above 90% statements -
 `report.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%,
 `styleApply.ts` 97.3%, `variableApply.ts` 96.1%, `StylesPanel.tsx` 94.7%,
 `apply.ts` 94.9%, `planner.ts` 92.5%, `ReplacePanel.tsx` 91.3%, `router.ts` 92.4%.

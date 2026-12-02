@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, type FontRef } from '../../src/shared/contracts';
 import { FakeGateway, type FakeNodeSpec } from '../../src/plugin/gateway/fakeGateway';
 import { PluginRouter } from '../../src/plugin/router';
 import { App } from '../../src/ui/App';
-import { createRouterTransport, POPPINS_BOLD } from './helpers';
+import { chooseFont, createRouterTransport, POPPINS_BOLD } from './helpers';
 
 const INTER: FontRef = { family: 'Inter', style: 'Regular' };
 
@@ -52,7 +52,7 @@ describe('planning policy wiring', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Replace' }));
     await user.click(await screen.findByRole('button', { name: /scan now/i }));
-    await user.selectOptions(await screen.findByLabelText('Target font for Inter Regular'), 'poppins::bold');
+    await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
     await user.click(screen.getByRole('button', { name: /preview plan/i }));
 
     const firstPlan = await screen.findByLabelText('Plan preview');
@@ -65,7 +65,7 @@ describe('planning policy wiring', () => {
     await user.selectOptions(screen.getByLabelText('Style-linked text'), 'replace');
 
     await user.click(screen.getByRole('tab', { name: 'Replace' }));
-    await user.selectOptions(screen.getByLabelText('Target font for Inter Regular'), 'poppins::bold');
+    await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
     await user.click(screen.getByRole('button', { name: /preview plan/i }));
 
     const secondPlan = await screen.findByLabelText('Plan preview');

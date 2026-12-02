@@ -3,24 +3,24 @@
 **Status:** automated suite, browser harness and owner-approved release complete for
 `v1.0.11`; the itemized Figma desktop table is still being recorded.
 
-| Item          | Value                                                  |
-| ------------- | ------------------------------------------------------ |
-| QA date       | 2026-12-02 (P5 baseline 2026-12-01)                    |
-| Commit tested | `dd50548` (P5); current HEAD adds local P6–P11 commits |
-| Version map   | stable `1.0.0`; `1.0.11` released 2026-12-02           |
-| OS            | Windows 10 Pro                                         |
-| Node          | 24.19.0                                                |
-| pnpm          | 12.15.0                                                |
-| Figma desktop | 126.11.11 (installed; manual pass pending)             |
-| Harness       | OpenCode in-app Chromium, `127.0.0.1:5175`             |
+| Item          | Value                                                   |
+| ------------- | ------------------------------------------------------- |
+| QA date       | 2026-12-02 (P5 baseline 2026-12-01)                     |
+| Commit tested | `441a7b9` (v1.0.11); current HEAD adds `1.0.12` UI work |
+| Version map   | stable `1.0.0`; `1.0.11` released; `1.0.12` in progress |
+| OS            | Windows 10 Pro                                          |
+| Node          | 24.19.0                                                 |
+| pnpm          | 12.15.0                                                 |
+| Figma desktop | 126.11.11 (installed; manual pass pending)              |
+| Harness       | OpenCode in-app Chromium, `127.0.0.1:5175`              |
 
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` — 216/216 pass in 22 files
+- `pnpm test` - 220/220 pass in 23 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` — 85.70% statements / 83.06% branches / 86.60% functions
+- `pnpm coverage` - 86.04% statements / 83.63% branches / 87.82% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -77,6 +77,17 @@
 | Grouped result                 | ✅ instance apply reported `Instance Card / default · 1 changed`          |
 | 1k/5k benchmark                | ✅ scan 979 ms, plan 7 ms, apply 1,116 ms; one undo; budgets in PERF.md   |
 | 5k cancellation                | ✅ monotonic progress, partial nodes, `cancelled: true`                   |
+
+## P12 addendum (2026-12-02, `1.0.12`)
+
+| Check                     | Result                                                                      |
+| ------------------------- | --------------------------------------------------------------------------- |
+| Searchable target pickers | ✅ Replace mapping rows and Styles use the shared combobox                  |
+| Family grouping           | ✅ results grouped by family; family and style both filter                  |
+| Keyboard selection        | ✅ ArrowUp/Down, Enter and Escape work; options expose `family style` names |
+| Clear target              | ✅ compact picker clears back to "Keep as is"                               |
+| Empty search              | ✅ "No matching fonts" state                                                |
+| Unit coverage             | ✅ 4 new FontPicker specs; 220/220 pass; 86.04% statements                  |
 
 ## Figma desktop pass (required before tagging)
 

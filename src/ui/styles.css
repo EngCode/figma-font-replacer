@@ -483,6 +483,60 @@ select {
   text-align: center;
 }
 
+.fontPicker__group {
+  position: sticky;
+  top: 0;
+  padding: 6px 8px 3px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fontPicker--compact {
+  width: 100%;
+}
+
+.fontPicker--compact .field__input {
+  width: 100%;
+  padding-right: 24px;
+}
+
+.fontPicker__clear {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.fontPicker__clear:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.fontPicker__clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.table--mapping .fontPicker__list {
+  min-width: 220px;
+}
+
 .linkButton {
   border: 0;
   background: transparent;

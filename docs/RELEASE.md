@@ -7,7 +7,7 @@ allowed only after the Figma desktop table is complete.
 
 | Gate                        | State                                                         |
 | --------------------------- | ------------------------------------------------------------- |
-| Automated suite             | ✅ 216/216 pass                                               |
+| Automated suite             | ✅ 220/220 pass                                               |
 | Typecheck / lint / build    | ✅ pass                                                       |
 | Clean clone (`pnpm verify`) | ✅ CI green on `ec8e1f8`; rerun after future pushes           |
 | Browser harness pass        | ✅ scan, plan, segments, apply, report, styles, variables     |
@@ -49,7 +49,7 @@ pnpm bench           # optional: compare timings to docs/PERF.md
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on
 2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 216 tests; CI is green on `ec8e1f8` and the `v1.0.11` release
+The current suite has 220 tests; CI is green on `ec8e1f8` and the `v1.0.11` release
 workflow repeats the same gates from the tag.
 
 ## 4. Manual Figma import

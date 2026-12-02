@@ -1,4 +1,5 @@
-import { act } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
 import type {
   ApplySummary,
   FontRef,
@@ -113,6 +114,20 @@ export function readyResponse(
   settings: Partial<PluginSettings> = {},
 ): Extract<PluginResponse, { type: 'ready' }> {
   return { ...READY, settings: { ...READY.settings, ...settings } };
+}
+
+/** Picks a font through the shared searchable combobox. */
+export async function chooseFont(
+  user: UserEvent,
+  label: string,
+  query: string,
+  option: string | RegExp,
+): Promise<void> {
+  const input = await screen.findByRole('combobox', { name: label });
+  await user.click(input);
+  await user.clear(input);
+  await user.type(input, query);
+  await user.click(screen.getByRole('option', { name: option }));
 }
 
 /** Records outgoing requests and lets a test emit plugin responses. */
