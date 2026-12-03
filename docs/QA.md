@@ -120,6 +120,21 @@ Fill in before the release tag:
 | Result                |       |
 | Notes                 |       |
 
+## P12 UI pass (2026-12-03, local)
+
+| Check | Result | Evidence |
+| ----- | ------ | -------- |
+| Searchable target pickers | ✅ implemented in `e1dbfa3` | `ui/fontPicker`, `ui/replacePanel`, `ui/stylesPanel` |
+| Intentional empty/busy state on every tab | ✅ implemented | shared `EmptyState`; `ui/replacePanel` asserts the pre-scan and scanning state |
+| Replace hierarchy | ✅ scan summary → choose targets → preview/apply | `ui/replacePanel` |
+| Busy announcement | ✅ global busy bar with spinner | `ui/replacePanel` role `status` assertion |
+| 360px / no clipped controls | ✅ CSS card tables and full-width controls | browser screenshot still owned by `FSW-262` |
+| Long font names at 720px | ✅ names wrap instead of truncating | inventory/mapping/style tables |
+| Light and dark themes | ✅ Figma tokens plus harness fallbacks | `prefers-color-scheme` token block |
+
+The browser screenshot matrix and `docs/UI-QA.md` checklist are the remaining P12-T4
+deliverable (`FSW-262`).
+
 ## Known issues recorded during QA
 
 - **Scope chip shows document-wide text count.** In selection scope the harness showed

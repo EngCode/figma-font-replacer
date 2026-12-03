@@ -301,6 +301,11 @@ Legend: **Axiom** = tracker id (`node "$HOME/.config/opencode/skills/axiom-tasks
 | P12-T3 | `FSW-261` | Accessibility and keyboard audit                    | full scan → map → preview → apply flow works keyboard-only |
 | P12-T4 | `FSW-262` | Visual QA harness and screenshot checklist          | `docs/UI-QA.md` linked from the release checklist          |
 
+**P12 progress (2026-12-03):** T1 (`FSW-259`) shipped the shared searchable FontPicker;
+T2 (`FSW-260`) adds the shared empty/busy state, a global busy bar, the Replace
+summary/step hierarchy, grouped Settings and 360px card-style tables. Automated suite is
+221/221. Screenshot capture and the `docs/UI-QA.md` pass remain with T4.
+
 ### 5.1 Live Axiom mapping (incomplete work only)
 
 Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.

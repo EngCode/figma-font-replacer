@@ -11,6 +11,7 @@ import type {
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { planStyleUpdates } from '../../shared/stylePlanner';
+import { EmptyState } from './EmptyState';
 import { FontPicker } from './FontPicker';
 
 export interface StylesPanelProps {
@@ -85,7 +86,13 @@ export function StylesPanel({
   }, [styles, query]);
 
   if (styles.length === 0) {
-    return <p className="placeholder">No text styles in this file.</p>;
+    return (
+      <EmptyState
+        icon="¶"
+        title="No text styles in this file."
+        description="Create a text style in Figma to update its font definition without breaking style links."
+      />
+    );
   }
 
   const skipCounts = new Map<StyleSkipReason, number>();
@@ -108,60 +115,77 @@ export function StylesPanel({
         </span>
       </div>
 
-      <table className="table">
-        <thead>
-          <tr>
-            <th scope="col">Style</th>
-            <th scope="col">Font</th>
-            <th scope="col" className="table__num">
-              Linked nodes
-            </th>
-            <th scope="col">Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((style) => {
-            const readOnly = style.remote || style.isLibrary;
-            const fromKey = style.font ? makeFontKey(style.font) : null;
-            return (
-              <tr key={style.id} className={readOnly ? 'table__row--muted' : undefined}>
-                <td>
-                  <span className="fontName">{style.name}</span>
-                  {readOnly ? <span className="chip">read-only</span> : null}
-                </td>
-                <td>{style.font ? fontLabel(style.font) : <span className="textMuted">not set</span>}</td>
-                <td className="table__num">{scan ? (usage.get(style.id) ?? 0) : '—'}</td>
-                <td>
-                  {readOnly || !fromKey ? (
-                    <span className="textMuted">library styles cannot be changed</span>
-                  ) : (
-                    <FontPicker
-                      compact
-                      id={`style-target-${style.id.replace(/[^a-z0-9-]/gi, '-')}`}
-                      fonts={fonts}
-                      value={targets[fromKey] ? (fontByKey.get(targets[fromKey]) ?? null) : null}
-                      onChange={(font) => {
-                        setTargets((current) => {
-                          const next = { ...current };
-                          if (font) next[fromKey] = makeFontKey(font);
-                          else delete next[fromKey];
-                          return next;
-                        });
-                      }}
-                      label={`Target font for style ${style.name}`}
-                      inputAriaLabel={`Target font for style ${style.name}`}
-                      placeholder="Keep as is"
-                      disabled={busy}
-                    />
-                  )}
-                </td>
+      {rows.length === 0 ? (
+        <EmptyState
+          icon="⌕"
+          title="No styles match this filter"
+          description="Try a different style name or font family."
+          action={
+            <button type="button" className="button button--sm" onClick={() => setQuery('')}>
+              Clear filter
+            </button>
+          }
+        />
+      ) : (
+        <div className="tableWrap">
+          <table className="table table--styles">
+            <thead>
+              <tr>
+                <th scope="col">Style</th>
+                <th scope="col">Font</th>
+                <th scope="col" className="table__num">
+                  Linked nodes
+                </th>
+                <th scope="col">Target</th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      {rows.length === 0 ? <p className="placeholder">No styles match this filter.</p> : null}
+            </thead>
+            <tbody>
+              {rows.map((style) => {
+                const readOnly = style.remote || style.isLibrary;
+                const fromKey = style.font ? makeFontKey(style.font) : null;
+                return (
+                  <tr key={style.id} className={readOnly ? 'table__row--muted' : undefined}>
+                    <td>
+                      <span className="fontName">{style.name}</span>
+                      {readOnly ? <span className="chip">read-only</span> : null}
+                    </td>
+                    <td data-label="Font">
+                      {style.font ? fontLabel(style.font) : <span className="textMuted">not set</span>}
+                    </td>
+                    <td className="table__num" data-label="Linked nodes">
+                      {scan ? (usage.get(style.id) ?? 0) : '—'}
+                    </td>
+                    <td data-label="Target">
+                      {readOnly || !fromKey ? (
+                        <span className="textMuted">library styles cannot be changed</span>
+                      ) : (
+                        <FontPicker
+                          compact
+                          id={`style-target-${style.id.replace(/[^a-z0-9-]/gi, '-')}`}
+                          fonts={fonts}
+                          value={targets[fromKey] ? (fontByKey.get(targets[fromKey]) ?? null) : null}
+                          onChange={(font) => {
+                            setTargets((current) => {
+                              const next = { ...current };
+                              if (font) next[fromKey] = makeFontKey(font);
+                              else delete next[fromKey];
+                              return next;
+                            });
+                          }}
+                          label={`Target font for style ${style.name}`}
+                          inputAriaLabel={`Target font for style ${style.name}`}
+                          placeholder="Keep as is"
+                          disabled={busy}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <section className="stylePlan" aria-label="Style plan">
         <h4 className="stylePlan__title">

@@ -24,6 +24,7 @@ import type { UiTransport } from './transport';
 import { Tabs, type TabDef } from './components/Tabs';
 import { StatusHeader } from './components/StatusHeader';
 import { Banner, Panel } from './components/Panel';
+import { EmptyState } from './components/EmptyState';
 import { InventoryTable } from './components/InventoryTable';
 import { ReplacePanel } from './components/ReplacePanel';
 import { ReportPanel } from './components/ReportPanel';
@@ -307,8 +308,23 @@ export function App({ transport }: AppProps): JSX.Element {
     send({ type: 'exportAudit', report, format: 'csv' });
   };
 
+  const tabs = useMemo<TabDef[]>(() => {
+    const variableCount =
+      variables?.collections.reduce((sum, collection) => sum + collection.variables.length, 0) ?? 0;
+    return TABS.map((tab) => {
+      if (tab.id === 'inventory' && scan) return { ...tab, badge: scan.groups.length };
+      if (tab.id === 'styles' && session) return { ...tab, badge: session.styles.length };
+      if (tab.id === 'variables' && variableCount > 0) return { ...tab, badge: variableCount };
+      return tab;
+    });
+  }, [scan, session, variables]);
+
+  const working = busy || variablesLoading;
+  const workingLabel =
+    tab === 'variables' && variablesLoading ? 'Loading font variables…' : 'Working on your document…';
+
   return (
-    <main className="app">
+    <main className={`app${working ? ' app--busy' : ''}`}>
       <header className="app__header">
         <div className="app__brand">
           <span className="app__logo" aria-hidden="true">
@@ -334,9 +350,16 @@ export function App({ transport }: AppProps): JSX.Element {
         </Banner>
       ) : null}
 
-      <Tabs tabs={TABS} active={tab} onChange={(id) => openTab(id as TabId)} />
+      <Tabs tabs={tabs} active={tab} onChange={(id) => openTab(id as TabId)} />
 
-      <div className="app__body">
+      {working ? (
+        <div className="busyBar" role="status" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          <span>{workingLabel}</span>
+        </div>
+      ) : null}
+
+      <div className="app__body" aria-busy={working}>
         {!session ? (
           <div className="loading" role="status">
             Reading document…
@@ -367,10 +390,24 @@ export function App({ transport }: AppProps): JSX.Element {
                   onLocate={(nodeId) => send({ type: 'locate', nodeId })}
                   onInspect={(nodeId) => send({ type: 'inspectNode', nodeId })}
                 />
+              ) : busy ? (
+                <EmptyState
+                  tone="busy"
+                  icon="◌"
+                  title="Scanning the document…"
+                  description="Reading text nodes, available fonts and their usage."
+                />
               ) : (
-                <p className="placeholder">
-                  Pick a scope and press Scan to list every font, its usage count and its risk signals.
-                </p>
+                <EmptyState
+                  icon="⌕"
+                  title="No inventory yet"
+                  description="Pick a scope, then scan to list every font, its usage count and its risk signals."
+                  action={
+                    <button type="button" className="button button--primary" onClick={onRescan}>
+                      Scan now
+                    </button>
+                  }
+                />
               )}
             </Panel>
           </>
@@ -439,60 +476,83 @@ export function App({ transport }: AppProps): JSX.Element {
                 onDownloadCsv={exportCsv}
               />
             ) : (
-              <p className="placeholder">
-                Run a scan, preview a plan in Replace, then come back here to copy or export the audit.
-              </p>
+              <EmptyState
+                icon="▤"
+                title="No audit report yet"
+                description="Run a scan, preview a plan in Replace, then come back here to copy or export the audit."
+                action={
+                  <button type="button" className="button button--primary" onClick={() => openTab('replace')}>
+                    Open Replace
+                  </button>
+                }
+              />
             )}
           </Panel>
         ) : null}
 
         {session && tab === 'settings' ? (
           <Panel title="Settings" hint="Defaults persist per user via figma.clientStorage.">
-            <div className="settingsGrid">
-              <label className="field">
-                <span className="field__label">Default scan scope</span>
-                <select
-                  className="field__input"
-                  value={session.settings.scope}
-                  onChange={(event) => onScopeChange(event.target.value as ScanScope)}
-                >
-                  <option value="selection">Selection</option>
-                  <option value="page">Page</option>
-                  <option value="file">File</option>
-                </select>
-              </label>
+            <div className="settingsSection">
+              <h4 className="settingsSection__title">Scanning</h4>
+              <p className="settingsSection__hint">
+                Scope controls what a scan reads. The choice is remembered per user.
+              </p>
+              <div className="settingsGrid">
+                <label className="field">
+                  <span className="field__label">Default scan scope</span>
+                  <select
+                    className="field__input"
+                    value={session.settings.scope}
+                    onChange={(event) => onScopeChange(event.target.value as ScanScope)}
+                  >
+                    <option value="selection">Selection</option>
+                    <option value="page">Page</option>
+                    <option value="file">File</option>
+                  </select>
+                </label>
+              </div>
+            </div>
 
-              <label className="field">
-                <span className="field__label">Component instances</span>
-                <select
-                  className="field__input"
-                  value={session.settings.instancePolicy}
-                  onChange={(event) =>
-                    patchSettings({ instancePolicy: event.target.value as PluginSettings['instancePolicy'] })
-                  }
-                >
-                  <option value="skip">Skip instance text</option>
-                  <option value="overrides-only">Only existing font overrides</option>
-                  <option value="push-to-main">Main component text only</option>
-                  <option value="all">Include all instance text</option>
-                </select>
-              </label>
+            <div className="settingsSection">
+              <h4 className="settingsSection__title">Replacement rules</h4>
+              <p className="settingsSection__hint">
+                These policies decide which text nodes a replacement plan may touch.
+              </p>
+              <div className="settingsGrid">
+                <label className="field">
+                  <span className="field__label">Component instances</span>
+                  <select
+                    className="field__input"
+                    value={session.settings.instancePolicy}
+                    onChange={(event) =>
+                      patchSettings({
+                        instancePolicy: event.target.value as PluginSettings['instancePolicy'],
+                      })
+                    }
+                  >
+                    <option value="skip">Skip instance text</option>
+                    <option value="overrides-only">Only existing font overrides</option>
+                    <option value="push-to-main">Main component text only</option>
+                    <option value="all">Include all instance text</option>
+                  </select>
+                </label>
 
-              <label className="field">
-                <span className="field__label">Style-linked text</span>
-                <select
-                  className="field__input"
-                  value={session.settings.styleLinkedPolicy}
-                  onChange={(event) =>
-                    patchSettings({
-                      styleLinkedPolicy: event.target.value as PluginSettings['styleLinkedPolicy'],
-                    })
-                  }
-                >
-                  <option value="skip">Skip (recommended)</option>
-                  <option value="replace">Replace (creates overrides)</option>
-                </select>
-              </label>
+                <label className="field">
+                  <span className="field__label">Style-linked text</span>
+                  <select
+                    className="field__input"
+                    value={session.settings.styleLinkedPolicy}
+                    onChange={(event) =>
+                      patchSettings({
+                        styleLinkedPolicy: event.target.value as PluginSettings['styleLinkedPolicy'],
+                      })
+                    }
+                  >
+                    <option value="skip">Skip (recommended)</option>
+                    <option value="replace">Replace (creates overrides)</option>
+                  </select>
+                </label>
+              </div>
 
               <label className="field field--inline">
                 <input
@@ -502,23 +562,28 @@ export function App({ transport }: AppProps): JSX.Element {
                 />
                 <span className="field__label">Show mixed-font nodes in inventory</span>
               </label>
+
+              <p className="settingsHint">
+                Style-linked text is skipped by default; the Styles tab updates local definitions. Instance
+                policies: “skip” leaves instance text alone, “only existing font overrides” edits direct font
+                overrides, “main component text only” pushes to masters, and “all” includes inherited instance
+                text.
+              </p>
             </div>
-            <p className="settingsHint">
-              Style-linked text is skipped by default; the Styles tab updates local definitions. Instance
-              policies: “skip” leaves instance text alone, “only existing font overrides” edits direct font
-              overrides, “main component text only” pushes to masters, and “all” includes inherited instance
-              text.
-            </p>
-            <dl className="meta">
-              <dt>Available fonts</dt>
-              <dd>{session.fonts.length}</dd>
-              <dt>Text styles</dt>
-              <dd>{session.styles.length}</dd>
-              <dt>Ignored fonts</dt>
-              <dd>{session.settings.ignoredFontKeys.length}</dd>
-              <dt>Document</dt>
-              <dd>{session.info.documentName}</dd>
-            </dl>
+
+            <div className="settingsSection">
+              <h4 className="settingsSection__title">File at a glance</h4>
+              <dl className="meta">
+                <dt>Available fonts</dt>
+                <dd>{session.fonts.length}</dd>
+                <dt>Text styles</dt>
+                <dd>{session.styles.length}</dd>
+                <dt>Ignored fonts</dt>
+                <dd>{session.settings.ignoredFontKeys.length}</dd>
+                <dt>Document</dt>
+                <dd>{session.info.documentName}</dd>
+              </dl>
+            </div>
           </Panel>
         ) : null}
       </div>

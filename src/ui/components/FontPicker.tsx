@@ -38,9 +38,19 @@ export function FontPicker({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const generatedId = useId();
   const listId = `${id ?? generatedId}-listbox`;
   const optionId = (index: number): string => `${listId}-option-${index}`;
+
+  const cancelClose = (): void => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => cancelClose, []);
 
   const results = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -113,6 +123,7 @@ export function FontPicker({
       value={inputValue}
       disabled={disabled}
       onFocus={() => {
+        cancelClose();
         setOpen(true);
         if (value) {
           const index = results.findIndex((font) => makeFontKey(font) === valueKey);
@@ -120,6 +131,7 @@ export function FontPicker({
         }
       }}
       onClick={() => {
+        cancelClose();
         if (!open) {
           setQuery('');
           setOpen(true);
@@ -132,7 +144,8 @@ export function FontPicker({
       }}
       onKeyDown={onKeyDown}
       onBlur={() => {
-        window.setTimeout(() => setOpen(false), 120);
+        cancelClose();
+        closeTimerRef.current = window.setTimeout(() => setOpen(false), 120);
       }}
     />
   );

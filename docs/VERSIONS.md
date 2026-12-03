@@ -18,7 +18,7 @@ work continues within the `1.x` line up to `v1.9.15`.
 | `1.0.9`  | `FSW-247`–`FSW-248` | Instance policies, scope selector, grouped results                    | `4ef5c2c`, `16ec121`            | released in 1.0.11  |
 | `1.0.10` | `FSW-249`           | 1k/5k benchmark and performance budgets                               | `455572a`                       | released in 1.0.11  |
 | `1.0.11` | `FSW-250`           | v1.0 docs, changelog, release build, desktop QA                       | `441a7b9`                       | released 2026-12-02 |
-| `1.0.12` | `FSW-259`–`FSW-262` | Searchable font-family select and UI improvements                     | pending                         | in progress         |
+| `1.0.12` | `FSW-259`-`FSW-262` | Searchable font-family select and UI improvements                     | `e1dbfa3`, `845da77`            | in progress         |
 
 ## Future numbering
 

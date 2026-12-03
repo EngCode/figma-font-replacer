@@ -7,6 +7,7 @@ import type {
   VariableUpdatePlan,
   VariableValueUpdate,
 } from '../../shared/contracts';
+import { EmptyState } from './EmptyState';
 
 export interface VariablesPanelProps {
   snapshot: FontVariablesSnapshot | null;
@@ -72,16 +73,23 @@ export function VariablesPanel({ snapshot, busy, result, onApply }: VariablesPan
 
   if (!snapshot) {
     return (
-      <p className="placeholder">{busy ? 'Reading font variables…' : 'Open this tab to load variables.'}</p>
+      <EmptyState
+        tone={busy ? 'busy' : 'default'}
+        icon={busy ? '◌' : '{}'}
+        title={busy ? 'Reading font variables…' : 'Font variables not loaded'}
+        description="Variables that bind font family, style or weight appear here with one value per mode."
+      />
     );
   }
 
   if (snapshot.collections.length === 0) {
     return (
       <div className="variables">
-        <p className="placeholder">
-          No font variables found. Font family, style or weight must be bound to a variable in this file.
-        </p>
+        <EmptyState
+          icon="{}"
+          title="No font variables found"
+          description="Font family, style or weight must be bound to a variable in this file."
+        />
         <UnsupportedList snapshot={snapshot} />
       </div>
     );
@@ -141,7 +149,7 @@ export function VariablesPanel({ snapshot, busy, result, onApply }: VariablesPan
                       </span>
                     </td>
                     {collection.modes.map((mode) => (
-                      <td key={mode.modeId}>
+                      <td key={mode.modeId} data-label={mode.name}>
                         <input
                           className="field__input variables__input"
                           type={variable.resolvedType === 'FLOAT' ? 'number' : 'text'}
@@ -152,7 +160,7 @@ export function VariablesPanel({ snapshot, busy, result, onApply }: VariablesPan
                         />
                       </td>
                     ))}
-                    <td>
+                    <td data-label="All modes">
                       <input
                         type="checkbox"
                         aria-label={`Apply ${variable.name} to all modes`}

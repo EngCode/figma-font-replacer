@@ -50,6 +50,25 @@ function emit(transport: TestTransport, options: PlanOptions): void {
 }
 
 describe('ReplacePanel safety flows', () => {
+  it('shows an intentional empty state and a visible busy state before the first scan', async () => {
+    const transport = new TestTransport();
+    const user = userEvent.setup();
+    render(<App transport={transport} />);
+
+    act(() => transport.emit(readyResponse()));
+    await user.click(screen.getByRole('tab', { name: 'Replace' }));
+
+    expect(screen.getByText('No scan yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Scan now' }));
+
+    expect(screen.getByText('Scanning the document…')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Working on your document…');
+
+    act(() => transport.emit({ type: 'scanResult', summary: SCAN }));
+    expect(screen.queryByText('Scanning the document…')).not.toBeInTheDocument();
+    expect(screen.getByText('Choose targets')).toBeInTheDocument();
+  });
+
   it('invalidates the plan when a target mapping changes', async () => {
     const { transport, user } = await openScannedReplace();
     await mapAndPreview(transport, user);

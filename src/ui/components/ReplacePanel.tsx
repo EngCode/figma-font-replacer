@@ -11,6 +11,7 @@ import type {
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { describeSkipReason, filterPlanByNodeIds } from '../../shared/planner';
 import { FontPicker } from './FontPicker';
+import { EmptyState } from './EmptyState';
 import { SegmentReview } from './SegmentReview';
 import { MissingFontWizard } from './MissingFontWizard';
 import { ScopeSelector, scopeNodeIds } from './ScopeSelector';
@@ -193,226 +194,307 @@ export function ReplacePanel({
   if (!scan) {
     return (
       <div className="replace">
-        <p className="placeholder">
-          Run a scan first: the inventory tells us which fonts exist and how many nodes each one touches.
-        </p>
-        <button type="button" className="button button--primary" onClick={onScan} disabled={busy}>
-          {busy ? 'Scanning…' : 'Scan now'}
-        </button>
+        <EmptyState
+          tone={busy ? 'busy' : 'default'}
+          icon={busy ? '◌' : '⌕'}
+          title={busy ? 'Scanning the document…' : 'No scan yet'}
+          description={
+            busy
+              ? 'Reading text nodes, available fonts and their usage.'
+              : 'Run a scan first: the inventory tells us which fonts exist and how many nodes each one touches.'
+          }
+          action={
+            busy ? null : (
+              <button type="button" className="button button--primary" onClick={onScan}>
+                Scan now
+              </button>
+            )
+          }
+        />
       </div>
     );
   }
 
   return (
     <div className="replace">
-      <div className="replace__bulk">
-        <FontPicker
-          id="consolidate-target"
-          fonts={fonts}
-          value={consolidate}
-          onChange={setTargetForAll}
-          label="Consolidate every font to"
-          placeholder="Pick one target font…"
-          disabled={sources.length === 0}
-        />
-      </div>
-
-      <ScopeSelector
-        scan={scan}
-        value={scopeFilter}
-        onChange={(value) => {
-          setScopeFilter(value);
-          setConfirming(false);
-        }}
-      />
-
-      <MissingFontWizard
-        groups={missingGroups}
-        fonts={fonts}
-        targets={targets}
-        busy={busy}
-        ignoredFontKeys={ignoredFontKeys}
-        onChoose={chooseTarget}
-        onToggleIgnored={onToggleIgnored}
-      />
-
-      <table className="table table--mapping">
-        <thead>
-          <tr>
-            <th scope="col">Source font</th>
-            <th scope="col" className="table__num">
-              Nodes
-            </th>
-            <th scope="col">Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sources.map((group) => {
-            const targetKey = targets[group.key];
-            const targetFont = targetKey ? (fontByKey.get(targetKey) ?? null) : null;
-            return (
-              <tr key={group.key} className={group.missing ? 'table__row--missing' : undefined}>
-                <td>
-                  <span className="fontName">{group.font.family}</span>
-                  <span className="fontStyle">
-                    {group.font.style}
-                    {group.missing ? ' · unavailable' : ''}
-                  </span>
-                </td>
-                <td className="table__num">{group.count}</td>
-                <td>
-                  <FontPicker
-                    compact
-                    id={`target-${group.key.replace(/[^a-z0-9-]/gi, '-')}`}
-                    fonts={fonts}
-                    value={targetFont}
-                    onChange={(font) => {
-                      // A plan belongs to the mappings that produced it. Editing a
-                      // target must invalidate it so Apply cannot use old mappings.
-                      if (font) chooseTarget(group.key, font);
-                      else clearTarget(group.key);
-                    }}
-                    label={`Target font for ${fontLabel(group.font)}`}
-                    inputAriaLabel={`Target font for ${fontLabel(group.font)}`}
-                    placeholder="Keep as is"
-                    disabled={busy}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      <div className="replace__actions">
-        <button
-          type="button"
-          className="button button--primary"
-          onClick={() => onPlan(mappings, segmentOverrides)}
-          disabled={busy || mappings.length === 0}
-        >
-          {busy ? 'Working…' : 'Preview plan'}
-        </button>
-        <button
-          type="button"
-          className="button"
-          onClick={requestApply}
-          disabled={busy || !scopedPlan || scopedPlan.totals.replace === 0 || unresolvedMissing}
-        >
-          {needsConfirmation ? 'Review' : 'Apply'} {applyCount} change{applyCount === 1 ? '' : 's'}
-        </button>
-        {plan || result ? (
-          <button type="button" className="linkButton" onClick={onReset}>
-            Reset
-          </button>
-        ) : null}
-        <span className={`replace__hint${unresolvedMissing ? ' replace__hint--warn' : ''}`}>
-          {unresolvedMissing
-            ? `Resolve ${unresolvedCount} missing source font${unresolvedCount === 1 ? '' : 's'} above before applying.`
-            : mappings.length === 0
-              ? 'Choose at least one target font.'
-              : `${mappings.length} source font(s) mapped.`}
+      <div className="replace__summary" aria-label="Scan summary">
+        <span>
+          <strong>{sources.length}</strong> source font{sources.length === 1 ? '' : 's'}
         </span>
+        <span className="replace__dot" aria-hidden="true">
+          ·
+        </span>
+        <span>
+          <strong>{scan.scannedTextNodes}</strong> text node{scan.scannedTextNodes === 1 ? '' : 's'}
+        </span>
+        <span className="replace__dot" aria-hidden="true">
+          ·
+        </span>
+        <span>{scan.scope} scope</span>
+        {scan.cancelled ? <span className="chip chip--warn">cancelled</span> : null}
+        <button type="button" className="linkButton replace__rescan" onClick={onScan} disabled={busy}>
+          Rescan
+        </button>
       </div>
 
-      {confirming && scopedPlan ? (
-        <section className="replace__confirm" aria-live="polite" aria-label="Confirm apply">
-          <h4 className="replace__confirmTitle">
-            Apply {scopedPlan.totals.replace} change{scopedPlan.totals.replace === 1 ? '' : 's'}?
-          </h4>
-          <p>
-            This rewrites text nodes in the <strong>{scopedPlan.scope}</strong> scope. Figma records the run
-            as one undo step.
-          </p>
-          <div className="replace__confirmActions">
-            <button type="button" className="button button--primary" onClick={confirmApply} disabled={busy}>
-              Yes, apply
-            </button>
-            <button type="button" className="button" onClick={() => setConfirming(false)} disabled={busy}>
-              Cancel
-            </button>
+      <section className="replaceStep" aria-labelledby="replace-targets-title">
+        <header className="replaceStep__header">
+          <span className="replaceStep__index" aria-hidden="true">
+            1
+          </span>
+          <div>
+            <h4 className="replaceStep__title" id="replace-targets-title">
+              Choose targets
+            </h4>
+            <p className="replaceStep__hint">
+              Map each source font, or consolidate everything to one font. Rows stay unchanged until you pick
+              a target.
+            </p>
           </div>
-        </section>
-      ) : null}
+        </header>
 
-      {scopedPlan ? (
-        <section className="plan" aria-label="Plan preview">
-          <h4 className="plan__title">
-            Plan: {scopedPlan.totals.replace} to replace, {scopedPlan.totals.skip} to skip
-          </h4>
-          <ul className="plan__list">
-            {scopedPlan.entries
-              .filter((entry) => entry.action === 'replace')
-              .slice(0, MAX_PREVIEW_ROWS)
-              .map((entry) => (
-                <li key={entry.nodeId} className="plan__item">
-                  <span className="plan__node">{entry.nodeName}</span>
-                  <span className="plan__change">
-                    {entry.from.map(fontLabel).join(', ') || '—'} →{' '}
-                    {entry.to
-                      ? fontLabel(entry.to)
-                      : entry.rangeTargets && entry.rangeTargets.length > 0
-                        ? `${entry.rangeTargets.length} targets`
-                        : '—'}
-                  </span>
-                </li>
-              ))}
-          </ul>
-          {scopedPlan.totals.replace > MAX_PREVIEW_ROWS ? (
-            <p className="plan__more">+{scopedPlan.totals.replace - MAX_PREVIEW_ROWS} more…</p>
-          ) : null}
-          {skipCounts.length > 0 ? (
-            <ul className="plan__skips">
-              {skipCounts.map((item) => (
-                <li key={item.reason}>
-                  {item.reason}: {item.count}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </section>
-      ) : null}
+        <div className="replace__bulk">
+          <FontPicker
+            id="consolidate-target"
+            fonts={fonts}
+            value={consolidate}
+            onChange={setTargetForAll}
+            label="Consolidate every font to"
+            placeholder="Pick one target font…"
+            disabled={sources.length === 0}
+          />
+        </div>
 
-      {scopedPlan ? (
-        <SegmentReview
-          entries={scopedPlan.entries}
-          fonts={fonts}
-          mappings={mappings}
-          overrides={segmentOverrides}
-          busy={busy}
-          onChange={updateSegments}
+        <ScopeSelector
+          scan={scan}
+          value={scopeFilter}
+          onChange={(value) => {
+            setScopeFilter(value);
+            setConfirming(false);
+          }}
         />
-      ) : null}
 
-      {result ? (
-        <section className={`result${result.failed > 0 ? ' result--error' : ''}`} aria-label="Apply result">
-          <h4 className="result__title">
-            {result.failed > 0 ? 'Applied with errors' : 'Applied'} — {result.changed} changed,{' '}
-            {result.skipped} skipped, {result.failed} failed · {result.durationMs} ms
-          </h4>
-          {resultGroups.length > 0 ? (
-            <ul className="result__groups" aria-label="Results by scope">
-              {resultGroups.map((group) => (
-                <li key={group.label}>
-                  <span>{group.label}</span>
-                  <span>{group.count} changed</span>
-                </li>
-              ))}
-            </ul>
+        <MissingFontWizard
+          groups={missingGroups}
+          fonts={fonts}
+          targets={targets}
+          busy={busy}
+          ignoredFontKeys={ignoredFontKeys}
+          onChoose={chooseTarget}
+          onToggleIgnored={onToggleIgnored}
+        />
+
+        {sources.length === 0 ? (
+          <EmptyState
+            icon="⌕"
+            title="No text nodes in scope"
+            description="Select something on the canvas or switch the scope, then rescan."
+            action={
+              <button type="button" className="button button--sm" onClick={onScan} disabled={busy}>
+                Rescan
+              </button>
+            }
+          />
+        ) : (
+          <div className="tableWrap">
+            <table className="table table--mapping">
+              <thead>
+                <tr>
+                  <th scope="col">Source font</th>
+                  <th scope="col" className="table__num">
+                    Nodes
+                  </th>
+                  <th scope="col">Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sources.map((group) => {
+                  const targetKey = targets[group.key];
+                  const targetFont = targetKey ? (fontByKey.get(targetKey) ?? null) : null;
+                  return (
+                    <tr key={group.key} className={group.missing ? 'table__row--missing' : undefined}>
+                      <td>
+                        <span className="fontName">{group.font.family}</span>
+                        <span className="fontStyle">
+                          {group.font.style}
+                          {group.missing ? ' · unavailable' : ''}
+                        </span>
+                      </td>
+                      <td className="table__num" data-label="Nodes">
+                        {group.count}
+                      </td>
+                      <td data-label="Target">
+                        <FontPicker
+                          compact
+                          id={`target-${group.key.replace(/[^a-z0-9-]/gi, '-')}`}
+                          fonts={fonts}
+                          value={targetFont}
+                          onChange={(font) => {
+                            // A plan belongs to the mappings that produced it. Editing a
+                            // target must invalidate it so Apply cannot use old mappings.
+                            if (font) chooseTarget(group.key, font);
+                            else clearTarget(group.key);
+                          }}
+                          label={`Target font for ${fontLabel(group.font)}`}
+                          inputAriaLabel={`Target font for ${fontLabel(group.font)}`}
+                          placeholder="Keep as is"
+                          disabled={busy}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="replaceStep" aria-labelledby="replace-plan-title">
+        <header className="replaceStep__header">
+          <span className="replaceStep__index" aria-hidden="true">
+            2
+          </span>
+          <div>
+            <h4 className="replaceStep__title" id="replace-plan-title">
+              Preview and apply
+            </h4>
+            <p className="replaceStep__hint">
+              Preview writes nothing. Apply is one undoable step, grouped by Figma.
+            </p>
+          </div>
+        </header>
+
+        <div className="replace__actions">
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => onPlan(mappings, segmentOverrides)}
+            disabled={busy || mappings.length === 0}
+          >
+            {busy ? 'Working…' : 'Preview plan'}
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={requestApply}
+            disabled={busy || !scopedPlan || scopedPlan.totals.replace === 0 || unresolvedMissing}
+          >
+            {needsConfirmation ? 'Review' : 'Apply'} {applyCount} change{applyCount === 1 ? '' : 's'}
+          </button>
+          {plan || result ? (
+            <button type="button" className="linkButton" onClick={onReset}>
+              Reset
+            </button>
           ) : null}
-          {result.errors.length > 0 ? (
-            <ul className="result__errors">
-              {result.errors.map((error, index) => (
-                <li key={`${error.nodeId ?? 'node'}-${index}`}>
-                  <strong>{error.nodeName ?? error.nodeId ?? 'Node'}</strong>: {error.message}
-                </li>
-              ))}
+          <span className={`replace__hint${unresolvedMissing ? ' replace__hint--warn' : ''}`}>
+            {unresolvedMissing
+              ? `Resolve ${unresolvedCount} missing source font${unresolvedCount === 1 ? '' : 's'} above before applying.`
+              : mappings.length === 0
+                ? 'Choose at least one target font.'
+                : `${mappings.length} source font(s) mapped.`}
+          </span>
+        </div>
+
+        {confirming && scopedPlan ? (
+          <section className="replace__confirm" aria-live="polite" aria-label="Confirm apply">
+            <h4 className="replace__confirmTitle">
+              Apply {scopedPlan.totals.replace} change{scopedPlan.totals.replace === 1 ? '' : 's'}?
+            </h4>
+            <p>
+              This rewrites text nodes in the <strong>{scopedPlan.scope}</strong> scope. Figma records the run
+              as one undo step.
+            </p>
+            <div className="replace__confirmActions">
+              <button type="button" className="button button--primary" onClick={confirmApply} disabled={busy}>
+                Yes, apply
+              </button>
+              <button type="button" className="button" onClick={() => setConfirming(false)} disabled={busy}>
+                Cancel
+              </button>
+            </div>
+          </section>
+        ) : null}
+
+        {scopedPlan ? (
+          <section className="plan" aria-label="Plan preview">
+            <h4 className="plan__title">
+              Plan: {scopedPlan.totals.replace} to replace, {scopedPlan.totals.skip} to skip
+            </h4>
+            <ul className="plan__list">
+              {scopedPlan.entries
+                .filter((entry) => entry.action === 'replace')
+                .slice(0, MAX_PREVIEW_ROWS)
+                .map((entry) => (
+                  <li key={entry.nodeId} className="plan__item">
+                    <span className="plan__node">{entry.nodeName}</span>
+                    <span className="plan__change">
+                      {entry.from.map(fontLabel).join(', ') || '—'} →{' '}
+                      {entry.to
+                        ? fontLabel(entry.to)
+                        : entry.rangeTargets && entry.rangeTargets.length > 0
+                          ? `${entry.rangeTargets.length} targets`
+                          : '—'}
+                    </span>
+                  </li>
+                ))}
             </ul>
-          ) : (
-            <p className="result__ok">Undo (⌘Z / Ctrl+Z) reverts the whole run in one step.</p>
-          )}
-        </section>
-      ) : null}
+            {scopedPlan.totals.replace > MAX_PREVIEW_ROWS ? (
+              <p className="plan__more">+{scopedPlan.totals.replace - MAX_PREVIEW_ROWS} more…</p>
+            ) : null}
+            {skipCounts.length > 0 ? (
+              <ul className="plan__skips">
+                {skipCounts.map((item) => (
+                  <li key={item.reason}>
+                    {item.reason}: {item.count}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
+
+        {scopedPlan ? (
+          <SegmentReview
+            entries={scopedPlan.entries}
+            fonts={fonts}
+            mappings={mappings}
+            overrides={segmentOverrides}
+            busy={busy}
+            onChange={updateSegments}
+          />
+        ) : null}
+
+        {result ? (
+          <section className={`result${result.failed > 0 ? ' result--error' : ''}`} aria-label="Apply result">
+            <h4 className="result__title">
+              {result.failed > 0 ? 'Applied with errors' : 'Applied'} — {result.changed} changed,{' '}
+              {result.skipped} skipped, {result.failed} failed · {result.durationMs} ms
+            </h4>
+            {resultGroups.length > 0 ? (
+              <ul className="result__groups" aria-label="Results by scope">
+                {resultGroups.map((group) => (
+                  <li key={group.label}>
+                    <span>{group.label}</span>
+                    <span>{group.count} changed</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {result.errors.length > 0 ? (
+              <ul className="result__errors">
+                {result.errors.map((error, index) => (
+                  <li key={`${error.nodeId ?? 'node'}-${index}`}>
+                    <strong>{error.nodeName ?? error.nodeId ?? 'Node'}</strong>: {error.message}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="result__ok">Undo (⌘Z / Ctrl+Z) reverts the whole run in one step.</p>
+            )}
+          </section>
+        ) : null}
+      </section>
     </div>
   );
 }

@@ -10,6 +10,11 @@ UI improvements; started 2026-12-02.
 - Searchable font-family combobox for the Replace and Styles target pickers.
 - Results grouped by family, with family/style typeahead and a clear action.
 - Keyboard selection, accessible option names and compact in-table rendering.
+- Shared empty/loading state across all six tabs, plus a global busy bar with spinner.
+- Replace is now organized as scan summary → choose targets → preview and apply.
+- Settings grouped into scanning, replacement rules and file at a glance.
+- Responsive layout at 360px: wrapping tabs, card-style tables and full-width controls.
+- Long font names wrap instead of clipping; dark-theme fallbacks added for the browser harness.
 - UI improvement plan: layout/hierarchy polish, accessibility audit and visual QA.
 
 ## 1.0.11 — 2026-12-02
