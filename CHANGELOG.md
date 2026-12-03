@@ -15,6 +15,9 @@ UI improvements; started 2026-12-02.
 - Settings grouped into scanning, replacement rules and file at a glance.
 - Responsive layout at 360px: wrapping tabs, card-style tables and full-width controls.
 - Long font names wrap instead of clipping; dark-theme fallbacks added for the browser harness.
+- Accessibility pass: tablist/tabpanel wiring, labelled table actions, combobox semantics and one polite live region for scan, plan and apply outcomes.
+- Keyboard-only integration test covers scan → map → preview → apply.
+- Contrast-safe fallback tokens for text, links, badges and destructive states in light and dark themes.
 - UI improvement plan: layout/hierarchy polish, accessibility audit and visual QA.
 
 ## 1.0.11 — 2026-12-02

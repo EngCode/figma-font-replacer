@@ -144,6 +144,7 @@ export function InventoryTable({
                               type="button"
                               className="chip chip--warn chip--button"
                               aria-expanded={isExpanded}
+                              aria-label={`Show mixed runs for ${fontLabel(group.font)} (${group.mixedNodeIds.length} nodes)`}
                               title={`${group.mixedNodeIds.length} mixed nodes — show runs`}
                               onClick={() => setExpanded(isExpanded ? null : group.key)}
                             >
@@ -164,7 +165,12 @@ export function InventoryTable({
                       </td>
                       <td className="table__actions" data-label="Actions">
                         {firstNode ? (
-                          <button type="button" className="linkButton" onClick={() => onLocate(firstNode)}>
+                          <button
+                            type="button"
+                            className="linkButton"
+                            aria-label={`Locate ${fontLabel(group.font)}`}
+                            onClick={() => onLocate(firstNode)}
+                          >
                             Locate
                           </button>
                         ) : null}
@@ -185,6 +191,7 @@ export function InventoryTable({
                                       <button
                                         type="button"
                                         className="linkButton"
+                                        aria-label={`Show runs for ${nodeNames.get(nodeId) ?? nodeId}`}
                                         onClick={() => onInspect(nodeId)}
                                       >
                                         Show runs

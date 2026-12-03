@@ -10,6 +10,7 @@ import type {
   PluginSettings,
   ReplacementPlan,
   ScanScope,
+  ScanProgress,
   ScanSummary,
   SegmentOverride,
   StyleApplySummary,
@@ -59,6 +60,8 @@ export function App({ transport }: AppProps): JSX.Element {
   const [session, setSession] = useState<Session | null>(null);
   const [scan, setScan] = useState<ScanSummary | null>(null);
   const [busy, setBusy] = useState(false);
+  const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState<TabId>('inventory');
   const [error, setError] = useState<PluginError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,7 +94,15 @@ export function App({ transport }: AppProps): JSX.Element {
           break;
         case 'scanResult':
           setScan(response.summary);
+          setScanProgress(null);
           setBusy(false);
+          setAnnouncement(
+            `Scan finished: ${response.summary.groups.length} font${
+              response.summary.groups.length === 1 ? '' : 's'
+            } across ${response.summary.scannedTextNodes} text node${
+              response.summary.scannedTextNodes === 1 ? '' : 's'
+            }.`,
+          );
           break;
         case 'planResult':
           setPlan(response.plan);
@@ -100,10 +111,16 @@ export function App({ transport }: AppProps): JSX.Element {
           setApplyResult(null);
           setReportStatus(null);
           setBusy(false);
+          setAnnouncement(
+            `Plan ready: ${response.plan.totals.replace} to replace, ${response.plan.totals.skip} to skip.`,
+          );
           break;
         case 'applyResult':
           setApplyResult(response.summary);
           setBusy(false);
+          setAnnouncement(
+            `Apply finished: ${response.summary.changed} changed, ${response.summary.skipped} skipped, ${response.summary.failed} failed.`,
+          );
           if (response.summary.changed > 0) {
             // The inventory and plan describe the pre-apply document. Refresh it
             // so a second Apply cannot silently rewrite nodes that already changed.
@@ -130,6 +147,9 @@ export function App({ transport }: AppProps): JSX.Element {
         case 'styleApplyResult':
           setStyleResult(response.summary);
           setBusy(false);
+          setAnnouncement(
+            `Style apply finished: ${response.summary.updated} updated, ${response.summary.skipped} skipped, ${response.summary.failed} failed.`,
+          );
           if (response.summary.updated > 0) {
             transport.send({ type: 'listStyles' });
             if (scanRef.current) {
@@ -145,6 +165,9 @@ export function App({ transport }: AppProps): JSX.Element {
         case 'variableApplyResult':
           setVariableResult(response.summary);
           setBusy(false);
+          setAnnouncement(
+            `Variable apply finished: ${response.summary.updated} updated, ${response.summary.failed} failed.`,
+          );
           if (response.summary.updated > 0) {
             setVariablesLoading(true);
             transport.send({ type: 'listFontVariables' });
@@ -158,6 +181,7 @@ export function App({ transport }: AppProps): JSX.Element {
           setRunsByNode((current) => ({ ...current, [response.nodeId]: response.runs }));
           break;
         case 'scanProgress':
+          setScanProgress(response.progress.phase === 'done' ? null : response.progress);
           setBusy(response.progress.phase !== 'done');
           break;
         case 'notify':
@@ -167,6 +191,7 @@ export function App({ transport }: AppProps): JSX.Element {
         case 'error':
           pendingExportRef.current = null;
           setVariablesLoading(false);
+          setScanProgress(null);
           setError(response.error);
           setBusy(false);
           break;
@@ -321,10 +346,17 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const working = busy || variablesLoading;
   const workingLabel =
-    tab === 'variables' && variablesLoading ? 'Loading font variables…' : 'Working on your document…';
+    tab === 'variables' && variablesLoading
+      ? 'Loading font variables…'
+      : scanProgress && scanProgress.phase !== 'done'
+        ? `Scanning ${scanProgress.scanned}/${scanProgress.total} text nodes…`
+        : 'Working on your document…';
 
   return (
     <main className={`app${working ? ' app--busy' : ''}`}>
+      <div className="visuallyHidden" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
       <header className="app__header">
         <div className="app__brand">
           <span className="app__logo" aria-hidden="true">
@@ -359,7 +391,13 @@ export function App({ transport }: AppProps): JSX.Element {
         </div>
       ) : null}
 
-      <div className="app__body" aria-busy={working}>
+      <div
+        className="app__body"
+        id="tabpanel"
+        role="tabpanel"
+        aria-labelledby={`tab-${tab}`}
+        aria-busy={working}
+      >
         {!session ? (
           <div className="loading" role="status">
             Reading document…

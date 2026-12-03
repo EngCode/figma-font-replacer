@@ -61,6 +61,7 @@ export function MissingFontWizard({
                   <button
                     type="button"
                     className="linkButton"
+                    aria-label={`Ignore ${fontLabel(group.font)}`}
                     onClick={() => onToggleIgnored(group.key, true)}
                     disabled={busy}
                   >
@@ -121,6 +122,7 @@ export function MissingFontWizard({
                 <button
                   type="button"
                   className="linkButton"
+                  aria-label={`Unignore ${fontLabel(group.font)}`}
                   onClick={() => onToggleIgnored(group.key, false)}
                   disabled={busy}
                 >

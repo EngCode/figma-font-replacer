@@ -17,7 +17,7 @@
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 220/220 pass in 23 files
+- `pnpm test` - 225/225 pass in 24 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
 - `pnpm coverage` - 86.04% statements / 83.63% branches / 87.82% functions
@@ -87,7 +87,11 @@
 | Keyboard selection        | ✅ ArrowUp/Down, Enter and Escape work; options expose `family style` names |
 | Clear target              | ✅ compact picker clears back to "Keep as is"                               |
 | Empty search              | ✅ "No matching fonts" state                                                |
-| Unit coverage             | ✅ 4 new FontPicker specs; 220/220 pass; 86.04% statements                  |
+| Unit coverage             | ✅ 4 new FontPicker specs; 225/225 pass in 24 files; 86%+ statements       |
+| Accessibility             | ✅ tablist/tabpanel wiring, labelled row actions and combobox semantics    |
+| Keyboard-only flow        | ✅ scan → map → preview → apply covered by `ui/accessibility`              |
+| Live announcements        | ✅ one polite status region for scan, plan and apply outcomes              |
+| Contrast (fallbacks)      | ✅ text/link/badge pairs are at least 4.5:1 in light and dark themes       |
 
 ## Figma desktop pass (required before tagging)
 

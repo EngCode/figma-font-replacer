@@ -114,6 +114,7 @@ export function FontPicker({
       type="text"
       role="combobox"
       aria-label={accessibleLabel}
+      aria-haspopup="listbox"
       aria-expanded={open}
       aria-controls={listId}
       aria-autocomplete="list"

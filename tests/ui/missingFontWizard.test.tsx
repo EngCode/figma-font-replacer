@@ -75,7 +75,7 @@ describe('MissingFontWizard', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Ignore' }));
+    await user.click(screen.getByRole('button', { name: /^Ignore / }));
     expect(onToggle).toHaveBeenCalledWith('missing sans::regular', true);
 
     rerender(
@@ -91,7 +91,7 @@ describe('MissingFontWizard', () => {
     );
 
     expect(screen.getByText(/Every missing font is ignored/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Unignore' }));
+    await user.click(screen.getByRole('button', { name: /^Unignore / }));
     expect(onToggle).toHaveBeenLastCalledWith('missing sans::regular', false);
   });
 });

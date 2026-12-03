@@ -62,7 +62,7 @@ describe('ReplacePanel safety flows', () => {
     await user.click(screen.getByRole('button', { name: 'Scan now' }));
 
     expect(screen.getByText('Scanning the document…')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Working on your document…');
+    expect(screen.getByText('Working on your document…')).toBeInTheDocument();
 
     act(() => transport.emit({ type: 'scanResult', summary: SCAN }));
     expect(screen.queryByText('Scanning the document…')).not.toBeInTheDocument();

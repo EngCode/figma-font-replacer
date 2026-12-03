@@ -36,22 +36,33 @@ export function Tabs({ tabs, active, onChange }: TabsProps): JSX.Element {
   };
 
   return (
-    <div className="tabs" role="tablist" aria-label="Font Swap sections" ref={containerRef} onKeyDown={onKeyDown}>
+    <div
+      className="tabs"
+      role="tablist"
+      aria-label="Font Swap sections"
+      aria-orientation="horizontal"
+      ref={containerRef}
+      onKeyDown={onKeyDown}
+    >
       {tabs.map((tab) => {
         const selected = tab.id === active;
         return (
           <button
             key={tab.id}
+            id={`tab-${tab.id}`}
             type="button"
             role="tab"
             data-tab={tab.id}
             aria-selected={selected}
+            aria-controls="tabpanel"
             tabIndex={selected ? 0 : -1}
             className={`tabs__tab${selected ? ' tabs__tab--active' : ''}`}
             onClick={() => onChange(tab.id)}
           >
             {tab.label}
-            {typeof tab.badge === 'number' && tab.badge > 0 ? <span className="tabs__badge">{tab.badge}</span> : null}
+            {typeof tab.badge === 'number' && tab.badge > 0 ? (
+              <span className="tabs__badge">{tab.badge}</span>
+            ) : null}
           </button>
         );
       })}
