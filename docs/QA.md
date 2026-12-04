@@ -1,7 +1,8 @@
 # QA matrix and MVP sign-off (P5-T4)
 
 **Status:** automated suite, browser harness and owner-approved release complete for
-`v1.0.11`; the itemized Figma desktop table is still being recorded.
+`v1.0.11`; the itemized Figma desktop table is still being recorded. Visual evidence
+for `1.0.12` lives in [UI-QA.md](UI-QA.md).
 
 | Item          | Value                                                   |
 | ------------- | ------------------------------------------------------- |
@@ -17,7 +18,7 @@
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 225/225 pass in 24 files
+- `pnpm test` - 226/226 pass in 24 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
 - `pnpm coverage` - 86.04% statements / 83.63% branches / 87.82% functions
@@ -87,11 +88,15 @@
 | Keyboard selection        | ✅ ArrowUp/Down, Enter and Escape work; options expose `family style` names |
 | Clear target              | ✅ compact picker clears back to "Keep as is"                               |
 | Empty search              | ✅ "No matching fonts" state                                                |
-| Unit coverage             | ✅ 4 new FontPicker specs; 225/225 pass in 24 files; 86%+ statements       |
-| Accessibility             | ✅ tablist/tabpanel wiring, labelled row actions and combobox semantics    |
-| Keyboard-only flow        | ✅ scan → map → preview → apply covered by `ui/accessibility`              |
-| Live announcements        | ✅ one polite status region for scan, plan and apply outcomes              |
-| Contrast (fallbacks)      | ✅ text/link/badge pairs are at least 4.5:1 in light and dark themes       |
+| Unit coverage             | ✅ 4 new FontPicker specs; 226/226 pass in 24 files; 86%+ statements        |
+| Accessibility             | ✅ tablist/tabpanel wiring, labelled row actions and combobox semantics     |
+| Keyboard-only flow        | ✅ scan → map → preview → apply covered by `ui/accessibility`               |
+| Live announcements        | ✅ one polite status region for scan, plan and apply outcomes               |
+| Contrast (fallbacks)      | ✅ text/link/badge pairs are at least 4.5:1 in light and dark themes        |
+| Tab state                 | ✅ mappings and the plan survive switching tabs; regression test added      |
+| Visual QA harness         | ✅ `?fixture=` states: default, empty, long-names, many, mixed              |
+| Screenshot matrix         | ✅ all six tabs in light and dark; see [UI-QA.md](UI-QA.md)                 |
+| 360 px layout             | ✅ `/frame?width=360`: card tables, no horizontal overflow                  |
 
 ## Figma desktop pass (required before tagging)
 
@@ -126,15 +131,15 @@ Fill in before the release tag:
 
 ## P12 UI pass (2026-12-03, local)
 
-| Check | Result | Evidence |
-| ----- | ------ | -------- |
-| Searchable target pickers | ✅ implemented in `e1dbfa3` | `ui/fontPicker`, `ui/replacePanel`, `ui/stylesPanel` |
-| Intentional empty/busy state on every tab | ✅ implemented | shared `EmptyState`; `ui/replacePanel` asserts the pre-scan and scanning state |
-| Replace hierarchy | ✅ scan summary → choose targets → preview/apply | `ui/replacePanel` |
-| Busy announcement | ✅ global busy bar with spinner | `ui/replacePanel` role `status` assertion |
-| 360px / no clipped controls | ✅ CSS card tables and full-width controls | browser screenshot still owned by `FSW-262` |
-| Long font names at 720px | ✅ names wrap instead of truncating | inventory/mapping/style tables |
-| Light and dark themes | ✅ Figma tokens plus harness fallbacks | `prefers-color-scheme` token block |
+| Check                                     | Result                                           | Evidence                                                                       |
+| ----------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Searchable target pickers                 | ✅ implemented in `e1dbfa3`                      | `ui/fontPicker`, `ui/replacePanel`, `ui/stylesPanel`                           |
+| Intentional empty/busy state on every tab | ✅ implemented                                   | shared `EmptyState`; `ui/replacePanel` asserts the pre-scan and scanning state |
+| Replace hierarchy                         | ✅ scan summary → choose targets → preview/apply | `ui/replacePanel`                                                              |
+| Busy announcement                         | ✅ global busy bar with spinner                  | `ui/replacePanel` role `status` assertion                                      |
+| 360px / no clipped controls               | ✅ CSS card tables and full-width controls       | browser screenshot still owned by `FSW-262`                                    |
+| Long font names at 720px                  | ✅ names wrap instead of truncating              | inventory/mapping/style tables                                                 |
+| Light and dark themes                     | ✅ Figma tokens plus harness fallbacks           | `prefers-color-scheme` token block                                             |
 
 The browser screenshot matrix and `docs/UI-QA.md` checklist are the remaining P12-T4
 deliverable (`FSW-262`).

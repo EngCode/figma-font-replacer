@@ -12,10 +12,25 @@ if (!existsSync(HTML)) {
 }
 
 const server = createServer(async (req, res) => {
-  if (req.url === '/' || req.url === '/index.html') {
+  const requestUrl = new URL(req.url ?? '/', `http://127.0.0.1:${PORT}`);
+  const pathname = requestUrl.pathname;
+  if (pathname === '/' || pathname === '/index.html') {
     const html = await readFile(HTML, 'utf8');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(html);
+    return;
+  }
+  if (pathname === '/frame') {
+    const width = Math.min(720, Math.max(320, Number(requestUrl.searchParams.get('width') ?? 360)));
+    const fixture = requestUrl.searchParams.get('fixture') ?? 'default';
+    const theme = requestUrl.searchParams.get('theme') === 'dark' ? 'dark' : 'light';
+    const src = `/?fixture=${encodeURIComponent(fixture)}&theme=${theme}&mock=1`;
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(
+      `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Font Swap frame</title>` +
+        `<style>html,body{margin:0;background:#888}iframe{display:block;width:${width}px;height:640px;border:0;background:#fff}</style>` +
+        `</head><body><iframe title="Font Swap at ${width}px" src="${src}"></iframe></body></html>`,
+    );
     return;
   }
   res.writeHead(404, { 'content-type': 'text/plain' });
@@ -25,6 +40,8 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${PORT}/`;
   console.log(`[dev:ui] UI harness running at ${url}`);
+  console.log('[dev:ui] Fixtures: ?fixture=default|empty|long-names|many|mixed');
+  console.log('[dev:ui] Theme:    ?theme=light|dark');
   const cmd =
     process.platform === 'win32'
       ? `start "" "${url}"`

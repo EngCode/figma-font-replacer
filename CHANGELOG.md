@@ -18,6 +18,10 @@ UI improvements; started 2026-12-02.
 - Accessibility pass: tablist/tabpanel wiring, labelled table actions, combobox semantics and one polite live region for scan, plan and apply outcomes.
 - Keyboard-only integration test covers scan → map → preview → apply.
 - Contrast-safe fallback tokens for text, links, badges and destructive states in light and dark themes.
+- Browser harness fixtures for default, empty, long names, many fonts and mixed segments, selectable with `?fixture=` plus `?theme=light|dark`.
+- 360 px iframe harness (`/frame?width=360`) for the minimum Figma plugin width.
+- Light/dark screenshot matrix for all six tabs in `docs/screenshots/`, with the checklist in `docs/UI-QA.md` linked from QA and release docs.
+- Fixed: mappings and the active plan survive switching tabs instead of silently clearing the target pickers.
 - UI improvement plan: layout/hierarchy polish, accessibility audit and visual QA.
 
 ## 1.0.11 — 2026-12-02

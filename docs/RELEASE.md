@@ -7,10 +7,11 @@ allowed only after the Figma desktop table is complete.
 
 | Gate                        | State                                                         |
 | --------------------------- | ------------------------------------------------------------- |
-| Automated suite             | ✅ 220/220 pass                                               |
+| Automated suite             | ✅ 226/226 pass                                               |
 | Typecheck / lint / build    | ✅ pass                                                       |
 | Clean clone (`pnpm verify`) | ✅ CI green on `ec8e1f8`; rerun after future pushes           |
 | Browser harness pass        | ✅ scan, plan, segments, apply, report, styles, variables     |
+| Visual QA pass              | ✅ browser matrix in [UI-QA.md](UI-QA.md); desktop pass open  |
 | 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                        |
 | Figma desktop pass          | ⏳ itemized table pending (owner approved the 1.0.11 release) |
 | QA sign-off in `docs/QA.md` | ✅ owner-approved 2026-12-02; itemized table still open       |
@@ -24,6 +25,7 @@ Future work starts at **1.0.12**.
 - [ ] CI is green on the commit to tag.
 - [ ] `docs/QA.md` has a completed Figma desktop table with version, date and tester,
       or an explicit owner approval is recorded there.
+- [ ] `docs/UI-QA.md` screenshots are regenerated from the release commit.
 - [ ] No open `in_progress` Axiom task for this release scope.
 
 ## 2. Version check
@@ -49,13 +51,14 @@ pnpm bench           # optional: compare timings to docs/PERF.md
 
 The release workflow repeats typecheck/test/build. A local clean-clone run on
 2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 220 tests; CI is green on `ec8e1f8` and the `v1.0.11` release
+The current suite has 226 tests; CI is green on `ec8e1f8` and the `v1.0.11` release
 workflow repeats the same gates from the tag.
 
 ## 4. Manual Figma import
 
 - [ ] Import the clean-clone `manifest.json` in Figma desktop.
 - [ ] Run every row of the desktop table in [QA.md](QA.md).
+- [ ] Walk [UI-QA.md](UI-QA.md) at 720×560 and at 360 px in both themes.
 - [ ] Verify undo reverts the whole apply run in one step.
 - [ ] Verify the CSV opens correctly in a spreadsheet.
 - [ ] Record the Figma version, date and result in `docs/QA.md`.

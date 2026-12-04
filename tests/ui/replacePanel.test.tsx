@@ -69,6 +69,21 @@ describe('ReplacePanel safety flows', () => {
     expect(screen.getByText('Choose targets')).toBeInTheDocument();
   });
 
+  it('keeps the chosen mapping and plan when switching tabs', async () => {
+    const { transport, user } = await openScannedReplace();
+    await mapAndPreview(transport, user);
+    emit(transport, { replace: 2 });
+
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
+    await user.click(screen.getByRole('tab', { name: 'Replace' }));
+
+    expect(screen.getByRole('combobox', { name: 'Target font for Inter Regular' })).toHaveValue(
+      'Poppins Bold',
+    );
+    expect(screen.getByLabelText('Plan preview')).toHaveTextContent('2 to replace');
+    expect(screen.getByRole('button', { name: /apply 2 changes/i })).toBeEnabled();
+  });
+
   it('invalidates the plan when a target mapping changes', async () => {
     const { transport, user } = await openScannedReplace();
     await mapAndPreview(transport, user);

@@ -305,8 +305,9 @@ Legend: **Axiom** = tracker id (`node "$HOME/.config/opencode/skills/axiom-tasks
 T2 (`FSW-260`) adds the shared empty/busy state, a global busy bar, the Replace
 summary/step hierarchy, grouped Settings and 360px card-style tables. T3 (`FSW-261`)
 adds the tablist/tabpanel wiring, unique row-action labels, a single live region for
-scan/plan/apply outcomes and a keyboard-only end-to-end test. Automated suite is
-225/225. Screenshot capture and the `docs/UI-QA.md` pass remain with T4.
+scan/plan/apply outcomes and a keyboard-only end-to-end test. T4 (`FSW-262`) adds the
+five harness fixtures, light/dark screenshots for every tab, the 360px frame and
+`docs/UI-QA.md` linked from QA and release docs. Automated suite is 226/226.
 
 ### 5.1 Live Axiom mapping (incomplete work only)
 

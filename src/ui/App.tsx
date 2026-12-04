@@ -451,25 +451,27 @@ export function App({ transport }: AppProps): JSX.Element {
           </>
         ) : null}
 
-        {session && tab === 'replace' ? (
-          <Panel
-            title="Replace fonts"
-            hint="Map source fonts to a target, preview the plan, then apply in one undoable step."
-          >
-            <ReplacePanel
-              fonts={session.fonts}
-              scan={scan}
-              plan={plan}
-              result={applyResult}
-              busy={busy}
-              ignoredFontKeys={session.settings.ignoredFontKeys}
-              onToggleIgnored={toggleIgnored}
-              onScan={onRescan}
-              onPlan={onPlan}
-              onApply={onApply}
-              onReset={resetReplace}
-            />
-          </Panel>
+        {session ? (
+          <div hidden={tab !== 'replace'}>
+            <Panel
+              title="Replace fonts"
+              hint="Map source fonts to a target, preview the plan, then apply in one undoable step."
+            >
+              <ReplacePanel
+                fonts={session.fonts}
+                scan={scan}
+                plan={plan}
+                result={applyResult}
+                busy={busy}
+                ignoredFontKeys={session.settings.ignoredFontKeys}
+                onToggleIgnored={toggleIgnored}
+                onScan={onRescan}
+                onPlan={onPlan}
+                onApply={onApply}
+                onReset={resetReplace}
+              />
+            </Panel>
+          </div>
         ) : null}
 
         {session && tab === 'styles' ? (
