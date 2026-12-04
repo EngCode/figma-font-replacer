@@ -143,6 +143,11 @@ locked node, an instance override, a hidden node, a missing font and a style-lin
 node. Use it for layout, empty/loading/error states, keyboard navigation and quick
 behaviour checks without touching a real file.
 
+Switch states with `?fixture=default|empty|long-names|many|mixed`, force a theme with
+`&theme=light|dark`, or open `/frame?width=360&fixture=long-names` for the minimum plugin
+width. The screenshot matrix and walkthrough live in
+[`docs/UI-QA.md`](docs/UI-QA.md).
+
 ---
 
 ## How it works
@@ -534,5 +539,6 @@ These are intentional, not bugs:
 - [`docs/VERSIONS.md`](docs/VERSIONS.md) — patch release map by task group.
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes per patch.
 - [`docs/QA.md`](docs/QA.md) — smoke matrix, harness results and desktop sign-off.
+- [`docs/UI-QA.md`](docs/UI-QA.md) — visual harness fixtures, screenshots and checklist.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
 - [`docs/PERF.md`](docs/PERF.md) — 1k/5k benchmarks and budgets.
