@@ -4,21 +4,21 @@
 `v1.0.1` upward; `v1.0.11` is the latest release and `v1.0.12` is in progress. Future
 work continues within the `1.x` line up to `v1.9.15`.
 
-| Version  | Axiom tasks         | Scope                                                                 | Commit(s)                       | State               |
-| -------- | ------------------- | --------------------------------------------------------------------- | ------------------------------- | ------------------- |
-| `1.0.0`  | baseline            | Stable MVP core                                                       | `790b960`                       | stable baseline     |
-| `1.0.1`  | `FSW-252`           | Safety: stale-plan guard, locked/style policies, confirmation, rescan | `9e75e02`                       | released in 1.0.11  |
-| `1.0.2`  | `FSW-253`           | UI safety tests, jsdom tooling, coverage baseline                     | `6219585`                       | released in 1.0.11  |
-| `1.0.3`  | `FSW-235`           | Audit report model, clipboard, RFC 4180 CSV                           | `dd50548`                       | released in 1.0.11  |
-| `1.0.4`  | `FSW-236`           | QA matrix, release checklist, docs sync                               | `293efa0`                       | released in 1.0.11  |
-| `1.0.5`  | `FSW-237`–`FSW-239` | Segment resolver, range apply, segment review UI                      | `219b0f5`, `fe0f162`, `a1710f1` | released in 1.0.11  |
-| `1.0.6`  | `FSW-240`–`FSW-242` | Substitute scorer, missing-font wizard, ignore list                   | `75aac07`, `56ebe98`, `e37c468` | released in 1.0.11  |
-| `1.0.7`  | `FSW-243`–`FSW-244` | Local style planner/apply and Styles tab                              | `bf3ea2e`, `a64f040`            | released in 1.0.11  |
-| `1.0.8`  | `FSW-245`–`FSW-246` | Binding-driven variables and Variables tab                            | `f6b2835`, `0902e6a`            | released in 1.0.11  |
-| `1.0.9`  | `FSW-247`–`FSW-248` | Instance policies, scope selector, grouped results                    | `4ef5c2c`, `16ec121`            | released in 1.0.11  |
-| `1.0.10` | `FSW-249`           | 1k/5k benchmark and performance budgets                               | `455572a`                       | released in 1.0.11  |
-| `1.0.11` | `FSW-250`           | v1.0 docs, changelog, release build, desktop QA                       | `441a7b9`                       | released 2026-12-02 |
-| `1.0.12` | `FSW-259`-`FSW-262` | Searchable font-family select and UI improvements                     | `e1dbfa3`, `b7d6608`, `0081e1b` | in progress         |
+| Version  | Axiom tasks         | Scope                                                                 | Commit(s)                                  | State               |
+| -------- | ------------------- | --------------------------------------------------------------------- | ------------------------------------------ | ------------------- |
+| `1.0.0`  | baseline            | Stable MVP core                                                       | `790b960`                                  | stable baseline     |
+| `1.0.1`  | `FSW-252`           | Safety: stale-plan guard, locked/style policies, confirmation, rescan | `9e75e02`                                  | released in 1.0.11  |
+| `1.0.2`  | `FSW-253`           | UI safety tests, jsdom tooling, coverage baseline                     | `6219585`                                  | released in 1.0.11  |
+| `1.0.3`  | `FSW-235`           | Audit report model, clipboard, RFC 4180 CSV                           | `dd50548`                                  | released in 1.0.11  |
+| `1.0.4`  | `FSW-236`           | QA matrix, release checklist, docs sync                               | `293efa0`                                  | released in 1.0.11  |
+| `1.0.5`  | `FSW-237`–`FSW-239` | Segment resolver, range apply, segment review UI                      | `219b0f5`, `fe0f162`, `a1710f1`            | released in 1.0.11  |
+| `1.0.6`  | `FSW-240`–`FSW-242` | Substitute scorer, missing-font wizard, ignore list                   | `75aac07`, `56ebe98`, `e37c468`            | released in 1.0.11  |
+| `1.0.7`  | `FSW-243`–`FSW-244` | Local style planner/apply and Styles tab                              | `bf3ea2e`, `a64f040`                       | released in 1.0.11  |
+| `1.0.8`  | `FSW-245`–`FSW-246` | Binding-driven variables and Variables tab                            | `f6b2835`, `0902e6a`                       | released in 1.0.11  |
+| `1.0.9`  | `FSW-247`–`FSW-248` | Instance policies, scope selector, grouped results                    | `4ef5c2c`, `16ec121`                       | released in 1.0.11  |
+| `1.0.10` | `FSW-249`           | 1k/5k benchmark and performance budgets                               | `455572a`                                  | released in 1.0.11  |
+| `1.0.11` | `FSW-250`           | v1.0 docs, changelog, release build, desktop QA                       | `441a7b9`                                  | released 2026-12-02 |
+| `1.0.12` | `FSW-259`-`FSW-262` | Searchable font-family select and UI improvements                     | `e1dbfa3`, `b7d6608`, `0081e1b`, `44e5749` | QA pending          |
 
 ## Future numbering
 
