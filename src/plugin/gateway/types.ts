@@ -1,6 +1,7 @@
 import type {
   DocumentInfo,
   FontRef,
+  FontVariableField,
   FontVariablesSnapshot,
   PluginSettings,
   ScanScope,
@@ -58,6 +59,16 @@ export interface FontGateway {
   readRuns(nodeId: string): Promise<TextRun[] | null>;
   setNodeFont(nodeId: string, font: FontRef): Promise<void>;
   setNodeRangeFont(nodeId: string, start: number, end: number, font: FontRef): Promise<void>;
+  /** Binds a font-field variable on the whole node. */
+  setNodeBoundVariable(nodeId: string, field: FontVariableField, variableId: string): Promise<void>;
+  /** Binds a font-field variable on one character range. */
+  setNodeRangeBoundVariable(
+    nodeId: string,
+    start: number,
+    end: number,
+    field: FontVariableField,
+    variableId: string,
+  ): Promise<void>;
   selectAndZoom(nodeId: string): Promise<void>;
 
   listTextStyles(): Promise<TextStyleInfo[]>;

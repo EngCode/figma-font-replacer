@@ -94,6 +94,13 @@ export class FakeGateway implements FontGateway {
   readonly undoLabels: string[] = [];
   readonly resizes: Array<{ width: number; height: number }> = [];
   readonly variableWrites: Array<{ variableId: string; modeId: string; value: string | number }> = [];
+  readonly variableBindings: Array<{
+    nodeId: string;
+    field: FontVariableField;
+    variableId: string;
+    start?: number;
+    end?: number;
+  }> = [];
   selectedIds: string[];
   settings: PluginSettings | null;
 
@@ -275,6 +282,67 @@ export class FakeGateway implements FontGateway {
     this.writes.push({ kind: 'range', nodeId, font, start, end });
   }
 
+  private findVariable(variableId: string): FakeVariableSpec | null {
+    for (const collection of this.variableCollections) {
+      const variable = collection.variables.find((candidate) => candidate.id === variableId);
+      if (variable) return variable;
+    }
+    return null;
+  }
+
+  private validateVariableTarget(variableId: string, field: FontVariableField): FakeVariableSpec {
+    const variable = this.findVariable(variableId);
+    if (!variable) {
+      throw new GatewayError('variable-not-found', `Variable "${variableId}" no longer exists.`);
+    }
+    const expected = field === 'fontWeight' ? 'FLOAT' : 'STRING';
+    if (variable.resolvedType !== expected) {
+      throw new GatewayError(
+        'variable-unsupported',
+        `Variable "${variable.name}" is ${variable.resolvedType}; ${field} requires ${expected}.`,
+      );
+    }
+    return variable;
+  }
+
+  async setNodeBoundVariable(
+    nodeId: string,
+    field: FontVariableField,
+    variableId: string,
+  ): Promise<void> {
+    const found = this.locate(this.tree, nodeId, false);
+    if (!found || found.node.type !== 'TEXT' || !found.node.text) {
+      throw new GatewayError('node-deleted', `Text node "${nodeId}" no longer exists.`);
+    }
+    if (found.node.text.locked) {
+      throw new GatewayError('node-locked', `Text node "${found.node.name}" is locked.`);
+    }
+    this.validateVariableTarget(variableId, field);
+    found.node.text.boundVariables = {
+      ...(found.node.text.boundVariables ?? {}),
+      [field]: [variableId],
+    };
+    this.variableBindings.push({ nodeId, field, variableId });
+  }
+
+  async setNodeRangeBoundVariable(
+    nodeId: string,
+    start: number,
+    end: number,
+    field: FontVariableField,
+    variableId: string,
+  ): Promise<void> {
+    const found = this.locate(this.tree, nodeId, false);
+    if (!found || found.node.type !== 'TEXT' || !found.node.text) {
+      throw new GatewayError('node-deleted', `Text node "${nodeId}" no longer exists.`);
+    }
+    if (found.node.text.locked) {
+      throw new GatewayError('node-locked', `Text node "${found.node.name}" is locked.`);
+    }
+    this.validateVariableTarget(variableId, field);
+    this.variableBindings.push({ nodeId, field, variableId, start, end });
+  }
+
   async selectAndZoom(nodeId: string): Promise<void> {
     this.selectedIds = [nodeId];
   }
@@ -323,20 +391,20 @@ export class FakeGateway implements FontGateway {
 
     for (const collection of this.variableCollections) {
       for (const variable of collection.variables) {
-        const fields = fieldsByVariable.get(variable.id);
-        if (!fields || fields.size === 0) {
-          unsupported.push({
-            id: variable.id,
-            name: variable.name,
-            resolvedType: variable.resolvedType,
-            reason: 'not-bound-to-font',
-          });
-          continue;
-        }
+        const fields = fieldsByVariable.get(variable.id) ?? new Set<FontVariableField>();
         const supported = [...fields].every((field) =>
           field === 'fontWeight' ? variable.resolvedType === 'FLOAT' : variable.resolvedType === 'STRING',
         );
         if (!supported) {
+          unsupported.push({
+            id: variable.id,
+            name: variable.name,
+            resolvedType: variable.resolvedType,
+            reason: 'unsupported-type',
+          });
+          continue;
+        }
+        if (variable.resolvedType !== 'STRING' && variable.resolvedType !== 'FLOAT') {
           unsupported.push({
             id: variable.id,
             name: variable.name,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AuditReport, ReplacementPlan, ScanSummary } from '../src/shared/contracts';
 import { auditFilename, buildAuditReport, renderAuditCsv, renderAuditText } from '../src/shared/report';
+import { FAMILY_ONLY_TARGET } from './helpers';
 
 const report: AuditReport = {
   scope: 'page',
@@ -61,6 +62,30 @@ describe('renderAuditText', () => {
     expect(text).toContain('Missing fonts');
     expect(text).toContain('Mixed-font nodes: 1');
     expect(text).not.toContain('2026-12-01');
+  });
+
+  it('renders variable targets in text and CSV reports', () => {
+    const variableReport: AuditReport = {
+      ...report,
+      mappings: [{ fromKey: 'inter::regular', to: FAMILY_ONLY_TARGET }],
+      entries: [
+        {
+          nodeId: 'n3',
+          nodeName: 'Themed',
+          from: [{ family: 'Inter', style: 'Regular' }],
+          to: FAMILY_ONLY_TARGET,
+          action: 'replace',
+          wholeNode: true,
+          ranges: [{ start: 0, end: 5 }],
+        },
+      ],
+      totals: { total: 1, replace: 1, skip: 0 },
+    };
+
+    const text = renderAuditText(variableReport);
+    expect(text).toContain('Variables (family “font/family”)');
+    const csv = renderAuditCsv(variableReport);
+    expect(csv).toContain('Variables (family “font/family”)');
   });
 
   it('is deterministic regardless of entry and mapping order', () => {

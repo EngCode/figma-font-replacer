@@ -10,6 +10,7 @@ import type {
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { describeSkipReason, filterPlanByNodeIds } from '../../shared/planner';
+import { targetLabel } from '../../shared/target';
 import { FontPicker } from './FontPicker';
 import { EmptyState } from './EmptyState';
 import { SegmentReview } from './SegmentReview';
@@ -460,7 +461,7 @@ export function ReplacePanel({
                     <span className="plan__change">
                       {entry.from.map(fontLabel).join(', ') || '—'} →{' '}
                       {entry.to
-                        ? fontLabel(entry.to)
+                        ? targetLabel(entry.to)
                         : entry.rangeTargets && entry.rangeTargets.length > 0
                           ? `${entry.rangeTargets.length} targets`
                           : '—'}

@@ -9,7 +9,7 @@ import {
   readFontList,
 } from '../src/shared/messages';
 import { makeFontKey } from '../src/shared/fontKey';
-import { AVAILABLE_FONTS, INTER_REGULAR, POPPINS_BOLD, planEntry, testPlan } from './helpers';
+import { AVAILABLE_FONTS, FAMILY_ONLY_TARGET, FAMILY_VARIABLE, FULL_VARIABLE_TARGET, INTER_REGULAR, POPPINS_BOLD, planEntry, testPlan, WEIGHT_VARIABLE } from './helpers';
 
 describe('parseUiRequest', () => {
   it('accepts stateless requests', () => {
@@ -58,6 +58,55 @@ describe('parseUiRequest', () => {
     expect(parseUiRequest({ type: 'plan', mode: 'nope', scope: 'page', mappings: [] }).ok).toBe(false);
     expect(
       parseUiRequest({ type: 'plan', mode: 'pairwise', scope: 'page', mappings: [{ fromKey: '' }] }).ok,
+    ).toBe(false);
+  });
+
+  it('accepts font and variable replacement targets and rejects invalid variable sets', () => {
+    const withFont = parseUiRequest({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [{ fromKey: makeFontKey(INTER_REGULAR), to: POPPINS_BOLD }],
+    });
+    expect(withFont.ok).toBe(true);
+
+    const withVariables = parseUiRequest({
+      type: 'plan',
+      mode: 'pairwise',
+      scope: 'page',
+      mappings: [
+        { fromKey: makeFontKey(INTER_REGULAR), to: FAMILY_ONLY_TARGET },
+        { fromKey: 'inter::bold', to: FULL_VARIABLE_TARGET },
+      ],
+    });
+    expect(withVariables.ok).toBe(true);
+
+    // A variable target needs at least one field.
+    expect(
+      parseUiRequest({
+        type: 'plan',
+        mode: 'pairwise',
+        scope: 'page',
+        mappings: [{ fromKey: makeFontKey(INTER_REGULAR), to: { kind: 'variables' } }],
+      }).ok,
+    ).toBe(false);
+
+    // Family/style need STRING and weight needs FLOAT.
+    expect(
+      parseUiRequest({
+        type: 'plan',
+        mode: 'pairwise',
+        scope: 'page',
+        mappings: [{ fromKey: makeFontKey(INTER_REGULAR), to: { kind: 'variables', family: WEIGHT_VARIABLE } }],
+      }).ok,
+    ).toBe(false);
+    expect(
+      parseUiRequest({
+        type: 'plan',
+        mode: 'pairwise',
+        scope: 'page',
+        mappings: [{ fromKey: makeFontKey(INTER_REGULAR), to: { kind: 'variables', weight: FAMILY_VARIABLE } }],
+      }).ok,
     ).toBe(false);
   });
 

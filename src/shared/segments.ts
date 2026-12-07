@@ -1,5 +1,14 @@
-import type { FontKey, FontRef, Mapping, RangePlan, SegmentOverride, TextRun } from './contracts';
+import type {
+  FontKey,
+  FontRef,
+  Mapping,
+  RangePlan,
+  ReplacementTarget,
+  SegmentOverride,
+  TextRun,
+} from './contracts';
 import { makeFontKey } from './fontKey';
+import { isVariableTarget, targetKey } from './target';
 
 /**
  * Pure per-range resolution for mixed-font nodes (P6).
@@ -20,13 +29,13 @@ export interface ResolvedSegment {
   font: FontRef;
   text: string;
   /** Intended target when the segment resolves to a replacement or a skipped target. */
-  target: FontRef | null;
+  target: ReplacementTarget | null;
   action: 'replace' | 'skip';
   reason?: SegmentSkipReason;
 }
 
 export interface SegmentTargetRanges {
-  target: FontRef;
+  target: ReplacementTarget;
   /** Adjacent ranges with this target, sorted and coalesced. */
   ranges: RangePlan[];
 }
@@ -65,7 +74,7 @@ interface FontRun {
 interface NormalizedOverride {
   start: number;
   end: number;
-  to: FontRef | null;
+  to: ReplacementTarget | null;
 }
 
 function finiteInt(value: number): boolean {
@@ -158,8 +167,8 @@ function normalizeOverrides(overrides: SegmentOverride[], limit: number): Normal
     .sort((a, b) => (a.start === b.start ? a.end - b.end : a.start - b.start));
 }
 
-function targetMap(mappings: Mapping[]): Map<FontKey, FontRef> {
-  const targets = new Map<FontKey, FontRef>();
+function targetMap(mappings: Mapping[]): Map<FontKey, ReplacementTarget> {
+  const targets = new Map<FontKey, ReplacementTarget>();
   for (const mapping of mappings) {
     if (!targets.has(mapping.fromKey)) targets.set(mapping.fromKey, mapping.to);
   }
@@ -221,7 +230,7 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
     }
 
     replaceCharacters += length;
-    const key = makeFontKey(segment.target);
+    const key = targetKey(segment.target);
     let group = replacements.get(key);
     if (!group) {
       group = { target: segment.target, ranges: [] };
@@ -264,23 +273,27 @@ export function resolveSegments(input: ResolveSegmentsInput): SegmentResolution 
         continue;
       }
 
-      const targetKey = makeFontKey(target);
-      if (targetKey === sourceKey) {
-        add({ start, end, font: run.font, text, target, action: 'skip', reason: 'already-target' });
-        continue;
-      }
+      // Variable targets do not name a font, so "already target" and target-font
+      // availability only apply to literal font replacements.
+      if (!isVariableTarget(target)) {
+        const fontKey = makeFontKey(target);
+        if (fontKey === sourceKey) {
+          add({ start, end, font: run.font, text, target, action: 'skip', reason: 'already-target' });
+          continue;
+        }
 
-      if (ignored.has(targetKey) || (available && !available.has(targetKey))) {
-        add({
-          start,
-          end,
-          font: run.font,
-          text,
-          target,
-          action: 'skip',
-          reason: 'missing-target-font',
-        });
-        continue;
+        if (ignored.has(fontKey) || (available && !available.has(fontKey))) {
+          add({
+            start,
+            end,
+            font: run.font,
+            text,
+            target,
+            action: 'skip',
+            reason: 'missing-target-font',
+          });
+          continue;
+        }
       }
 
       add({ start, end, font: run.font, text, target, action: 'replace' });

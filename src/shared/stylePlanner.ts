@@ -9,6 +9,7 @@ import type {
   TextStyleInfo,
 } from './contracts';
 import { makeFontKey } from './fontKey';
+import { targetFont } from './target';
 
 /**
  * Pure style-level planner (P8-T1). Kept separate from node rewrites: updating
@@ -30,7 +31,9 @@ function compareText(a: string, b: string): number {
 export function planStyleUpdates(input: PlanStyleUpdatesInput): StyleUpdatePlan {
   const targets = new Map<FontKey, FontRef>();
   for (const mapping of input.mappings) {
-    if (!targets.has(mapping.fromKey)) targets.set(mapping.fromKey, mapping.to);
+    // Text styles only support literal fonts; variable targets stay in Replace.
+    const target = targetFont(mapping.to);
+    if (target && !targets.has(mapping.fromKey)) targets.set(mapping.fromKey, target);
   }
   const ignored = new Set(input.ignoredFontKeys ?? []);
   const available = new Set(input.availableFonts.map(makeFontKey).filter((key) => !ignored.has(key)));

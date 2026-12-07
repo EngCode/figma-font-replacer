@@ -3,10 +3,17 @@ import type {
   ApplySummary,
   FontKey,
   FontRef,
+  RangePlan,
   ReplacementPlan,
   ReplacementPlanEntry,
+  ReplacementTarget,
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
+import {
+  bindableField,
+  isVariableTarget,
+  variableTargetBindings,
+} from '../../shared/target';
 import { GatewayError, type FontGateway } from '../gateway/types';
 
 export interface ApplyOptions {
@@ -34,6 +41,51 @@ function toApplyError(entry: ReplacementPlanEntry, error: unknown): ApplyError {
   return { nodeId: entry.nodeId, nodeName: entry.nodeName, code, message: errorMessage(error) };
 }
 
+/** Literal fonts an entry needs loaded; variable targets need no font load. */
+function literalTargets(entry: ReplacementPlanEntry): FontRef[] {
+  const out: FontRef[] = [];
+  if (entry.to && !isVariableTarget(entry.to)) out.push(entry.to);
+  for (const range of entry.rangeTargets ?? []) {
+    if (!isVariableTarget(range.to)) out.push(range.to);
+  }
+  return out;
+}
+
+function entryTargets(entry: ReplacementPlanEntry): ReplacementTarget[] {
+  if (entry.rangeTargets && entry.rangeTargets.length > 0) {
+    return entry.rangeTargets.map((range) => range.to);
+  }
+  return entry.to ? [entry.to] : [];
+}
+
+/** Writes one target on a whole node or a range, literal or variable-driven. */
+async function writeTarget(
+  gateway: FontGateway,
+  nodeId: string,
+  target: ReplacementTarget,
+  range?: RangePlan,
+): Promise<void> {
+  if (!isVariableTarget(target)) {
+    if (range) await gateway.setNodeRangeFont(nodeId, range.start, range.end, target);
+    else await gateway.setNodeFont(nodeId, target);
+    return;
+  }
+
+  for (const { field, binding } of variableTargetBindings(target)) {
+    if (range) {
+      await gateway.setNodeRangeBoundVariable(
+        nodeId,
+        range.start,
+        range.end,
+        bindableField(field),
+        binding.id,
+      );
+    } else {
+      await gateway.setNodeBoundVariable(nodeId, bindableField(field), binding.id);
+    }
+  }
+}
+
 /**
  * Applies a plan to the document.
  *
@@ -59,10 +111,7 @@ export async function applyPlan(
   const targets = new Map<FontKey, FontRef>();
   for (const entry of plan.entries) {
     if (entry.action !== 'replace') continue;
-    if (entry.to) targets.set(makeFontKey(entry.to), entry.to);
-    for (const range of entry.rangeTargets ?? []) {
-      targets.set(makeFontKey(range.to), range.to);
-    }
+    for (const font of literalTargets(entry)) targets.set(makeFontKey(font), font);
   }
 
   const loadFailures = new Map<FontKey, string>();
@@ -88,19 +137,14 @@ export async function applyPlan(
       continue;
     }
 
-    const entryTargets =
-      entry.rangeTargets && entry.rangeTargets.length > 0
-        ? entry.rangeTargets.map((range) => range.to)
-        : entry.to
-          ? [entry.to]
-          : [];
-    if (entryTargets.length === 0) {
+    const targetsForEntry = entryTargets(entry);
+    if (targetsForEntry.length === 0) {
       skipped += 1;
       options.onProgress?.(done, plan.entries.length);
       continue;
     }
 
-    const loadFailure = entryTargets
+    const loadFailure = literalTargets(entry)
       .map((font) => loadFailures.get(makeFontKey(font)))
       .find((message): message is string => message !== undefined);
     if (loadFailure) {
@@ -144,14 +188,14 @@ export async function applyPlan(
 
       if (canWrite) {
         if (entry.wholeNode && entry.to) {
-          await gateway.setNodeFont(entry.nodeId, entry.to);
+          await writeTarget(gateway, entry.nodeId, entry.to);
         } else if (entry.rangeTargets && entry.rangeTargets.length > 0) {
           for (const range of entry.rangeTargets) {
-            await gateway.setNodeRangeFont(entry.nodeId, range.start, range.end, range.to);
+            await writeTarget(gateway, entry.nodeId, range.to, range);
           }
         } else if (entry.to) {
           for (const range of entry.ranges) {
-            await gateway.setNodeRangeFont(entry.nodeId, range.start, range.end, entry.to);
+            await writeTarget(gateway, entry.nodeId, entry.to, range);
           }
         }
         changed += 1;

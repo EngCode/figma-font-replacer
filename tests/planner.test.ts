@@ -8,7 +8,18 @@ import {
   filterPlanByNodeIds,
   planEntriesByAction,
 } from '../src/shared/planner';
-import { AVAILABLE_FONTS, INTER_BOLD, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD } from './helpers';
+import {
+  AVAILABLE_FONTS,
+  FAMILY_ONLY_TARGET,
+  FAMILY_VARIABLE,
+  FULL_VARIABLE_TARGET,
+  INTER_BOLD,
+  INTER_REGULAR,
+  MISSING_SANS,
+  POPPINS_BOLD,
+  STYLE_VARIABLE,
+  WEIGHT_VARIABLE,
+} from './helpers';
 
 function node(overrides: Partial<TextNodeSnapshot> = {}): TextNodeSnapshot {
   return {
@@ -61,6 +72,58 @@ describe('buildPlan', () => {
       wholeNode: true,
       ranges: [{ start: 0, end: 7 }],
     });
+  });
+
+  it('plans a partial variable target without treating it as a missing font', () => {
+    const result = plan([node()], {
+      mappings: [{ fromKey: interKey, to: FAMILY_ONLY_TARGET }],
+      availableFonts: [],
+    });
+
+    expect(result.totals).toEqual({ total: 1, replace: 1, skip: 0 });
+    expect(result.entries.at(0)).toMatchObject({
+      action: 'replace',
+      to: FAMILY_ONLY_TARGET,
+      wholeNode: true,
+    });
+  });
+
+  it('plans full family, style and weight variable targets', () => {
+    const result = plan([node()], {
+      mappings: [{ fromKey: interKey, to: FULL_VARIABLE_TARGET }],
+    });
+
+    expect(result.entries.at(0)).toMatchObject({ action: 'replace', to: FULL_VARIABLE_TARGET });
+  });
+
+  it('keeps variable targets on mixed-node ranges', () => {
+    const mixed = node({
+      characterCount: 6,
+      fonts: [INTER_REGULAR, INTER_BOLD],
+      isMixed: true,
+    });
+    const runs = [
+      { start: 0, end: 3, font: INTER_REGULAR, text: 'abc' },
+      { start: 3, end: 6, font: INTER_BOLD, text: 'def' },
+    ];
+    const result = plan([mixed], {
+      mappings: [
+        { fromKey: 'inter::regular', to: { kind: 'variables', family: FAMILY_VARIABLE } },
+        { fromKey: 'inter::bold', to: { kind: 'variables', style: STYLE_VARIABLE, weight: WEIGHT_VARIABLE } },
+      ],
+      runsByNode: { n1: runs },
+    });
+
+    expect(result.entries.at(0)).toMatchObject({
+      action: 'replace',
+      wholeNode: false,
+      to: null,
+      rangeTargets: [
+        { start: 0, end: 3, to: { kind: 'variables', family: FAMILY_VARIABLE } },
+        { start: 3, end: 6, to: { kind: 'variables', style: STYLE_VARIABLE, weight: WEIGHT_VARIABLE } },
+      ],
+    });
+    expect(result.totals).toEqual({ total: 1, replace: 1, skip: 0 });
   });
 
   it('skips mixed nodes until P6', () => {

@@ -16,6 +16,32 @@ export interface FontRef {
 /** Normalised key for a font: `family::style` (see fontKey.ts). */
 export type FontKey = string;
 
+/** A workspace variable that can drive one font field. */
+export interface VariableBinding {
+  id: string;
+  name: string;
+  collectionId: string;
+  collectionName: string;
+  resolvedType: string;
+}
+
+/**
+ * Variable-driven replacement target. Family and style bind STRING variables,
+ * weight binds a FLOAT variable, and at least one field must be selected.
+ */
+export interface VariableTarget {
+  kind: 'variables';
+  family?: VariableBinding;
+  style?: VariableBinding;
+  weight?: VariableBinding;
+}
+
+/**
+ * A mapping can replace a source font with a literal font or with one or more
+ * variable bindings. Variable targets are discriminated by `kind`.
+ */
+export type ReplacementTarget = FontRef | VariableTarget;
+
 export type ScanScope = 'selection' | 'page' | 'file';
 
 export type PlanMode = 'pairwise' | 'consolidate';
@@ -133,7 +159,7 @@ export interface ScanProgress {
 /** One user-authored source -> target rule. */
 export interface Mapping {
   fromKey: FontKey;
-  to: FontRef;
+  to: ReplacementTarget;
 }
 
 /** Character range to rewrite, in code-unit offsets. */
@@ -144,7 +170,7 @@ export interface RangePlan {
 
 /** One range with its own target font, used when a mixed node has several targets. */
 export interface RangeTarget extends RangePlan {
-  to: FontRef;
+  to: ReplacementTarget;
 }
 
 /** A resolved mixed-node segment shown in the review editor. */
@@ -154,7 +180,7 @@ export interface PlanSegment {
   font: FontRef;
   text: string;
   /** Intended target, or null when this range stays untouched. */
-  to: FontRef | null;
+  to: ReplacementTarget | null;
   action: 'replace' | 'skip';
   excluded: boolean;
   reason?: SkipReason;
@@ -164,14 +190,14 @@ export interface PlanSegment {
 export interface SegmentOverride {
   start: number;
   end: number;
-  to: FontRef | null;
+  to: ReplacementTarget | null;
 }
 
 export interface ReplacementPlanEntry {
   nodeId: string;
   nodeName: string;
   from: FontRef[];
-  to: FontRef | null;
+  to: ReplacementTarget | null;
   action: ReplacementAction;
   reason?: SkipReason;
   /** Whole-node replace (set `fontName`) vs. per-range rewrite (P6+). */

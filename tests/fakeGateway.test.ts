@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FakeGateway, type FakeNodeSpec } from '../src/plugin/gateway/fakeGateway';
 import { GatewayError } from '../src/plugin/gateway/types';
-import { AVAILABLE_FONTS, INTER_BOLD, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD } from './helpers';
+import { AVAILABLE_FONTS, FAMILY_VARIABLE, INTER_BOLD, INTER_REGULAR, MISSING_SANS, POPPINS_BOLD, WEIGHT_VARIABLE } from './helpers';
 
 const tree: FakeNodeSpec = {
   id: 'page',
@@ -183,6 +183,53 @@ describe('FakeGateway mutations', () => {
     expect(gateway.writes).toEqual([
       { kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 0, end: 2 },
     ]);
+  });
+
+  it('binds whole-node and per-range font variables with type checks', async () => {
+    const gateway = new FakeGateway({
+      tree,
+      availableFonts: AVAILABLE_FONTS,
+      variableCollections: [
+        {
+          id: 'C:type',
+          name: 'Typography',
+          modes: [{ modeId: 'M:base', name: 'Base' }],
+          variables: [
+            {
+              id: FAMILY_VARIABLE.id,
+              name: FAMILY_VARIABLE.name,
+              collectionId: FAMILY_VARIABLE.collectionId,
+              resolvedType: 'STRING',
+              valuesByMode: { 'M:base': 'Inter' },
+            },
+            {
+              id: WEIGHT_VARIABLE.id,
+              name: WEIGHT_VARIABLE.name,
+              collectionId: WEIGHT_VARIABLE.collectionId,
+              resolvedType: 'FLOAT',
+              valuesByMode: { 'M:base': 400 },
+            },
+          ],
+        },
+      ],
+    });
+
+    await gateway.setNodeBoundVariable('t1', 'fontFamily', FAMILY_VARIABLE.id);
+    await gateway.setNodeRangeBoundVariable('mixed', 0, 2, 'fontWeight', WEIGHT_VARIABLE.id);
+    expect(gateway.variableBindings).toEqual([
+      { nodeId: 't1', field: 'fontFamily', variableId: FAMILY_VARIABLE.id },
+      { nodeId: 'mixed', field: 'fontWeight', variableId: WEIGHT_VARIABLE.id, start: 0, end: 2 },
+    ]);
+
+    await expect(
+      gateway.setNodeBoundVariable('t1', 'fontFamily', 'V:missing'),
+    ).rejects.toMatchObject({ code: 'variable-not-found' });
+    await expect(
+      gateway.setNodeBoundVariable('t1', 'fontFamily', WEIGHT_VARIABLE.id),
+    ).rejects.toMatchObject({ code: 'variable-unsupported' });
+    await expect(
+      gateway.setNodeRangeBoundVariable('locked', 0, 2, 'fontFamily', FAMILY_VARIABLE.id),
+    ).rejects.toMatchObject({ code: 'node-locked' });
   });
 
   it('fails to load unknown fonts and dedupes loads', async () => {

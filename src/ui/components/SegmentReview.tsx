@@ -6,6 +6,7 @@ import type {
   SegmentOverride,
 } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
+import { targetFont } from '../../shared/target';
 import { FontPicker } from './FontPicker';
 
 export interface SegmentReviewProps {
@@ -25,9 +26,9 @@ function upsert(overrides: SegmentOverride[], next: SegmentOverride): SegmentOve
 }
 
 function targetFor(segment: PlanSegment, mappings: Mapping[]): FontRef | null {
-  if (segment.to) return segment.to;
-  const key = makeFontKey(segment.font);
-  return mappings.find((mapping) => mapping.fromKey === key)?.to ?? null;
+  const target =
+    segment.to ?? mappings.find((mapping) => mapping.fromKey === makeFontKey(segment.font))?.to ?? null;
+  return target === null ? null : targetFont(target);
 }
 
 export function SegmentReview({

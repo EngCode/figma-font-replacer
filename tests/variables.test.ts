@@ -112,7 +112,7 @@ describe('font variables', () => {
       ],
     });
     expect(snapshot.unsupported).toEqual([
-      { id: 'V:color', name: 'surface', resolvedType: 'COLOR', reason: 'not-bound-to-font' },
+      { id: 'V:color', name: 'surface', resolvedType: 'COLOR', reason: 'unsupported-type' },
       { id: 'V:bad', name: 'bad/weight', resolvedType: 'STRING', reason: 'unsupported-type' },
     ]);
 
@@ -199,6 +199,53 @@ describe('font variables', () => {
       'variable-mode-not-found',
     ]);
     expect(gateway.undoLabels).toHaveLength(1);
+  });
+
+  it('exposes usable STRING and FLOAT variables that are not bound yet', async () => {
+    const gateway = new FakeGateway({
+      tree,
+      availableFonts: AVAILABLE_FONTS,
+      variableCollections: [
+        {
+          id: 'C:extra',
+          name: 'Extra',
+          modes: [{ modeId: 'M:base', name: 'Base' }],
+          variables: [
+            {
+              id: 'V:freeFamily',
+              name: 'swap/family',
+              collectionId: 'C:extra',
+              resolvedType: 'STRING',
+              valuesByMode: { 'M:base': 'Poppins' },
+            },
+            {
+              id: 'V:freeWeight',
+              name: 'swap/weight',
+              collectionId: 'C:extra',
+              resolvedType: 'FLOAT',
+              valuesByMode: { 'M:base': 600 },
+            },
+            {
+              id: 'V:freeColor',
+              name: 'swap/color',
+              collectionId: 'C:extra',
+              resolvedType: 'COLOR',
+              valuesByMode: { 'M:base': '#fff' },
+            },
+          ],
+        },
+      ],
+    });
+
+    const snapshot = await gateway.listFontVariables();
+    const collection = snapshot.collections[0]!;
+    expect(collection.variables.map((variable) => [variable.id, variable.fields])).toEqual([
+      ['V:freeFamily', []],
+      ['V:freeWeight', []],
+    ]);
+    expect(snapshot.unsupported).toEqual([
+      { id: 'V:freeColor', name: 'swap/color', resolvedType: 'COLOR', reason: 'unsupported-type' },
+    ]);
   });
 
   it('returns an empty snapshot and keeps scanning when a file has no variables', async () => {

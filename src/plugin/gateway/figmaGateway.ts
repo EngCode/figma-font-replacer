@@ -198,6 +198,47 @@ export class FigmaGateway implements FontGateway {
     node.setRangeFontName(start, end, { family: font.family, style: font.style });
   }
 
+  private async resolveFontVariable(variableId: string, field: FontVariableField): Promise<Variable> {
+    const variable = await figma.variables.getVariableByIdAsync(variableId);
+    if (!variable) {
+      throw new GatewayError('variable-not-found', `Variable "${variableId}" no longer exists.`);
+    }
+    const expected = field === 'fontWeight' ? 'FLOAT' : 'STRING';
+    if (variable.resolvedType !== expected) {
+      throw new GatewayError(
+        'variable-unsupported',
+        `Variable "${variable.name}" is ${variable.resolvedType}; ${field} requires ${expected}.`,
+      );
+    }
+    return variable;
+  }
+
+  async setNodeBoundVariable(
+    nodeId: string,
+    field: FontVariableField,
+    variableId: string,
+  ): Promise<void> {
+    const node = await figma.getNodeByIdAsync(nodeId);
+    if (!isTextNode(node)) throw new GatewayError('node-deleted', `Text node "${nodeId}" no longer exists.`);
+    if (node.locked) throw new GatewayError('node-locked', `Text node "${node.name}" is locked.`);
+    const variable = await this.resolveFontVariable(variableId, field);
+    node.setBoundVariable(field, variable);
+  }
+
+  async setNodeRangeBoundVariable(
+    nodeId: string,
+    start: number,
+    end: number,
+    field: FontVariableField,
+    variableId: string,
+  ): Promise<void> {
+    const node = await figma.getNodeByIdAsync(nodeId);
+    if (!isTextNode(node)) throw new GatewayError('node-deleted', `Text node "${nodeId}" no longer exists.`);
+    if (node.locked) throw new GatewayError('node-locked', `Text node "${node.name}" is locked.`);
+    const variable = await this.resolveFontVariable(variableId, field);
+    node.setRangeBoundVariable(start, end, field, variable);
+  }
+
   async selectAndZoom(nodeId: string): Promise<void> {
     const node = await figma.getNodeByIdAsync(nodeId);
     if (!node) return;
@@ -262,20 +303,22 @@ export class FigmaGateway implements FontGateway {
     for (const variable of variables) {
       const collection = collectionById.get(variable.variableCollectionId);
       if (!collection) continue;
-      const fields = fieldsByVariable.get(variable.id);
-      if (!fields || fields.size === 0) {
-        unsupported.push({
-          id: variable.id,
-          name: variable.name,
-          resolvedType: variable.resolvedType,
-          reason: 'not-bound-to-font',
-        });
-        continue;
-      }
+      const fields = fieldsByVariable.get(variable.id) ?? new Set<FontVariableField>();
+      // Any local STRING/FLOAT variable can be chosen for a font field, even
+      // when it is not bound yet. Other types can never drive font fields.
       const supported = [...fields].every((field) =>
         field === 'fontWeight' ? variable.resolvedType === 'FLOAT' : variable.resolvedType === 'STRING',
       );
       if (!supported) {
+        unsupported.push({
+          id: variable.id,
+          name: variable.name,
+          resolvedType: variable.resolvedType,
+          reason: 'unsupported-type',
+        });
+        continue;
+      }
+      if (variable.resolvedType !== 'STRING' && variable.resolvedType !== 'FLOAT') {
         unsupported.push({
           id: variable.id,
           name: variable.name,

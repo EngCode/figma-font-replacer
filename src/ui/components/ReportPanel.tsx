@@ -1,5 +1,5 @@
 import type { AuditReport } from '../../shared/contracts';
-import { fontLabel } from '../../shared/fontKey';
+import { targetLabel } from '../../shared/target';
 
 export interface ReportPanelProps {
   report: AuditReport;
@@ -49,7 +49,7 @@ export function ReportPanel({
               <li key={mapping.fromKey}>
                 <span className="report__from">{mapping.fromKey}</span>
                 <span aria-hidden="true"> → </span>
-                <span>{fontLabel(mapping.to)}</span>
+                <span>{targetLabel(mapping.to)}</span>
               </li>
             ))}
           </ul>

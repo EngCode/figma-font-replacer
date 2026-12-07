@@ -11,6 +11,7 @@ import type {
   PluginSettings,
   ReplacementPlan,
   ReplacementPlanEntry,
+  ReplacementTarget,
   Result,
   ScanProgress,
   ScanScope,
@@ -21,10 +22,13 @@ import type {
   TextRun,
   TextStyleInfo,
   VariableApplySummary,
+  VariableBinding,
+  VariableTarget,
   VariableUpdatePlan,
 } from './contracts';
 import { MAX_IGNORED_FONTS } from './contracts';
 import { uniqueFonts, parseFontKey } from './fontKey';
+import { variableTargetError, VARIABLE_TARGET_FIELDS } from './target';
 
 /* ------------------------------------------------------------------ */
 /* UI -> plugin requests                                              */
@@ -120,13 +124,57 @@ export function readMode(value: unknown): PlanMode | null {
   return value === 'pairwise' || value === 'consolidate' ? value : null;
 }
 
+export function readVariableBinding(value: unknown): VariableBinding | null {
+  if (!isObject(value)) return null;
+  const { id, name, collectionId, collectionName, resolvedType } = value;
+  if (
+    !isString(id) ||
+    !id.trim() ||
+    !isString(name) ||
+    !name.trim() ||
+    !isString(collectionId) ||
+    !collectionId.trim() ||
+    !isString(collectionName) ||
+    !collectionName.trim() ||
+    !isString(resolvedType) ||
+    !resolvedType.trim()
+  ) {
+    return null;
+  }
+  return { id, name, collectionId, collectionName, resolvedType };
+}
+
+/**
+ * Reads a literal font or a variable target. Plain font objects are accepted so
+ * settings written by older versions keep working after the upgrade.
+ */
+export function readTarget(value: unknown): ReplacementTarget | null {
+  const font = readFont(value);
+  if (font) return font;
+  if (!isObject(value) || value.kind !== 'variables') return null;
+
+  const target: VariableTarget = { kind: 'variables' };
+  let fields = 0;
+  for (const field of VARIABLE_TARGET_FIELDS) {
+    const raw = value[field];
+    if (raw === undefined) continue;
+    const binding = readVariableBinding(raw);
+    if (!binding) return null;
+    target[field] = binding;
+    fields += 1;
+  }
+  if (fields === 0) return null;
+  if (variableTargetError(target) !== null) return null;
+  return target;
+}
+
 export function readMapping(value: unknown): Mapping | null {
   if (!isObject(value)) return null;
   const { fromKey, to } = value;
   if (!isString(fromKey) || !fromKey.trim()) return null;
-  const font = readFont(to);
-  if (!font) return null;
-  return { fromKey, to: font };
+  const target = readTarget(to);
+  if (!target) return null;
+  return { fromKey, to: target };
 }
 
 export function readMappings(value: unknown): Mapping[] | null {
@@ -146,7 +194,7 @@ function isPlanEntry(value: unknown): value is ReplacementPlanEntry {
   if (value.action !== 'replace' && value.action !== 'skip') return false;
   if (typeof value.wholeNode !== 'boolean') return false;
   if (value.from !== undefined && readFontList(value.from) === null) return false;
-  if (value.to !== null && value.to !== undefined && readFont(value.to) === null) return false;
+  if (value.to !== null && value.to !== undefined && readTarget(value.to) === null) return false;
   if (!Array.isArray(value.ranges)) return false;
   if (
     !value.ranges.every(
@@ -164,7 +212,7 @@ function isPlanEntry(value: unknown): value is ReplacementPlanEntry {
           isNumber(range.start) &&
           isNumber(range.end) &&
           range.end >= range.start &&
-          readFont(range.to) !== null,
+          readTarget(range.to) !== null,
       )
     ) {
       return false;
@@ -181,7 +229,7 @@ function isPlanEntry(value: unknown): value is ReplacementPlanEntry {
           segment.end >= segment.start &&
           readFont(segment.font) !== null &&
           isString(segment.text) &&
-          (segment.to === null || readFont(segment.to) !== null) &&
+          (segment.to === null || readTarget(segment.to) !== null) &&
           (segment.action === 'replace' || segment.action === 'skip') &&
           isBoolean(segment.excluded),
       )
@@ -207,9 +255,9 @@ export function readSegmentOverrides(value: unknown): Record<string, SegmentOver
         overrides.push({ start: entry.start, end: entry.end, to: null });
         continue;
       }
-      const font = readFont(entry.to);
-      if (!font) return null;
-      overrides.push({ start: entry.start, end: entry.end, to: font });
+      const target = readTarget(entry.to);
+      if (!target) return null;
+      overrides.push({ start: entry.start, end: entry.end, to: target });
     }
     out[nodeId] = overrides;
   }

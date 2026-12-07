@@ -1,5 +1,6 @@
 import type {
   FontKey,
+  FontRef,
   InstancePolicy,
   Mapping,
   PlanMode,
@@ -7,6 +8,7 @@ import type {
   RangeTarget,
   ReplacementPlan,
   ReplacementPlanEntry,
+  ReplacementTarget,
   ScanScope,
   SegmentOverride,
   SkipReason,
@@ -15,7 +17,7 @@ import type {
   TextRun,
 } from './contracts';
 import { makeFontKey } from './fontKey';
-import type { FontRef } from './contracts';
+import { isVariableTarget } from './target';
 import { resolveSegments, type ResolvedSegment } from './segments';
 
 export interface PlanInput {
@@ -47,7 +49,7 @@ function normalizeMappings(mappings: Mapping[]): Mapping[] {
 
 type MixedResolution =
   | {
-      target: FontRef | null;
+      target: ReplacementTarget | null;
       ranges: Array<{ start: number; end: number }>;
       rangeTargets: RangeTarget[];
       segments: PlanSegment[];
@@ -138,7 +140,7 @@ function resolveMixedNode(
  */
 export function buildPlan(input: PlanInput): ReplacementPlan {
   const mappings = normalizeMappings(input.mappings);
-  const targetBySource = new Map<FontKey, FontRef>();
+  const targetBySource = new Map<FontKey, ReplacementTarget>();
   for (const mapping of mappings) targetBySource.set(mapping.fromKey, mapping.to);
 
   const ignored = new Set(input.ignoredFontKeys ?? []);
@@ -153,7 +155,7 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
   const entries: ReplacementPlanEntry[] = [];
 
   for (const node of sortedNodes) {
-    const skip = (reason: SkipReason, to: FontRef | null = null): ReplacementPlanEntry => ({
+    const skip = (reason: SkipReason, to: ReplacementTarget | null = null): ReplacementPlanEntry => ({
       nodeId: node.nodeId,
       nodeName: node.name,
       from: node.fonts,
@@ -240,12 +242,12 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
       continue;
     }
 
-    const targetKey = makeFontKey(target);
-    if (targetKey === sourceKey) {
+    const targetKey = isVariableTarget(target) ? null : makeFontKey(target);
+    if (targetKey !== null && targetKey === sourceKey) {
       entries.push(skip('already-target', target));
       continue;
     }
-    if (!availableKeys.has(targetKey)) {
+    if (targetKey !== null && !availableKeys.has(targetKey)) {
       entries.push(skip('missing-target-font', target));
       continue;
     }

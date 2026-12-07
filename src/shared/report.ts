@@ -1,6 +1,7 @@
 import type { AuditReport, Mapping, ReplacementPlan, ReplacementPlanEntry, ScanSummary } from './contracts';
 import { fontLabel } from './fontKey';
 import { describeSkipReason } from './planner';
+import { targetLabel } from './target';
 
 /**
  * Pure audit-report pipeline (P5-T2).
@@ -53,7 +54,7 @@ export function renderAuditText(report: AuditReport): string {
 
   const mappings = sortedMappings(report.mappings);
   if (mappings.length === 0) lines.push('- none');
-  for (const mapping of mappings) lines.push(`- ${mapping.fromKey} -> ${fontLabel(mapping.to)}`);
+  for (const mapping of mappings) lines.push(`- ${mapping.fromKey} -> ${targetLabel(mapping.to)}`);
 
   lines.push('', 'Entries');
   const entries = sortedEntries(report.entries);
@@ -62,7 +63,7 @@ export function renderAuditText(report: AuditReport): string {
     const from = entry.from.map(fontLabel).join(', ') || 'none';
     if (entry.action === 'replace') {
       lines.push(
-        `- replace ${entry.nodeName} (${entry.nodeId}): ${from} -> ${entry.to ? fontLabel(entry.to) : 'none'}`,
+        `- replace ${entry.nodeName} (${entry.nodeId}): ${from} -> ${entry.to ? targetLabel(entry.to) : 'none'}`,
       );
     } else {
       lines.push(`- skip ${entry.nodeName} (${entry.nodeId}): ${from} [${describeSkipReason(entry.reason)}]`);
@@ -96,7 +97,7 @@ export function renderAuditCsv(report: AuditReport): string {
       entry.nodeId,
       entry.nodeName,
       entry.from.map(fontLabel).join(', '),
-      entry.to ? fontLabel(entry.to) : '',
+      entry.to ? targetLabel(entry.to) : '',
       entry.wholeNode ? 'yes' : 'no',
       rangeLabel(entry),
     ]);

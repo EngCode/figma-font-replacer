@@ -5,10 +5,15 @@ import { FakeGateway, type FakeNodeSpec } from '../src/plugin/gateway/fakeGatewa
 import { applyPlan } from '../src/plugin/services/apply';
 import {
   AVAILABLE_FONTS,
+  FAMILY_ONLY_TARGET,
+  FAMILY_VARIABLE,
+  FULL_VARIABLE_TARGET,
   INTER_BOLD,
   INTER_REGULAR,
   MISSING_SANS,
   POPPINS_BOLD,
+  STYLE_VARIABLE,
+  WEIGHT_VARIABLE,
   planEntry,
   testPlan,
 } from './helpers';
@@ -31,6 +36,43 @@ const tree: FakeNodeSpec = {
 
 function gateway(): FakeGateway {
   return new FakeGateway({ tree, availableFonts: AVAILABLE_FONTS });
+}
+
+function variableGateway(): FakeGateway {
+  return new FakeGateway({
+    tree,
+    availableFonts: AVAILABLE_FONTS,
+    variableCollections: [
+      {
+        id: 'C:type',
+        name: 'Typography',
+        modes: [{ modeId: 'M:base', name: 'Base' }],
+        variables: [
+          {
+            id: FAMILY_VARIABLE.id,
+            name: FAMILY_VARIABLE.name,
+            collectionId: FAMILY_VARIABLE.collectionId,
+            resolvedType: 'STRING',
+            valuesByMode: { 'M:base': 'Inter' },
+          },
+          {
+            id: STYLE_VARIABLE.id,
+            name: STYLE_VARIABLE.name,
+            collectionId: STYLE_VARIABLE.collectionId,
+            resolvedType: 'STRING',
+            valuesByMode: { 'M:base': 'Regular' },
+          },
+          {
+            id: WEIGHT_VARIABLE.id,
+            name: WEIGHT_VARIABLE.name,
+            collectionId: WEIGHT_VARIABLE.collectionId,
+            resolvedType: 'FLOAT',
+            valuesByMode: { 'M:base': 400 },
+          },
+        ],
+      },
+    ],
+  });
 }
 
 const noop = (): void => undefined;
@@ -76,6 +118,121 @@ describe('applyPlan', () => {
     expect((await gw.readNode('a'))?.fonts).toEqual([POPPINS_BOLD]);
     expect(gw.undoLabels).toEqual(['Font Swap: 1 node']);
     expect(gw.notifications.at(-1)?.message).toContain('1 node updated');
+  });
+
+  it('binds only the selected fields for a partial variable target', async () => {
+    const gw = variableGateway();
+    const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'a', to: FAMILY_ONLY_TARGET })]));
+
+    expect(summary).toMatchObject({ total: 1, changed: 1, skipped: 0, failed: 0 });
+    expect(gw.loadedFonts).toEqual([]);
+    expect(gw.writes).toEqual([]);
+    expect(gw.variableBindings).toEqual([
+      { nodeId: 'a', field: 'fontFamily', variableId: FAMILY_VARIABLE.id },
+    ]);
+    expect(gw.undoLabels).toEqual(['Font Swap: 1 node']);
+  });
+
+  it('binds family, style and weight together for a full variable target', async () => {
+    const gw = variableGateway();
+    const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'a', to: FULL_VARIABLE_TARGET })]));
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0 });
+    expect(gw.variableBindings).toEqual([
+      { nodeId: 'a', field: 'fontFamily', variableId: FAMILY_VARIABLE.id },
+      { nodeId: 'a', field: 'fontStyle', variableId: STYLE_VARIABLE.id },
+      { nodeId: 'a', field: 'fontWeight', variableId: WEIGHT_VARIABLE.id },
+    ]);
+    expect(gw.undoLabels).toHaveLength(1);
+  });
+
+  it('binds variable targets per range on a mixed node', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'mixed',
+            name: 'Mixed',
+            type: 'TEXT',
+            text: {
+              characters: 'abcdef',
+              fonts: [INTER_REGULAR, INTER_BOLD],
+              runs: [
+                { start: 0, end: 3, font: INTER_REGULAR },
+                { start: 3, end: 6, font: INTER_BOLD },
+              ],
+            },
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+      variableCollections: [
+        {
+          id: 'C:type',
+          name: 'Typography',
+          modes: [{ modeId: 'M:base', name: 'Base' }],
+          variables: [
+            {
+              id: FAMILY_VARIABLE.id,
+              name: FAMILY_VARIABLE.name,
+              collectionId: FAMILY_VARIABLE.collectionId,
+              resolvedType: 'STRING',
+              valuesByMode: { 'M:base': 'Inter' },
+            },
+          ],
+        },
+      ],
+    });
+    const entry = planEntry({
+      nodeId: 'mixed',
+      from: [INTER_REGULAR, INTER_BOLD],
+      to: null,
+      wholeNode: false,
+      ranges: [
+        { start: 0, end: 3 },
+        { start: 3, end: 6 },
+      ],
+      rangeTargets: [
+        { start: 0, end: 3, to: FAMILY_ONLY_TARGET },
+        { start: 3, end: 6, to: POPPINS_BOLD },
+      ],
+    });
+
+    const summary = await applyPlan(gw, testPlan([entry]));
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0 });
+    expect(gw.variableBindings).toEqual([
+      { nodeId: 'mixed', field: 'fontFamily', variableId: FAMILY_VARIABLE.id, start: 0, end: 3 },
+    ]);
+    expect(gw.writes).toEqual([{ kind: 'range', nodeId: 'mixed', font: POPPINS_BOLD, start: 3, end: 6 }]);
+    expect(gw.undoLabels).toHaveLength(1);
+  });
+
+  it('fails only entries with missing or wrongly typed variables', async () => {
+    const gw = variableGateway();
+    const plan = testPlan([
+      planEntry({
+        nodeId: 'a',
+        to: { kind: 'variables', family: { ...FAMILY_VARIABLE, id: 'V:gone' } },
+      }),
+      planEntry({
+        nodeId: 'b',
+        to: { kind: 'variables', weight: FAMILY_VARIABLE },
+      }),
+    ]);
+
+    const summary = await applyPlan(gw, plan);
+
+    expect(summary).toMatchObject({ changed: 0, failed: 2 });
+    expect(summary.errors.map((error) => error.code)).toEqual([
+      'variable-not-found',
+      'variable-unsupported',
+    ]);
+    expect(gw.variableBindings).toHaveLength(0);
+    expect(gw.undoLabels).toHaveLength(0);
   });
 
   it('uses range writes for non-whole-node entries', async () => {
