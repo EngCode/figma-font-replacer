@@ -3,9 +3,10 @@
 Visual pass for the Font Swap plugin UI. Use it together with the behavioural matrix in
 [QA.md](QA.md) and the release gate in [RELEASE.md](RELEASE.md).
 
-**Status:** browser pass recorded 2026-12-03 for `1.0.12`; the Figma desktop pass is
-still pending. Screenshots are intentionally lightweight JPEG captures of the browser
-harness, not pixel baselines.
+**Status:** browser pass recorded 2026-12-03 for `1.0.12`; the P13 redesign removed the
+Variables tab, so the matrix below lists the five remaining tabs. Replace screenshots are
+regenerated for the simplified flow. The Figma desktop pass is still pending. Screenshots
+are intentionally lightweight JPEG captures of the browser harness, not pixel baselines.
 
 ## 1. Run the harness
 
@@ -47,9 +48,12 @@ themes.
 | Inventory | ![Inventory light](screenshots/inventory-light.jpg) | ![Inventory dark](screenshots/inventory-dark.jpg) |
 | Replace   | ![Replace light](screenshots/replace-light.jpg)     | ![Replace dark](screenshots/replace-dark.jpg)     |
 | Styles    | ![Styles light](screenshots/styles-light.jpg)       | ![Styles dark](screenshots/styles-dark.jpg)       |
-| Variables | ![Variables light](screenshots/variables-light.jpg) | ![Variables dark](screenshots/variables-dark.jpg) |
 | Report    | ![Report light](screenshots/report-light.jpg)       | ![Report dark](screenshots/report-dark.jpg)       |
 | Settings  | ![Settings light](screenshots/settings-light.jpg)   | ![Settings dark](screenshots/settings-dark.jpg)   |
+
+> Replace now also shows the font-or-variables picker and the collapsible "Variables in
+> this file" editor; its light/dark captures were regenerated 2026-12-07 as part of
+> `FSW-319`.
 
 Fixture evidence:
 
@@ -88,12 +92,15 @@ Regenerate the set after any UI change and replace the files in `docs/screenshot
 ### Replace
 
 - [ ] Scan summary is visible above the mapping table.
-- [ ] Steps read "1 Choose targets" then "2 Preview and apply".
-- [ ] Missing fonts block Apply until a substitute is chosen.
+- [ ] Steps read "1 Choose targets", "2 Preview and apply", "3 Variables in this file".
+- [ ] Each source row picks a font or a variable (family/style/weight); variable rows
+      show the current family value and collection.
+- [ ] Missing fonts expose Skip/Unskip and never block Apply; unmapped ones are skipped.
 - [ ] Preview shows plan totals, skip reasons and mixed-segment review.
 - [ ] Switching tabs keeps mappings and the active plan; returning to Replace
       does not silently clear targets.
 - [ ] Apply asks for confirmation above 25 changes or for a file-wide scope.
+- [ ] The sticky action bar keeps Apply primary and Preview plan secondary.
 
 ### Styles
 
@@ -101,11 +108,12 @@ Regenerate the set after any UI change and replace the files in `docs/screenshot
 - [ ] Search filters by style or font; linked-node counts are visible.
 - [ ] Long style names wrap; the target picker stays aligned.
 
-### Variables
+### Variables in this file (inside Replace)
 
 - [ ] Loading state is visible while the snapshot is fetched.
 - [ ] Unsupported variables are collapsed behind a summary.
 - [ ] Per-mode and All modes inputs stay usable at 360 px.
+- [ ] Apply values applies edits independently from the font/variable replacement run.
 
 ### Report
 

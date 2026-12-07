@@ -3,7 +3,7 @@
 > **Status:** `plan.md` in the repo root was truncated after §2 (no phases, no contracts).
 > This file reconstructs and completes it. The live tracker is Axiom project
 > **FSW / Font Swap**: P0-P11 shipped in stable `1.0.0` plus patches through `1.0.11`;
-> the open UI-improvement phase is `FSW-259`-`FSW-262` (see §5.1). The `TASK-###`
+> the open redesign phase is `FSW-316`-`FSW-319` (P13, see §5.3). The `TASK-###`
 > values in the Axiom column below are from an aborted seed run and are kept only as
 > historical plan ids - they are not in the workspace. Completed MVP work (P0-P4,
 > P5-T1, P5-T2 and P5-T3) was verified in code before the project was created, so it
@@ -334,6 +334,10 @@ Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
 | P12-T2    | `FSW-260` | Layout, hierarchy and empty states   |
 | P12-T3    | `FSW-261` | Accessibility and keyboard audit     |
 | P12-T4    | `FSW-262` | Visual QA harness and screenshots    |
+| P13-T1    | `FSW-316` | One-click plan → apply               |
+| P13-T2    | `FSW-317` | Variable replacement targets         |
+| P13-T3    | `FSW-318` | Unified picker; remove Variables tab |
+| P13-T4    | `FSW-319` | Regression fixtures, docs, `1.0.13`  |
 
 Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
 P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview), P5-T2 (report/CSV, `FSW-235`) and
@@ -360,6 +364,25 @@ continues through `1.9.15`.
 P12 is the UI-improvement phase. P12-T1 (`FSW-259`) is the searchable font-family
 select used by the Replace and Styles target pickers. P12-T2–T4 (`FSW-260`–`FSW-262`)
 cover layout/hierarchy polish, an accessibility audit and a visual QA checklist.
+
+### P13 — Redesign: one unified Replace flow
+
+| Task   | Axiom     | Deliverable                                        | Done when                                                              |
+| ------ | --------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
+| P13-T1 | `FSW-316` | One-click plan → apply without a required preview  | Apply enabled from mappings; missing fonts never gate the whole plan   |
+| P13-T2 | `FSW-317` | Variable replacement targets end-to-end            | font / family / style / weight targets plan and apply with one undo    |
+| P13-T3 | `FSW-318` | Unified target picker; remove the Variables tab    | Replace maps font or variables; variables editable in-file; no tab     |
+| P13-T4 | `FSW-319` | Regression fixtures, docs and `1.0.13` QA          | fixtures + docs describe the flow; suite recorded; commits local       |
+
+**P13 progress (2026-12-07):** T1 (`FSW-316`) fixed the disabled-Apply bug by
+building a fresh plan then auto-applying, and stopped treating an unmapped missing
+font as a global blocker. T2 (`FSW-317`) added `ReplacementTarget = FontRef |
+VariableTarget` to the mapping/plan contracts, bound family/style/weight variables in
+the gateway and apply service (one undo step, per-range for mixed nodes), and exposed
+unbound STRING/FLOAT variables in discovery. T3 (`FSW-318`) shipped the unified
+font-or-variables `TargetPicker`, a collapsible in-file variable editor, an inline
+skip choice for missing rows, a sticky Apply/Preview action bar, and removed the
+Variables tab. T4 (`FSW-319`) updates the harness fixtures and docs for `1.0.13`.
 
 ---
 

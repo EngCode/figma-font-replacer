@@ -47,7 +47,7 @@ export const FIXTURES: FixtureSummary[] = [
   {
     id: 'empty',
     label: 'Empty file',
-    description: 'No text nodes, styles or variables: every tab should show its empty state.',
+    description: 'No text nodes, styles or variables: empty inventory, styles and variables states.',
   },
   {
     id: 'long-names',
@@ -216,6 +216,13 @@ const VARIABLE_COLLECTIONS: FakeVariableCollectionSpec[] = [
         collectionId: 'C:type',
         resolvedType: 'FLOAT',
         valuesByMode: { 'M:light': 500, 'M:dark': 500 },
+      },
+      {
+        id: 'V:brandFamily',
+        name: 'brand/family',
+        collectionId: 'C:type',
+        resolvedType: 'STRING',
+        valuesByMode: { 'M:light': 'Poppins', 'M:dark': 'Poppins' },
       },
       {
         id: 'V:surface',
@@ -427,7 +434,7 @@ const FIXTURE_DATA: Record<FixtureId, Fixture> = {
   empty: {
     id: 'empty',
     label: 'Empty file',
-    description: 'No text nodes, styles or variables: every tab should show its empty state.',
+    description: 'No text nodes, styles or variables: empty inventory, styles and variables states.',
     tree: { id: 'page:empty', name: 'Empty page', type: 'PAGE', children: [] },
     availableFonts: [
       { family: 'Inter', style: 'Regular' },

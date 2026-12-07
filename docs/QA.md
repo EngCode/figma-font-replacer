@@ -1,14 +1,15 @@
 # QA matrix and MVP sign-off (P5-T4)
 
 **Status:** automated suite, browser harness and owner-approved release complete for
-`v1.0.11`; the itemized Figma desktop table is still being recorded. Visual evidence
-for `1.0.12` lives in [UI-QA.md](UI-QA.md).
+`v1.0.11`; the itemized Figma desktop table is still being recorded. The P13 redesign
+(`FSW-316`-`FSW-319`) is recorded below for `1.0.13`. Visual evidence for `1.0.12`
+lives in [UI-QA.md](UI-QA.md).
 
 | Item          | Value                                                   |
 | ------------- | ------------------------------------------------------- |
-| QA date       | 2026-12-02 (P5 baseline 2026-12-01)                     |
-| Commit tested | `441a7b9` (v1.0.11); current HEAD adds `1.0.12` UI work |
-| Version map   | stable `1.0.0`; `1.0.11` released; `1.0.12` in progress |
+| QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07 |
+| Commit tested | `441a7b9` (v1.0.11); HEAD adds `1.0.13` redesign work   |
+| Version map   | stable `1.0.0`; `1.0.11` released; `1.0.13` in progress |
 | OS            | Windows 10 Pro                                          |
 | Node          | 24.19.0                                                 |
 | pnpm          | 12.15.0                                                 |
@@ -18,7 +19,7 @@ for `1.0.12` lives in [UI-QA.md](UI-QA.md).
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 226/226 pass in 24 files
+- `pnpm test` - 242/242 pass in 25 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
 - `pnpm coverage` - 86.04% statements / 83.63% branches / 87.82% functions
@@ -95,7 +96,7 @@ for `1.0.12` lives in [UI-QA.md](UI-QA.md).
 | Contrast (fallbacks)      | ✅ text/link/badge pairs are at least 4.5:1 in light and dark themes        |
 | Tab state                 | ✅ mappings and the plan survive switching tabs; regression test added      |
 | Visual QA harness         | ✅ `?fixture=` states: default, empty, long-names, many, mixed              |
-| Screenshot matrix         | ✅ all six tabs in light and dark; see [UI-QA.md](UI-QA.md)                 |
+| Screenshot matrix         | ✅ all tabs in light and dark; see [UI-QA.md](UI-QA.md)                    |
 | 360 px layout             | ✅ `/frame?width=360`: card tables, no horizontal overflow                  |
 
 ## Figma desktop pass (required before tagging)
@@ -143,6 +144,23 @@ Fill in before the release tag:
 
 The browser screenshot matrix and `docs/UI-QA.md` checklist are the remaining P12-T4
 deliverable (`FSW-262`).
+
+## P13 redesign addendum (2026-12-07, local commits, `1.0.13`)
+
+| Check                            | Result                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------ |
+| Apply without a preview          | ✅ mapping → one-click plan then auto-apply (`FSW-316`); no mandatory Preview        |
+| Missing font never blocks Apply  | ✅ unmapped `missing-source-font` entries are skipped warnings, not global blockers   |
+| Variable target (family)         | ✅ partial `family` binding plans and applies; no font load; one undo step           |
+| Variable target (full)           | ✅ family + style + weight bind together; STRING/STRING/FLOAT typed                  |
+| Variable per-range on mixed node | ✅ mixed node binds one range to a variable, the other to a literal font             |
+| Variable apply errors            | ✅ missing/`variable-not-found` and wrong type `variable-unsupported` fail per entry |
+| Unified picker                   | ✅ Replacement accepts a font or family/style/weight variables in one control        |
+| Variables editable from Replace  | ✅ collapsible "Variables in this file" editor with its own Apply values action      |
+| Inline missing-row skip          | ✅ missing rows expose Skip/Unskip without disabling Apply                           |
+| Sticky action bar                | ✅ Apply N changes primary, Preview plan secondary                                   |
+| No Variables tab                 | ✅ tab removed; variables load in the background                                     |
+| Harness fixture                  | ✅ default fixture: variable target, unbound `brand/family`, missing font, mixed node |
 
 ## Known issues recorded during QA
 

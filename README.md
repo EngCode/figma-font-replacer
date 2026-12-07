@@ -64,7 +64,8 @@ continues through `v1.9.15` before any `2.0.0` decision.
 | P9    | Font variables (per mode)                                            | ✅ variables + Variables tab — `1.0.8`    |
 | P10   | Component-instance policy engine                                     | ✅ policies + selector — `1.0.9`          |
 | P11   | Performance hardening and v1.0                                       | ✅ benchmark `1.0.10` · released `1.0.11` |
-| P12   | UI improvements                                                      | 🚧 searchable font select `1.0.12`        |
+| P12   | UI improvements                                                      | ✅ searchable font select `1.0.12`        |
+| P13   | Unified Replace flow: one-click apply, variable targets, no tab      | 🚧 `FSW-316`-`FSW-319` — `1.0.13`         |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -180,8 +181,8 @@ in the review but are not written. Missing fonts are detected, ranked by
 `substitute.ts`, and resolved in the Replace tab: the wizard suggests substitutes and
 lets you confirm or override each one. Missing fonts can also be ignored; ignored keys
 are excluded from missing counts and never proposed as targets. A missing font with no
-mapping, and not ignored, stays as `missing-source-font` and blocks apply until the plan
-is clean.
+mapping, and not ignored, is reported as `missing-source-font` and skipped by the plan —
+it never blocks mapped replacements from applying.
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
@@ -203,24 +204,26 @@ library styles are read-only and skipped; local updates keep every linked node's
 `textStyleId`.
 
 Font variables are discovered from actual bindings, not names: `fontFamily` and
-`fontStyle` STRING variables plus `fontWeight` FLOAT variables. The Variables tab shows
-a modes × values matrix, edits one mode at a time, and offers “All modes” when the same
-value should be written everywhere. Updates only change the requested mode values, so
-node bindings stay intact. Other variables are surfaced as unsupported.
+`fontStyle` STRING variables plus `fontWeight` FLOAT variables. The Replace tab's
+“Variables in this file” section shows a modes × values matrix, edits one mode at a
+time, and offers “All modes” when the same value should be written everywhere. Updates
+only change the requested mode values, so node bindings stay intact. Other variables are
+surfaced as unsupported.
 
 The plan is a dry run: no document writes happen while scanning or planning.
 
 ### 3. Apply
 
-`applyPlan` first loads **every** distinct target font. Only after all loads resolve
-does it write nodes; the awaited writes are then committed with a single
+`applyPlan` first loads **every** distinct literal target font. Variable targets skip
+the font load and bind the selected family/style/weight fields instead. Only after all
+loads resolve does it write nodes; the awaited writes are then committed with a single
 `commitUndo`, so the whole run is one Figma undo step. Before writing an entry it
 re-reads the node: a deleted node becomes `node-deleted`, and a node whose font no
 longer matches the plan's `from` becomes `node-changed` instead of being overwritten.
-Whole-node entries call `setNodeFont`; mixed nodes call `setNodeRangeFont` for each
-range target. Every target is preloaded and the whole run is still one undo step.
-Failures do not abort the run, and the summary reconciles
-`changed + skipped + failed = total`.
+Whole-node entries call `setNodeFont` or `setNodeBoundVariable`; mixed nodes call
+`setNodeRangeFont` or `setNodeRangeBoundVariable` for each range target. Every literal
+target is preloaded and the whole run is still one undo step. Failures do not abort the
+run, and the summary reconciles `changed + skipped + failed = total`.
 
 File-wide runs and plans above 25 changes require an explicit confirmation. After a
 successful run the UI clears the stale plan and rescans, so a second Apply cannot
@@ -295,7 +298,8 @@ src/
     components/MissingFontWizard.tsx  suggested substitutes + apply gate
     components/StylesPanel.tsx  style list, targets and style plan
     components/ScopeSelector.tsx  page/component/instance scope filter
-    components/VariablesPanel.tsx  collection × mode value matrix
+    components/TargetPicker.tsx   font-or-variables replacement picker
+    components/VariablesPanel.tsx  collection × mode value matrix (embedded in Replace)
     dev/mockTransport.ts  browser harness (same router, FakeGateway)
 tests/                    Vitest specs, no Figma runtime
 ```
@@ -481,6 +485,10 @@ Remaining work, mirrored in Axiom project **FSW**:
 | P10-T2 | `FSW-248` | Instance-aware apply and selector.                                  |
 | P11-T1 | `FSW-249` | 1k/5k node benchmarks, budgets in `docs/PERF.md`.                   |
 | P11-T2 | `FSW-250` | v1.0 docs, changelog, release verification.                         |
+| P13-T1 | `FSW-316` | One-click plan → apply; missing fonts never gate the whole plan.    |
+| P13-T2 | `FSW-317` | Variable replacement targets (family/style/weight bindings).        |
+| P13-T3 | `FSW-318` | Unified font-or-variables picker; Variables tab folded into Replace. |
+| P13-T4 | `FSW-319` | Regression fixtures, docs and `1.0.13` QA.                          |
 
 Each task has a deliverable and an acceptance checklist in `docs/PLAN.md`; a task is
 done only after `pnpm typecheck && pnpm test && pnpm build` pass.
@@ -495,8 +503,9 @@ These are intentional, not bugs:
   the review but are not written until a target is chosen.
 - Missing fonts are **detected, ranked, resolved or ignored**; ignored keys are
   persisted and never appear as targets.
-- Font variables are **enumerated and updated per mode** in the Variables tab, with an
-  optional all-modes copy. Non-binding variables stay read-only.
+- Font variables are **enumerated and updated per mode** in the Replace tab's
+  “Variables in this file” editor, with an optional all-modes copy. Non-binding
+  variables stay read-only.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
   the preview and apply stay consistent until a lock setting exists.
 - Component-instance text is **policy-driven**; `overrides-only` handles direct font
