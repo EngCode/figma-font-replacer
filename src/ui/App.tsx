@@ -30,7 +30,6 @@ import { InventoryTable } from './components/InventoryTable';
 import { ReplacePanel } from './components/ReplacePanel';
 import { ReportPanel } from './components/ReportPanel';
 import { StylesPanel } from './components/StylesPanel';
-import { VariablesPanel } from './components/VariablesPanel';
 import { copyTextToClipboard, downloadTextFile } from './clipboard';
 import { buildAuditReport, renderAuditText } from '../shared/report';
 
@@ -41,13 +40,12 @@ interface Session {
   settings: PluginSettings;
 }
 
-type TabId = 'inventory' | 'replace' | 'styles' | 'variables' | 'report' | 'settings';
+type TabId = 'inventory' | 'replace' | 'styles' | 'report' | 'settings';
 
 const TABS: TabDef[] = [
   { id: 'inventory', label: 'Inventory' },
   { id: 'replace', label: 'Replace' },
   { id: 'styles', label: 'Styles' },
-  { id: 'variables', label: 'Variables' },
   { id: 'report', label: 'Report' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -89,6 +87,8 @@ export function App({ transport }: AppProps): JSX.Element {
             styles: response.styles,
             settings: response.settings,
           });
+          setVariablesLoading(true);
+          transport.send({ type: 'listFontVariables' });
           break;
         case 'settingsResult':
           setSession((current) => (current ? { ...current, settings: response.settings } : current));
@@ -301,10 +301,6 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const openTab = (id: TabId): void => {
     setTab(id);
-    if (id === 'variables') {
-      setVariablesLoading(true);
-      send({ type: 'listFontVariables' });
-    }
   };
 
   const resetReplace = (): void => {
@@ -344,23 +340,18 @@ export function App({ transport }: AppProps): JSX.Element {
   };
 
   const tabs = useMemo<TabDef[]>(() => {
-    const variableCount =
-      variables?.collections.reduce((sum, collection) => sum + collection.variables.length, 0) ?? 0;
     return TABS.map((tab) => {
       if (tab.id === 'inventory' && scan) return { ...tab, badge: scan.groups.length };
       if (tab.id === 'styles' && session) return { ...tab, badge: session.styles.length };
-      if (tab.id === 'variables' && variableCount > 0) return { ...tab, badge: variableCount };
       return tab;
     });
-  }, [scan, session, variables]);
+  }, [scan, session]);
 
-  const working = busy || variablesLoading;
+  const working = busy;
   const workingLabel =
-    tab === 'variables' && variablesLoading
-      ? 'Loading font variables…'
-      : scanProgress && scanProgress.phase !== 'done'
-        ? `Scanning ${scanProgress.scanned}/${scanProgress.total} text nodes…`
-        : 'Working on your document…';
+    scanProgress && scanProgress.phase !== 'done'
+      ? `Scanning ${scanProgress.scanned}/${scanProgress.total} text nodes…`
+      : 'Working on your document…';
 
   return (
     <main className={`app${working ? ' app--busy' : ''}`}>
@@ -474,6 +465,10 @@ export function App({ transport }: AppProps): JSX.Element {
                 result={applyResult}
                 busy={busy}
                 ignoredFontKeys={session.settings.ignoredFontKeys}
+                variables={variables}
+                variablesLoading={variablesLoading}
+                variableResult={variableResult}
+                onApplyVariables={onApplyVariables}
                 onToggleIgnored={toggleIgnored}
                 onScan={onRescan}
                 onPlan={onPlan}
@@ -499,17 +494,6 @@ export function App({ transport }: AppProps): JSX.Element {
               ignoredFontKeys={session.settings.ignoredFontKeys}
               result={styleResult}
               onApply={onApplyStyles}
-            />
-          </Panel>
-        ) : null}
-
-        {session && tab === 'variables' ? (
-          <Panel title="Font variables" hint="Modes × values for variables bound to text font fields.">
-            <VariablesPanel
-              snapshot={variables}
-              busy={busy || variablesLoading}
-              result={variableResult}
-              onApply={onApplyVariables}
             />
           </Panel>
         ) : null}

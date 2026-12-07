@@ -38,7 +38,7 @@ describe('MissingFontWizard', () => {
     );
 
     expect(screen.getByLabelText('Missing font resolution')).toHaveTextContent('unresolved');
-    expect(screen.getByText(/still needs a substitute/)).toBeInTheDocument();
+    expect(screen.getByText(/still needs a replacement/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Inter Regular/ }));
     expect(onChoose).toHaveBeenCalledWith('missing sans::regular', INTER);
@@ -49,7 +49,7 @@ describe('MissingFontWizard', () => {
       <MissingFontWizard
         groups={[missingGroup]}
         fonts={[INTER, POPPINS_BOLD]}
-        targets={{ 'missing sans::regular': 'inter::regular' }}
+        targets={{ 'missing sans::regular': { family: 'Inter', style: 'Regular' } }}
         busy={false}
         ignoredFontKeys={[]}
         onChoose={() => undefined}
@@ -58,7 +58,7 @@ describe('MissingFontWizard', () => {
     );
 
     expect(screen.getByText('resolved')).toBeInTheDocument();
-    expect(screen.getByText(/Every missing font has a substitute/)).toBeInTheDocument();
+    expect(screen.getByText(/Every missing font has a replacement/)).toBeInTheDocument();
   });
   it('ignores and unignores fonts through the wizard', async () => {
     const onToggle = vi.fn();
@@ -136,6 +136,10 @@ describe('ReplacePanel missing-font gate', () => {
         result={null}
         busy={false}
         ignoredFontKeys={[]}
+        variables={null}
+        variablesLoading={false}
+        variableResult={null}
+        onApplyVariables={() => undefined}
         onToggleIgnored={() => undefined}
         onScan={() => undefined}
         onPlan={() => undefined}

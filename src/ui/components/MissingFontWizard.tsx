@@ -1,15 +1,16 @@
-import type { FontKey, FontRef, FontUsageGroup } from '../../shared/contracts';
+import type { FontKey, FontRef, FontUsageGroup, ReplacementTarget } from '../../shared/contracts';
 import { fontLabel, makeFontKey } from '../../shared/fontKey';
 import { rankSubstitutes } from '../../shared/substitute';
+import { targetFont } from '../../shared/target';
 import { FontPicker } from './FontPicker';
 
 export interface MissingFontWizardProps {
   groups: FontUsageGroup[];
   fonts: FontRef[];
-  targets: Record<FontKey, FontKey>;
+  targets: Record<FontKey, ReplacementTarget>;
   busy: boolean;
   ignoredFontKeys: FontKey[];
-  onChoose: (fromKey: FontKey, target: FontRef) => void;
+  onChoose: (fromKey: FontKey, target: ReplacementTarget) => void;
   onToggleIgnored: (key: FontKey, ignored: boolean) => void;
 }
 
@@ -26,7 +27,6 @@ export function MissingFontWizard({
 
   const ignored = new Set(ignoredFontKeys);
   const available = fonts.filter((font) => !ignored.has(makeFontKey(font)));
-  const fontByKey = new Map(available.map((font) => [makeFontKey(font), font]));
   const active = groups.filter((group) => !ignored.has(group.key));
   const ignoredGroups = groups.filter((group) => ignored.has(group.key));
   const unresolved = active.filter((group) => !targets[group.key]).length;
@@ -38,8 +38,10 @@ export function MissingFontWizard({
         {active.length === 0
           ? 'Every missing font is ignored. Ignored fonts are excluded from missing counts and suggestions.'
           : unresolved === 0
-            ? 'Every missing font has a substitute. Preview the plan to confirm the cuts.'
-            : `${unresolved} missing font${unresolved === 1 ? '' : 's'} still ${unresolved === 1 ? 'needs' : 'need'} a substitute. Apply stays blocked until the plan has no missing-source entries.`}
+            ? 'Every missing font has a replacement. Missing rows never block Apply.'
+            : `${unresolved} missing font${unresolved === 1 ? '' : 's'} still ${
+                unresolved === 1 ? 'needs' : 'need'
+              } a replacement. Unmapped missing fonts are skipped, so Apply stays available.`}
       </p>
 
       {active.length > 0 ? (
@@ -47,7 +49,7 @@ export function MissingFontWizard({
           {active.map((group) => {
             const target = targets[group.key];
             const suggestions = rankSubstitutes(group.font, available, { limit: 3 });
-            const value = target ? (fontByKey.get(target) ?? null) : null;
+            const value = target ? (targetFont(target) ?? null) : null;
             return (
               <li key={group.key} className="missingFont">
                 <div className="missingFont__head">

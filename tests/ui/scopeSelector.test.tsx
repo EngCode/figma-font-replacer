@@ -122,6 +122,10 @@ function renderPanel(applySummary: ApplySummary | null = null): void {
       result={applySummary}
       busy={false}
       ignoredFontKeys={[]}
+      variables={null}
+      variablesLoading={false}
+      variableResult={null}
+      onApplyVariables={() => undefined}
       onToggleIgnored={() => undefined}
       onScan={() => undefined}
       onPlan={() => undefined}
@@ -175,6 +179,10 @@ describe('scope selector', () => {
         result={null}
         busy={false}
         ignoredFontKeys={[]}
+        variables={null}
+        variablesLoading={false}
+        variableResult={null}
+        onApplyVariables={() => undefined}
         onToggleIgnored={() => undefined}
         onScan={() => undefined}
         onPlan={() => undefined}

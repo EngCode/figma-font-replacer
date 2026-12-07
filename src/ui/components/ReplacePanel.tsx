@@ -3,19 +3,24 @@ import type {
   ApplySummary,
   FontKey,
   FontRef,
+  FontVariablesSnapshot,
   Mapping,
   ReplacementPlan,
+  ReplacementTarget,
   ScanSummary,
   SegmentOverride,
+  VariableApplySummary,
+  VariableUpdatePlan,
 } from '../../shared/contracts';
-import { fontLabel, makeFontKey } from '../../shared/fontKey';
+import { fontLabel } from '../../shared/fontKey';
 import { describeSkipReason, filterPlanByNodeIds } from '../../shared/planner';
 import { targetLabel } from '../../shared/target';
-import { FontPicker } from './FontPicker';
 import { EmptyState } from './EmptyState';
 import { SegmentReview } from './SegmentReview';
 import { MissingFontWizard } from './MissingFontWizard';
 import { ScopeSelector, scopeNodeIds } from './ScopeSelector';
+import { TargetPicker } from './TargetPicker';
+import { VariablesPanel } from './VariablesPanel';
 
 export interface ReplacePanelProps {
   fonts: FontRef[];
@@ -24,6 +29,10 @@ export interface ReplacePanelProps {
   result: ApplySummary | null;
   busy: boolean;
   ignoredFontKeys: FontKey[];
+  variables: FontVariablesSnapshot | null;
+  variablesLoading: boolean;
+  variableResult: VariableApplySummary | null;
+  onApplyVariables: (plan: VariableUpdatePlan) => void;
   onToggleIgnored: (key: FontKey, ignored: boolean) => void;
   onScan: () => void;
   onPlan: (
@@ -47,6 +56,10 @@ export function ReplacePanel({
   result,
   busy,
   ignoredFontKeys,
+  variables,
+  variablesLoading,
+  variableResult,
+  onApplyVariables,
   onToggleIgnored,
   onScan,
   onPlan,
@@ -55,8 +68,8 @@ export function ReplacePanel({
   onPendingApplyConsumed,
   onReset,
 }: ReplacePanelProps): JSX.Element {
-  const [targets, setTargets] = useState<Record<FontKey, FontKey>>({});
-  const [consolidate, setConsolidate] = useState<FontRef | null>(null);
+  const [targets, setTargets] = useState<Record<FontKey, ReplacementTarget>>({});
+  const [consolidate, setConsolidate] = useState<ReplacementTarget | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [segmentOverrides, setSegmentOverrides] = useState<Record<string, SegmentOverride[]>>({});
   const [scopeFilter, setScopeFilter] = useState('all');
@@ -65,24 +78,18 @@ export function ReplacePanel({
     setConfirming(false);
   }, [plan]);
 
-  const fontByKey = useMemo(() => {
-    const map = new Map<FontKey, FontRef>();
-    for (const font of fonts) map.set(makeFontKey(font), font);
-    return map;
-  }, [fonts]);
-
   const sources = useMemo(() => (scan ? scan.groups.filter((group) => group.count > 0) : []), [scan]);
   const missingGroups = useMemo(() => (scan ? scan.groups.filter((group) => group.missing) : []), [scan]);
+  const ignored = useMemo(() => new Set(ignoredFontKeys), [ignoredFontKeys]);
 
   const mappings = useMemo<Mapping[]>(() => {
     const out: Mapping[] = [];
     for (const group of sources) {
-      const targetKey = targets[group.key];
-      const target = targetKey ? fontByKey.get(targetKey) : undefined;
+      const target = targets[group.key];
       if (target) out.push({ fromKey: group.key, to: target });
     }
     return out;
-  }, [sources, targets, fontByKey]);
+  }, [sources, targets]);
 
   const scopedPlan = useMemo(() => {
     if (!plan) return null;
@@ -118,25 +125,24 @@ export function ReplacePanel({
       .sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
   }, [result, scopeLabels]);
 
-  const setTargetForAll = (font: FontRef | null): void => {
-    setConsolidate(font);
+  const setTargetForAll = (target: ReplacementTarget | null): void => {
+    setConsolidate(target);
     setSegmentOverrides({});
     onReset();
-    if (!font) {
+    if (!target) {
       setTargets({});
       return;
     }
-    const key = makeFontKey(font);
-    const next: Record<FontKey, FontKey> = {};
-    for (const group of sources) next[group.key] = key;
+    const next: Record<FontKey, ReplacementTarget> = {};
+    for (const group of sources) next[group.key] = target;
     setTargets(next);
   };
 
-  const chooseTarget = (fromKey: FontKey, font: FontRef): void => {
+  const chooseTarget = (fromKey: FontKey, target: ReplacementTarget): void => {
     setConsolidate(null);
     setSegmentOverrides({});
     onReset();
-    setTargets((current) => ({ ...current, [fromKey]: makeFontKey(font) }));
+    setTargets((current) => ({ ...current, [fromKey]: target }));
   };
 
   const clearTarget = (fromKey: FontKey): void => {
@@ -284,9 +290,10 @@ export function ReplacePanel({
         </header>
 
         <div className="replace__bulk">
-          <FontPicker
+          <TargetPicker
             id="consolidate-target"
             fonts={fonts}
+            variables={variables}
             value={consolidate}
             onChange={setTargetForAll}
             label="Consolidate every font to"
@@ -334,13 +341,13 @@ export function ReplacePanel({
                   <th scope="col" className="table__num">
                     Nodes
                   </th>
-                  <th scope="col">Target</th>
+                  <th scope="col">Replacement</th>
                 </tr>
               </thead>
               <tbody>
                 {sources.map((group) => {
-                  const targetKey = targets[group.key];
-                  const targetFont = targetKey ? (fontByKey.get(targetKey) ?? null) : null;
+                  const target = targets[group.key] ?? null;
+                  const groupIgnored = ignored.has(group.key);
                   return (
                     <tr key={group.key} className={group.missing ? 'table__row--missing' : undefined}>
                       <td>
@@ -348,28 +355,40 @@ export function ReplacePanel({
                         <span className="fontStyle">
                           {group.font.style}
                           {group.missing ? ' · unavailable' : ''}
+                          {groupIgnored ? ' · skipped' : ''}
                         </span>
                       </td>
                       <td className="table__num" data-label="Nodes">
                         {group.count}
                       </td>
-                      <td data-label="Target">
-                        <FontPicker
+                      <td data-label="Replacement">
+                        <TargetPicker
                           compact
                           id={`target-${group.key.replace(/[^a-z0-9-]/gi, '-')}`}
                           fonts={fonts}
-                          value={targetFont}
-                          onChange={(font) => {
+                          variables={variables}
+                          value={target}
+                          onChange={(next) => {
                             // A plan belongs to the mappings that produced it. Editing a
                             // target must invalidate it so Apply cannot use old mappings.
-                            if (font) chooseTarget(group.key, font);
+                            if (next) chooseTarget(group.key, next);
                             else clearTarget(group.key);
                           }}
                           label={`Target font for ${fontLabel(group.font)}`}
                           inputAriaLabel={`Target font for ${fontLabel(group.font)}`}
                           placeholder="Keep as is"
-                          disabled={busy}
+                          disabled={busy || groupIgnored}
                         />
+                        {group.missing ? (
+                          <button
+                            type="button"
+                            className="linkButton table__inlineAction"
+                            onClick={() => onToggleIgnored(group.key, !groupIgnored)}
+                            disabled={busy}
+                          >
+                            {groupIgnored ? 'Unskip' : 'Skip missing font'}
+                          </button>
+                        ) : null}
                       </td>
                     </tr>
                   );
@@ -395,35 +414,12 @@ export function ReplacePanel({
           </div>
         </header>
 
-        <div className="replace__actions">
-          <button
-            type="button"
-            className="button"
-            onClick={() => onPlan(mappings, segmentOverrides)}
-            disabled={busy || mappings.length === 0}
-          >
-            {busy ? 'Working…' : 'Preview plan'}
-          </button>
-          <button
-            type="button"
-            className="button button--primary"
-            onClick={requestApply}
-            disabled={busy || !canApply}
-          >
-            Apply {applyCount} change{applyCount === 1 ? '' : 's'}
-          </button>
-          {plan || result ? (
-            <button type="button" className="linkButton" onClick={onReset}>
-              Reset
-            </button>
-          ) : null}
-          <span className={`replace__hint${unresolvedCount > 0 ? ' replace__hint--warn' : ''}`}>
-            {!canApply
-              ? 'Choose at least one target font.'
-              : unresolvedCount > 0
-                ? `${unresolvedCount} node${unresolvedCount === 1 ? '' : 's'} will be skipped because the source font is unavailable.`
-                : `${mappings.length || scopedPlan?.mappings.length || 0} source font(s) mapped.`}
-          </span>
+        <div className="replace__hint" aria-live="polite">
+          {!canApply
+            ? 'Choose at least one replacement target.'
+            : unresolvedCount > 0
+              ? `${unresolvedCount} node${unresolvedCount === 1 ? '' : 's'} will be skipped because the source font is unavailable.`
+              : `${mappings.length || scopedPlan?.mappings.length || 0} source font(s) mapped.`}
         </div>
 
         {confirming && scopedPlan ? (
@@ -525,6 +521,58 @@ export function ReplacePanel({
           </section>
         ) : null}
       </section>
+
+      <section className="replaceStep" aria-labelledby="replace-variables-title">
+        <header className="replaceStep__header">
+          <span className="replaceStep__index" aria-hidden="true">
+            3
+          </span>
+          <div>
+            <h4 className="replaceStep__title" id="replace-variables-title">
+              Variables in this file
+            </h4>
+            <p className="replaceStep__hint">
+              Inspect or edit mode values for STRING and FLOAT variables that can drive a font field.
+            </p>
+          </div>
+        </header>
+        <details className="replaceVariables">
+          <summary>
+            Variables in this file
+            {variables ? ` (${variables.collections.reduce((sum, c) => sum + c.variables.length, 0)})` : ''}
+          </summary>
+          <VariablesPanel
+            snapshot={variables}
+            busy={busy || variablesLoading}
+            result={variableResult}
+            onApply={onApplyVariables}
+          />
+        </details>
+      </section>
+
+      <div className="replace__actionBar" role="group" aria-label="Replace actions">
+        <button
+          type="button"
+          className="button"
+          onClick={() => onPlan(mappings, segmentOverrides)}
+          disabled={busy || mappings.length === 0}
+        >
+          {busy ? 'Working…' : 'Preview plan'}
+        </button>
+        <button
+          type="button"
+          className="button button--primary"
+          onClick={requestApply}
+          disabled={busy || !canApply}
+        >
+          Apply {applyCount} change{applyCount === 1 ? '' : 's'}
+        </button>
+        {plan || result ? (
+          <button type="button" className="linkButton" onClick={onReset}>
+            Reset
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
