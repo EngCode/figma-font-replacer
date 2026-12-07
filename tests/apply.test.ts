@@ -440,10 +440,10 @@ describe('applyPlan', () => {
     expect(summary.durationMs).toBe(30);
   });
 
-  it('does not notify or commit undo when nothing changed', async () => {
+  it('does not commit undo but reports no-changes when nothing changed', async () => {
     const gw = gateway();
     await applyPlan(gw, testPlan([planEntry({ nodeId: 'a', action: 'skip', reason: 'excluded' })]));
-    expect(gw.notifications).toHaveLength(0);
+    expect(gw.notifications).toEqual([{ message: 'Font Swap: no changes — 1 node skipped', error: true }]);
     expect(gw.undoLabels).toHaveLength(0);
   });
 

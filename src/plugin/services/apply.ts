@@ -209,9 +209,17 @@ export async function applyPlan(
 
   if (changed > 0) gateway.commitUndo(`Font Swap: ${changed} node${changed === 1 ? '' : 's'}`);
   if (failed > 0) {
-    gateway.notify(`Font Swap: ${changed} changed, ${failed} failed`, { error: true });
+    gateway.notify(`Font Swap: ${changed} changed, ${skipped} skipped, ${failed} failed`, {
+      error: true,
+    });
   } else if (changed > 0) {
     gateway.notify(`Font Swap: ${changed} node${changed === 1 ? '' : 's'} updated`);
+  } else if (skipped > 0) {
+    gateway.notify(`Font Swap: no changes — ${skipped} node${skipped === 1 ? '' : 's'} skipped`, {
+      error: true,
+    });
+  } else {
+    gateway.notify('Font Swap: nothing to do', { error: true });
   }
 
   return {

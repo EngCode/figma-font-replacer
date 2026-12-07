@@ -492,10 +492,15 @@ export function ReplacePanel({
         ) : null}
 
         {result ? (
-          <section className={`result${result.failed > 0 ? ' result--error' : ''}`} aria-label="Apply result">
+          <section className={`result${result.failed > 0 || result.changed === 0 ? ' result--error' : ''}`} aria-label="Apply result">
             <h4 className="result__title">
-              {result.failed > 0 ? 'Applied with errors' : 'Applied'} — {result.changed} changed,{' '}
-              {result.skipped} skipped, {result.failed} failed · {result.durationMs} ms
+              {result.changed === 0 && result.failed === 0
+                ? `Nothing changed — ${result.skipped} skipped`
+                : result.failed > 0
+                  ? 'Applied with errors'
+                  : 'Applied'}{' '}
+              — {result.changed} changed, {result.skipped} skipped, {result.failed} failed ·{' '}
+              {result.durationMs} ms
             </h4>
             {resultGroups.length > 0 ? (
               <ul className="result__groups" aria-label="Results by scope">
