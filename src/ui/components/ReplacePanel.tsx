@@ -25,8 +25,14 @@ export interface ReplacePanelProps {
   ignoredFontKeys: FontKey[];
   onToggleIgnored: (key: FontKey, ignored: boolean) => void;
   onScan: () => void;
-  onPlan: (mappings: Mapping[], segmentOverrides?: Record<string, SegmentOverride[]>) => void;
+  onPlan: (
+    mappings: Mapping[],
+    segmentOverrides?: Record<string, SegmentOverride[]>,
+    options?: { applyAfterPlan?: boolean },
+  ) => void;
   onApply: (plan: ReplacementPlan) => void;
+  pendingApply: boolean;
+  onPendingApplyConsumed: () => void;
   onReset: () => void;
 }
 
@@ -44,6 +50,8 @@ export function ReplacePanel({
   onScan,
   onPlan,
   onApply,
+  pendingApply,
+  onPendingApplyConsumed,
   onReset,
 }: ReplacePanelProps): JSX.Element {
   const [targets, setTargets] = useState<Record<FontKey, FontKey>>({});
@@ -152,31 +160,37 @@ export function ReplacePanel({
     return [...counts.entries()].map(([reason, count]) => ({ reason, count }));
   }, [scopedPlan]);
 
-  const applyCount = scopedPlan?.totals.replace ?? 0;
-  const unresolvedMissing =
-    scopedPlan?.entries.some(
-      (entry) =>
-        (entry.action === 'skip' && entry.reason === 'missing-source-font') ||
-        entry.segments?.some((segment) => segment.reason === 'missing-source-font'),
-    ) ?? false;
-  const unresolvedCount =
-    scopedPlan?.entries.reduce(
-      (count, entry) =>
-        count +
-        (entry.reason === 'missing-source-font' ? 1 : 0) +
-        (entry.segments?.filter((segment) => segment.reason === 'missing-source-font').length ?? 0),
-      0,
-    ) ?? 0;
-  const needsConfirmation =
-    scopedPlan !== null && (scopedPlan.scope === 'file' || applyCount > CONFIRM_THRESHOLD);
+  const mappedNodeCount = useMemo(
+    () => sources.reduce((sum, group) => (targets[group.key] ? sum + group.count : sum), 0),
+    [sources, targets],
+  );
+  const applyCount = scopedPlan?.totals.replace ?? mappedNodeCount;
+  const canApply = scopedPlan ? scopedPlan.totals.replace > 0 : mappings.length > 0;
+  const unresolvedCount = scopedPlan
+    ? scopedPlan.entries.reduce(
+        (count, entry) =>
+          count +
+          (entry.reason === 'missing-source-font' ? 1 : 0) +
+          (entry.segments?.filter((segment) => segment.reason === 'missing-source-font').length ?? 0),
+        0,
+      )
+    : missingGroups
+        .filter((group) => !targets[group.key])
+        .reduce((sum, group) => sum + group.count, 0);
 
   const requestApply = (): void => {
-    if (!scopedPlan || unresolvedMissing) return;
-    if (needsConfirmation) {
-      setConfirming(true);
+    if (scopedPlan) {
+      if (scopedPlan.totals.replace === 0) return;
+      if (scopedPlan.scope === 'file' || scopedPlan.totals.replace > CONFIRM_THRESHOLD) {
+        setConfirming(true);
+        return;
+      }
+      onApply(scopedPlan);
       return;
     }
-    onApply(scopedPlan);
+    if (mappings.length === 0) return;
+    setConfirming(false);
+    onPlan(mappings, segmentOverrides, { applyAfterPlan: true });
   };
 
   const confirmApply = (): void => {
@@ -184,6 +198,21 @@ export function ReplacePanel({
     setConfirming(false);
     onApply(scopedPlan);
   };
+
+  useEffect(() => {
+    if (!pendingApply || !scopedPlan) return;
+    onPendingApplyConsumed();
+    if (scopedPlan.totals.replace === 0) {
+      setConfirming(false);
+      return;
+    }
+    if (scopedPlan.scope === 'file' || scopedPlan.totals.replace > CONFIRM_THRESHOLD) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
+    onApply(scopedPlan);
+  }, [pendingApply, scopedPlan, onApply, onPendingApplyConsumed]);
 
   const updateSegments = (nodeId: string, overrides: SegmentOverride[]): void => {
     const next = { ...segmentOverrides, [nodeId]: overrides };
@@ -368,7 +397,7 @@ export function ReplacePanel({
         <div className="replace__actions">
           <button
             type="button"
-            className="button button--primary"
+            className="button"
             onClick={() => onPlan(mappings, segmentOverrides)}
             disabled={busy || mappings.length === 0}
           >
@@ -376,23 +405,23 @@ export function ReplacePanel({
           </button>
           <button
             type="button"
-            className="button"
+            className="button button--primary"
             onClick={requestApply}
-            disabled={busy || !scopedPlan || scopedPlan.totals.replace === 0 || unresolvedMissing}
+            disabled={busy || !canApply}
           >
-            {needsConfirmation ? 'Review' : 'Apply'} {applyCount} change{applyCount === 1 ? '' : 's'}
+            Apply {applyCount} change{applyCount === 1 ? '' : 's'}
           </button>
           {plan || result ? (
             <button type="button" className="linkButton" onClick={onReset}>
               Reset
             </button>
           ) : null}
-          <span className={`replace__hint${unresolvedMissing ? ' replace__hint--warn' : ''}`}>
-            {unresolvedMissing
-              ? `Resolve ${unresolvedCount} missing source font${unresolvedCount === 1 ? '' : 's'} above before applying.`
-              : mappings.length === 0
-                ? 'Choose at least one target font.'
-                : `${mappings.length} source font(s) mapped.`}
+          <span className={`replace__hint${unresolvedCount > 0 ? ' replace__hint--warn' : ''}`}>
+            {!canApply
+              ? 'Choose at least one target font.'
+              : unresolvedCount > 0
+                ? `${unresolvedCount} node${unresolvedCount === 1 ? '' : 's'} will be skipped because the source font is unavailable.`
+                : `${mappings.length || scopedPlan?.mappings.length || 0} source font(s) mapped.`}
           </span>
         </div>
 

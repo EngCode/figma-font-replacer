@@ -66,6 +66,7 @@ export function App({ transport }: AppProps): JSX.Element {
   const [error, setError] = useState<PluginError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
+  const [pendingApply, setPendingApply] = useState(false);
   const [applyResult, setApplyResult] = useState<ApplySummary | null>(null);
   const [styleResult, setStyleResult] = useState<StyleApplySummary | null>(null);
   const [variables, setVariables] = useState<FontVariablesSnapshot | null>(null);
@@ -190,6 +191,7 @@ export function App({ transport }: AppProps): JSX.Element {
           break;
         case 'error':
           pendingExportRef.current = null;
+          setPendingApply(false);
           setVariablesLoading(false);
           setScanProgress(null);
           setError(response.error);
@@ -220,6 +222,7 @@ export function App({ transport }: AppProps): JSX.Element {
         patch.styleLinkedPolicy !== undefined ||
         patch.ignoredFontKeys !== undefined
       ) {
+        setPendingApply(false);
         setPlan(null);
         setApplyResult(null);
       }
@@ -249,6 +252,7 @@ export function App({ transport }: AppProps): JSX.Element {
   const onScopeChange = (next: ScanScope): void => {
     patchSettings({ scope: next });
     if (scan && scan.scope !== next) setScan(null);
+    setPendingApply(false);
     setPlan(null);
     setLastPlan(null);
     setApplyResult(null);
@@ -261,9 +265,14 @@ export function App({ transport }: AppProps): JSX.Element {
     send({ type: 'scan', scope });
   };
 
-  const onPlan = (mappings: Mapping[], segmentOverrides?: Record<string, SegmentOverride[]>): void => {
+  const onPlan = (
+    mappings: Mapping[],
+    segmentOverrides?: Record<string, SegmentOverride[]>,
+    options: { applyAfterPlan?: boolean } = {},
+  ): void => {
     setError(null);
     setBusy(true);
+    setPendingApply(options.applyAfterPlan ?? false);
     setPlan(null);
     setApplyResult(null);
     setReportStatus(null);
@@ -299,6 +308,7 @@ export function App({ transport }: AppProps): JSX.Element {
   };
 
   const resetReplace = (): void => {
+    setPendingApply(false);
     setPlan(null);
     setLastPlan(null);
     setApplyResult(null);
@@ -468,6 +478,8 @@ export function App({ transport }: AppProps): JSX.Element {
                 onScan={onRescan}
                 onPlan={onPlan}
                 onApply={onApply}
+                pendingApply={pendingApply}
+                onPendingApplyConsumed={() => setPendingApply(false)}
                 onReset={resetReplace}
               />
             </Panel>

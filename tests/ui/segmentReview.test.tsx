@@ -71,6 +71,8 @@ function renderPanel(
       onScan={() => undefined}
       onPlan={onPlan}
       onApply={() => undefined}
+      pendingApply={false}
+      onPendingApplyConsumed={() => undefined}
       onReset={() => undefined}
     />,
   );

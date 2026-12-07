@@ -8,6 +8,7 @@ import type {
   ReplacementPlanEntry,
   ScanScope,
   ScanSummary,
+  SkipReason,
 } from '../../src/shared/contracts';
 import { DEFAULT_SETTINGS } from '../../src/shared/contracts';
 import type { PluginResponse, UiRequest } from '../../src/shared/messages';
@@ -74,12 +75,24 @@ export interface PlanOptions {
   replace?: number;
   skip?: number;
   scope?: ScanScope;
+  skipReasons?: SkipReason[];
 }
 
 export function planResponse(options: PlanOptions = {}): Extract<PluginResponse, { type: 'planResult' }> {
   const replace = options.replace ?? 1;
-  const skip = options.skip ?? 0;
-  const entries = replacementEntries(replace);
+  const skip = options.skip ?? options.skipReasons?.length ?? 0;
+  const replacements = replacementEntries(replace);
+  const skips: ReplacementPlanEntry[] = (options.skipReasons ?? []).map((reason, index) => ({
+    nodeId: `skip${index + 1}`,
+    nodeName: `Skipped ${index + 1}`,
+    from: [INTER],
+    to: null,
+    action: 'skip' as const,
+    reason,
+    wholeNode: false,
+    ranges: [],
+  }));
+  const entries = [...replacements, ...skips];
   const plan: ReplacementPlan = {
     mode: 'pairwise',
     scope: options.scope ?? 'page',

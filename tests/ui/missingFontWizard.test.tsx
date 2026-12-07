@@ -97,7 +97,7 @@ describe('MissingFontWizard', () => {
 });
 
 describe('ReplacePanel missing-font gate', () => {
-  it('disables apply when the plan has an unresolved missing source', () => {
+  it('keeps apply enabled when the plan skips an unresolved missing source', async () => {
     const plan: ReplacementPlan = {
       mode: 'pairwise',
       scope: 'page',
@@ -127,6 +127,7 @@ describe('ReplacePanel missing-font gate', () => {
       generatedAt: 0,
     };
 
+    const onApply = vi.fn();
     render(
       <ReplacePanel
         fonts={[INTER, POPPINS_BOLD]}
@@ -138,12 +139,17 @@ describe('ReplacePanel missing-font gate', () => {
         onToggleIgnored={() => undefined}
         onScan={() => undefined}
         onPlan={() => undefined}
-        onApply={() => undefined}
+        onApply={onApply}
+        pendingApply={false}
+        onPendingApplyConsumed={() => undefined}
         onReset={() => undefined}
       />,
     );
 
-    expect(screen.getByRole('button', { name: /apply 1 change/i })).toBeDisabled();
-    expect(screen.getByText(/Resolve 1 missing source font/)).toBeInTheDocument();
+    const apply = screen.getByRole('button', { name: /apply 1 change/i });
+    expect(apply).toBeEnabled();
+    expect(screen.getByText(/1 node will be skipped/i)).toBeInTheDocument();
+    await userEvent.setup().click(apply);
+    expect(onApply).toHaveBeenCalledTimes(1);
   });
 });

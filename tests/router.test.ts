@@ -320,7 +320,7 @@ describe('PluginRouter', () => {
     expect(gateway.undoLabels).toHaveLength(1);
   });
 
-  it('blocks apply while a missing source font is unresolved', async () => {
+  it('applies mapped entries while skipping an unresolved missing source', async () => {
     const { router, gateway } = setup();
     const response = (await router.handle({
       type: 'apply',
@@ -329,12 +329,12 @@ describe('PluginRouter', () => {
         planEntry({ nodeId: 'missing', action: 'skip', reason: 'missing-source-font', to: null }),
       ]),
       confirm: true,
-    })) as Extract<PluginResponse, { type: 'error' }>;
+    })) as Extract<PluginResponse, { type: 'applyResult' }>;
 
-    expect(response.type).toBe('error');
-    expect(response.error.code).toBe('apply-failed');
-    expect(response.error.message).toContain('missing font');
-    expect(gateway.writes).toHaveLength(0);
+    expect(response.type).toBe('applyResult');
+    expect(response.summary.changed).toBe(1);
+    expect(response.summary.skipped).toBe(1);
+    expect(gateway.writes).toHaveLength(1);
   });
 
   it('applies a mapped missing source font in one undo step', async () => {

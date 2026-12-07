@@ -2,6 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { FontUsageGroup, ScanSummary } from '../../src/shared/contracts';
 import { App } from '../../src/ui/App';
 import {
   TestTransport,
@@ -20,7 +21,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function openScannedReplace(): Promise<{ transport: TestTransport; user: User }> {
+async function openScannedReplace(
+  scan: typeof SCAN = SCAN,
+): Promise<{ transport: TestTransport; user: User }> {
   const transport = new TestTransport();
   const user = userEvent.setup();
   render(<App transport={transport} />);
@@ -30,7 +33,7 @@ async function openScannedReplace(): Promise<{ transport: TestTransport; user: U
 
   await user.click(screen.getByRole('tab', { name: 'Replace' }));
   await user.click(screen.getByRole('button', { name: /scan now/i }));
-  act(() => transport.emit({ type: 'scanResult', summary: SCAN }));
+  act(() => transport.emit({ type: 'scanResult', summary: scan }));
   return { transport, user };
 }
 
@@ -93,7 +96,9 @@ describe('ReplacePanel safety flows', () => {
     await chooseFont(user, 'Target font for Inter Regular', 'Inter', 'Inter Bold');
 
     expect(screen.queryByLabelText('Plan preview')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /apply 0 changes/i })).toBeDisabled();
+    // The mapping is still actionable, so Apply stays enabled and a fresh plan
+    // will be built when it is pressed.
+    expect(screen.getByRole('button', { name: /apply 2 changes/i })).toBeEnabled();
   });
 
   it('invalidates the plan when a planning setting changes', async () => {
@@ -122,7 +127,7 @@ describe('ReplacePanel safety flows', () => {
     expect(screen.getByLabelText('Plan preview')).toHaveTextContent('30 to replace');
     expect(screen.queryByLabelText('Confirm apply')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /review 30 changes/i }));
+    await user.click(screen.getByRole('button', { name: /apply 30 changes/i }));
     expect(screen.getByLabelText('Confirm apply')).toBeInTheDocument();
     expect(transport.ofType('apply')).toHaveLength(0);
 
@@ -136,7 +141,7 @@ describe('ReplacePanel safety flows', () => {
     await mapAndPreview(transport, user);
     emit(transport, { scope: 'file', replace: 1 });
 
-    await user.click(screen.getByRole('button', { name: /review 1 change/i }));
+    await user.click(screen.getByRole('button', { name: /apply 1 change/i }));
     expect(screen.getByLabelText('Confirm apply')).toBeInTheDocument();
     expect(transport.ofType('apply')).toHaveLength(0);
 
@@ -170,6 +175,50 @@ describe('ReplacePanel safety flows', () => {
 
     expect(screen.getByLabelText('Plan preview')).toBeInTheDocument();
     expect(transport.ofType('scan')).toHaveLength(1);
+  });
+
+  it('plans and applies from a mapping without a preview step', async () => {
+    const { transport, user } = await openScannedReplace();
+    await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
+
+    await user.click(screen.getByRole('button', { name: /apply 2 changes/i }));
+
+    expect(transport.ofType('plan')).toHaveLength(1);
+    expect(transport.ofType('apply')).toHaveLength(0);
+
+    emit(transport, { replace: 2 });
+    await vi.waitFor(() => expect(transport.ofType('apply')).toHaveLength(1));
+    expect(transport.ofType('apply')[0]?.plan.totals.replace).toBe(2);
+  });
+
+  it('does not let an unmapped missing font block mapped replacements', async () => {
+    const missingGroup: FontUsageGroup = {
+      key: 'missing sans::regular',
+      font: { family: 'Missing Sans', style: 'Regular' },
+      count: 1,
+      nodeIds: ['n3'],
+      mixedNodeIds: [],
+      styleLinkedNodeIds: [],
+      instanceNodeIds: [],
+      missing: true,
+    };
+    const scan: ScanSummary = {
+      ...SCAN,
+      groups: [...SCAN.groups, missingGroup],
+      missingFontKeys: [missingGroup.key],
+    };
+    const { transport, user } = await openScannedReplace(scan);
+    await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
+
+    expect(screen.getByText(/1 node will be skipped/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /apply 2 changes/i }));
+    emit(transport, { replace: 2, skipReasons: ['missing-source-font'] });
+
+    await vi.waitFor(() => expect(transport.ofType('apply')).toHaveLength(1));
+    expect(transport.ofType('apply')[0]?.plan.entries.some((entry) => entry.reason === 'missing-source-font')).toBe(
+      true,
+    );
   });
 
   it('builds, copies and downloads the audit report', async () => {

@@ -126,6 +126,8 @@ function renderPanel(applySummary: ApplySummary | null = null): void {
       onScan={() => undefined}
       onPlan={() => undefined}
       onApply={() => undefined}
+      pendingApply={false}
+      onPendingApplyConsumed={() => undefined}
       onReset={() => undefined}
     />,
   );
@@ -177,6 +179,8 @@ describe('scope selector', () => {
         onScan={() => undefined}
         onPlan={() => undefined}
         onApply={onApply}
+        pendingApply={false}
+        onPendingApplyConsumed={() => undefined}
         onReset={() => undefined}
       />,
     );

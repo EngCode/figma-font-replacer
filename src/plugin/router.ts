@@ -159,22 +159,6 @@ export class PluginRouter {
             requestType: 'apply',
           };
         }
-        const unresolved = request.plan.entries.filter(
-          (entry) =>
-            (entry.action === 'skip' && entry.reason === 'missing-source-font') ||
-            entry.segments?.some((segment) => segment.reason === 'missing-source-font'),
-        );
-        if (unresolved.length > 0) {
-          return {
-            type: 'error',
-            error: {
-              code: 'apply-failed',
-              message: `Resolve ${unresolved.length} missing font${unresolved.length === 1 ? '' : 's'} before applying.`,
-              detail: 'missing-source-font',
-            },
-            requestType: 'apply',
-          };
-        }
         const summary = await applyPlan(this.gateway, request.plan);
         return { type: 'applyResult', summary };
       }
