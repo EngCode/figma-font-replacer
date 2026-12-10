@@ -110,8 +110,8 @@ export function VariablesPanel({ snapshot, busy, result, onApply }: VariablesPan
   return (
     <div className="variables">
       <p className="variables__hint">
-        Edit a mode value, or tick <strong>All modes</strong> to write the same value to every mode. Other
-        modes stay untouched.
+        Edit a mode value, or switch on <strong>All modes</strong> to write the same value to every
+        mode. Other modes stay untouched.
       </p>
 
       {snapshot.collections.map((collection) => (
@@ -131,7 +131,9 @@ export function VariablesPanel({ snapshot, busy, result, onApply }: VariablesPan
                       {mode.name}
                     </th>
                   ))}
-                  <th scope="col">All modes</th>
+                  <th scope="col" className="variables__applyHead">
+                    Apply
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -160,21 +162,28 @@ export function VariablesPanel({ snapshot, busy, result, onApply }: VariablesPan
                         />
                       </td>
                     ))}
-                    <td data-label="All modes">
-                      <input
-                        type="checkbox"
-                        aria-label={`Apply ${variable.name} to all modes`}
-                        checked={applyAll.has(variable.id)}
-                        disabled={busy}
-                        onChange={(event) => {
-                          setApplyAll((current) => {
-                            const next = new Set(current);
-                            if (event.target.checked) next.add(variable.id);
-                            else next.delete(variable.id);
-                            return next;
-                          });
-                        }}
-                      />
+                    <td data-label="Apply" className="variables__allCell">
+                      <label className="switch">
+                        <input
+                          type="checkbox"
+                          className="switch__input"
+                          aria-label={`Apply ${variable.name} to all modes`}
+                          checked={applyAll.has(variable.id)}
+                          disabled={busy}
+                          onChange={(event) => {
+                            setApplyAll((current) => {
+                              const next = new Set(current);
+                              if (event.target.checked) next.add(variable.id);
+                              else next.delete(variable.id);
+                              return next;
+                            });
+                          }}
+                        />
+                        <span className="switch__track" aria-hidden="true">
+                          <span className="switch__thumb" />
+                        </span>
+                        <span className="switch__label">All modes</span>
+                      </label>
                     </td>
                   </tr>
                 ))}

@@ -28,7 +28,17 @@
   --success-text: #1f7a45;
   --radius: 10px;
   --font-stack: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color-scheme: light dark;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    color-scheme: dark;
+  }
 }
 
 /* Browser preview and standalone harness fallbacks for the two Figma themes. */
@@ -124,6 +134,20 @@ select {
 :focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 1px;
+}
+
+input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--link);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .button:focus-visible,
@@ -1738,6 +1762,87 @@ select {
   gap: 3px;
   margin-left: 6px;
   flex-wrap: wrap;
+}
+
+.variables__applyHead {
+  width: 128px;
+  text-align: left;
+}
+
+.variables__table th:last-child {
+  width: 128px;
+}
+
+.variables__table td.variables__allCell {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch__track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.15s ease;
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 32, 45, 0.28);
+  transition: transform 0.15s ease;
+}
+
+.switch__input:checked + .switch__track {
+  background: var(--link);
+}
+
+.switch__input:checked + .switch__track .switch__thumb {
+  transform: translateX(14px);
+}
+
+.switch__input:focus-visible + .switch__track {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.switch__input:disabled + .switch__track {
+  opacity: 0.5;
+}
+
+.switch__input:disabled ~ .switch__label {
+  opacity: 0.6;
+}
+
+.switch__label {
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  line-height: 1;
 }
 
 .unsupported {

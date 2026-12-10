@@ -40,6 +40,8 @@ One-screen Fonts flow; started 2026-12-10.
 - Dark-theme contrast fixes for the family chip and the active tab.
 - The plugin window is resizable from a bottom-right grip (arrow keys work too); the
   final size is saved and restored on the next run.
+- The in-file variable editor’s “All modes” checkbox is now a clearly labelled switch,
+  aligned under the Apply column, with explicit on/off states in both themes.
 - Added `opencode.json` (Figma MCP) and `docs/DESIGN-HANDOFF.md` for design handoff.
 - Apply now always reports its outcome, including `no changes — N nodes skipped`.
 - Harness fixture adds Poppins Regular/Semi Bold so weight matching is visible.

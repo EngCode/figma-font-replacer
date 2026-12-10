@@ -140,7 +140,8 @@ Regenerate the set after any UI change and replace the files in `docs/screenshot
 
 - [ ] Loading state is visible while the snapshot is fetched.
 - [ ] Unsupported variables are collapsed behind a summary.
-- [ ] Per-mode and All modes inputs stay usable at 360 px.
+- [ ] The per-mode inputs and the labelled **All modes** switch stay usable and aligned
+      at 360 px; the switch shows a clear on/off state in both themes.
 - [ ] Apply values applies edits independently from the font replacement run.
 
 ### Styles

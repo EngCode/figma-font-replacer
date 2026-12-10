@@ -224,6 +224,7 @@ kit is in [PUBLISH.md](PUBLISH.md).
 | Auto theme                       | ✅ follows Figma’s injected background; falls back to the OS in the browser            |
 | Dark contrast                    | ✅ family chip text and the active tab use the accent in dark mode                     |
 | Resizable window                 | ✅ bottom-right grip + arrow keys; size persisted via settings                         |
+| All modes control                | ✅ labelled switch aligned under the Apply header; clear in both themes                |
 | Figma design handoff             | ✅ `opencode.json` remote MCP entry + `docs/DESIGN-HANDOFF.md`                         |
 | Regression suite                 | ✅ 290/290 across 28 files                                                            |
 
