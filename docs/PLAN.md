@@ -442,9 +442,10 @@ the supplied icon (`assets/icon.png`) replace the interim one-screen chrome.
 **P15 progress (2026-12-11):** both design/theme tasks shipped in the `1.0.14`
 candidate, plus a resizable window (`FSW-376`): a bottom-right grip and arrow keys call
 `figma.ui.resize`, and the final size is saved in settings and restored on the next run.
-The light and dark screenshot matrix in [`UI-QA.md`](UI-QA.md) was regenerated against
-the new chrome. [`DESIGN-HANDOFF.md`](DESIGN-HANDOFF.md) documents the Figma MCP
-connection for exact design context and asset export.
+`1.0.15` (`FSW-377`) aligns the All modes switch column with a divider and gutter and
+clarifies its off state. The light and dark screenshot matrix in [`UI-QA.md`](UI-QA.md)
+was regenerated against the new chrome. [`DESIGN-HANDOFF.md`](DESIGN-HANDOFF.md)
+documents the Figma MCP connection for exact design context and asset export.
 
 ---
 

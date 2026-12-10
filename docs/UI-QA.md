@@ -3,11 +3,12 @@
 Visual pass for the Font Swap plugin UI. Use it together with the behavioural matrix in
 [QA.md](QA.md) and the release gate in [RELEASE.md](RELEASE.md).
 
-**Status:** browser pass recorded 2026-12-11 for `1.0.14`. The supplied design refresh
-(dark header, pill tabs, Map fonts, Review changes) is implemented; the matrix captures
-both themes at the 720 px plugin width. The Figma desktop pass is still pending.
-Screenshots are lightweight JPEG captures of the browser harness, not pixel baselines.
-The source frames are in [`design/`](design/).
+**Status:** browser pass recorded 2026-12-11 for `1.0.14`; `1.0.15` aligns the All modes
+switch column (divider + gutter) and otherwise leaves the captures unchanged. The
+supplied design refresh (dark header, pill tabs, Map fonts, Review changes) is
+implemented; the matrix captures both themes at the 720 px plugin width. The Figma
+desktop pass is still pending. Screenshots are lightweight JPEG captures of the browser
+harness, not pixel baselines. The source frames are in [`design/`](design/).
 
 ## 1. Run the harness
 

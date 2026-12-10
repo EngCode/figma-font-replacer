@@ -47,7 +47,7 @@ font downloads, no telemetry.
 
 ## Status
 
-`v1.0.14` was released on 2026-12-11; the Figma Community listing is the remaining
+`v1.0.15` was released on 2026-12-11; the Figma Community listing is the remaining
 publishing step. `v1.0.11` is the previous published release and `v1.0.0` is the stable
 baseline. Work is tracked in Axiom Core as project **FSW / Font Swap**.
 
@@ -83,7 +83,7 @@ acceptance checklists.
 - **Node.js 20+** (developed on Node 24).
 - **pnpm 12+** — the lockfile is `lockfileVersion 9.0`; the repo was developed on
   pnpm 12.15. `pnpm-workspace.yaml` allows the `esbuild` build script.
-- **Figma desktop app** for manual testing. `1.0.14` is released; the Community listing
+- **Figma desktop app** for manual testing. `1.0.15` is released; the Community listing
   is in progress, so load the plugin from `manifest.json` until it is listed.
 
 ---

@@ -1,8 +1,14 @@
 # Changelog
 
-`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.14` was
+`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.15` was
 released on 2026-12-11. Future increments follow
 [`docs/VERSIONS.md`](docs/VERSIONS.md).
+
+## 1.0.15 — released 2026-12-11
+
+- Aligned the All modes switch column: a left divider and a 16 px gutter separate it
+  from the mode value inputs, and the Apply header lines up with the switch.
+- Darkened the off-state switch track so on/off reads clearly in both themes.
 
 ## 1.0.14 — released 2026-12-11
 

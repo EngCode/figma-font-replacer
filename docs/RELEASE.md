@@ -18,7 +18,7 @@ assets live in [PUBLISH.md](PUBLISH.md).
 | Community listing kit       | ✅ [PUBLISH.md](PUBLISH.md) (thumbnail still to design)             |
 | QA sign-off in `docs/QA.md` | ✅ owner smoke recorded; formal itemized sign-off still open        |
 
-Current `package.json` version: **1.0.14**, released on 2026-12-11. The Figma Community
+Current `package.json` version: **1.0.15**, released on 2026-12-11. The Figma Community
 submission is the remaining listing step.
 
 ## 1. Preflight

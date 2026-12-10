@@ -10,7 +10,7 @@ the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
 | ------------- | ------------------------------------------------------- |
 | QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07; P14 addendum 2026-12-10 |
 | Commit tested | `441a7b9` (v1.0.11); HEAD adds the `1.0.14` release candidate |
-| Version map   | stable `1.0.0`; `1.0.14` released 2026-12-11 |
+| Version map   | stable `1.0.0`; `1.0.15` released 2026-12-11 |
 | OS            | Windows 10 Pro                                          |
 | Node          | 24.19.0                                                 |
 | pnpm          | 12.15.0                                                 |
@@ -224,7 +224,7 @@ kit is in [PUBLISH.md](PUBLISH.md).
 | Auto theme                       | ✅ follows Figma’s injected background; falls back to the OS in the browser            |
 | Dark contrast                    | ✅ family chip text and the active tab use the accent in dark mode                     |
 | Resizable window                 | ✅ bottom-right grip + arrow keys; size persisted via settings                         |
-| All modes control                | ✅ labelled switch aligned under the Apply header; clear in both themes                |
+| All modes control                | ✅ labelled switch, divider + gutter, aligned under the Apply header, clear in both themes |
 | Figma design handoff             | ✅ `opencode.json` remote MCP entry + `docs/DESIGN-HANDOFF.md`                         |
 | Regression suite                 | ✅ 290/290 across 28 files                                                            |
 

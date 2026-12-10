@@ -1,6 +1,6 @@
 # Publish Font Swap to the Figma Community
 
-This is the publishing kit for **Font Swap `1.0.14`** (released 2026-12-11). The code,
+This is the publishing kit for **Font Swap `1.0.15`** (released 2026-12-11). The code,
 build, desktop smoke pass and GitHub release are complete; the Figma Community listing
 fields and assets below are the remaining step.
 
