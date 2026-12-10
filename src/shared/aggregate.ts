@@ -49,7 +49,7 @@ export function aggregateUsage(nodes: TextNodeSnapshot[], missingKeys: ReadonlyS
       group.count += 1;
       group.nodeIds.push(node.nodeId);
       if (node.isMixed) group.mixedNodeIds.push(node.nodeId);
-      if (node.textStyleId !== null) group.styleLinkedNodeIds.push(node.nodeId);
+      if (node.textStyleId) group.styleLinkedNodeIds.push(node.nodeId);
       if (node.isInstanceText) group.instanceNodeIds.push(node.nodeId);
     }
   }

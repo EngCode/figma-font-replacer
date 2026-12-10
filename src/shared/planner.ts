@@ -191,7 +191,10 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
       entries.push(skip('locked'));
       continue;
     }
-    if (node.textStyleId !== null && styleLinkedPolicy === 'skip') {
+    // Figma reports an empty string for text with no style applied; only real
+    // style ids count as links. readNode normalizes this too, but the guard keeps
+    // the policy safe for any snapshot source.
+    if (node.textStyleId !== null && node.textStyleId !== '' && styleLinkedPolicy === 'skip') {
       entries.push(skip('style-linked'));
       continue;
     }

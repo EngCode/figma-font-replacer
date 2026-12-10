@@ -411,6 +411,11 @@ describe('buildPlan', () => {
     expect(plan([styled], { styleLinkedPolicy: 'replace' }).entries.at(0)?.action).toBe('replace');
   });
 
+  it('treats an empty style id (unstyled Figma text) as unlinked', () => {
+    const plain = node({ textStyleId: '' });
+    expect(plan([plain]).entries.at(0)?.action).toBe('replace');
+  });
+
   it('is deterministic regardless of input order', () => {
     const nodes = [node({ nodeId: 'b' }), node({ nodeId: 'a' })];
     const forward = plan(nodes);

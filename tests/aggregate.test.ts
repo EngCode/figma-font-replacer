@@ -67,6 +67,11 @@ describe('aggregateUsage', () => {
     expect(groups.at(0)?.instanceNodeIds).toEqual(['b']);
   });
 
+  it('does not mark unstyled text (empty style id) as style-linked', () => {
+    const groups = aggregateUsage([node({ textStyleId: '' })]);
+    expect(groups.at(0)?.styleLinkedNodeIds).toEqual([]);
+  });
+
   it('marks missing fonts from the provided key set', () => {
     const missing = new Set([makeFontKey(MISSING_SANS)]);
     const groups = aggregateUsage([node({ fonts: [MISSING_SANS] })], missing);
