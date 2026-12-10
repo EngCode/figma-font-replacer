@@ -228,9 +228,12 @@ Whole-node entries call `setNodeFont` or `setNodeBoundVariable`; mixed nodes cal
 target is preloaded and the whole run is still one undo step. Failures do not abort the
 run, and the summary reconciles `changed + skipped + failed = total`.
 
-File-wide runs and plans above 25 changes require an explicit confirmation. After a
-successful run the UI clears the stale plan and rescans, so a second Apply cannot
-rewrite nodes that already changed.
+File-wide runs and plans above 25 changes require an explicit confirmation. After any
+run that changes or fails nodes, the UI clears the stale plan and rescans, so a second
+Apply cannot rewrite nodes that already changed. Failed revalidations name the expected
+and current font and offer **Rescan and try again**. A selection may contain a frame and
+one of its text children; scans, plans and apply dedupe by node id so the same text node
+is never written twice.
 
 ### 4. Report
 

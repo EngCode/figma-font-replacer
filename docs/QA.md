@@ -20,7 +20,7 @@ the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 272/272 pass in 25 files
+- `pnpm test` - 276/276 pass in 25 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
 - `pnpm coverage` - 90.33% statements / 85.13% branches / 88.69% functions
@@ -190,6 +190,8 @@ explicitly (`785cdcb`) so the skipped path is visible.
 | Compact rows                     | ✅ picker and `Vars` aligned on one line; styles column wraps cleanly at 720px        |
 | 360px card layout                | ✅ labels use `data-label`; picker and actions stay full width                        |
 | Apply from the same screen       | ✅ one-click plan → apply; confirmation only for file scope or >25 changes            |
+| Overlapping selection            | ✅ each text node is read once even when a frame and its child are both selected       |
+| Stale-plan recovery              | ✅ error names expected/current font; result offers Rescan; failed runs auto-rescan     |
 | Harness fixture                  | ✅ Poppins Regular/Semi Bold added so weight matching is visible in the demo          |
 
 ## Known issues recorded during QA

@@ -21,6 +21,11 @@ One-screen Fonts flow; started 2026-12-10.
 - Fixed: unstyled text was treated as style-linked (`textStyleId === ''`), which skipped
   plain text and made Apply report success with no changes. Normalized at the gateway,
   planner and inventory layers, with an end-to-end regression test.
+- Fixed: a selection containing a frame and its text child listed that node twice, so the
+  second write surfaced as a false "Font changed since planning" failure. Scans, plans
+  and apply now dedupe by node id.
+- Stale-plan errors name the expected and current font; the result offers
+  **Rescan and try again** and failed runs refresh the scan automatically.
 - Apply now always reports its outcome, including `no changes — N nodes skipped`.
 - Harness fixture adds Poppins Regular/Semi Bold so weight matching is visible.
 
