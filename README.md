@@ -16,6 +16,7 @@ font downloads, no telemetry.
 - **Inspect** mixed-font nodes run by run before the per-range rewrite.
 - **Apply** from the same screen; every target font is loaded before the first write
   so Figma records a single undoable change.
+- **Theme**: follow Figma/your OS or lock the plugin to Light/Dark from Settings.
 
 ---
 
@@ -68,6 +69,7 @@ continues through `v1.9.15` before any `2.0.0` decision.
 | P12   | UI improvements                                                      | ✅ searchable font select `1.0.12`        |
 | P13   | Unified Replace flow: one-click apply, variable targets, no tab      | ✅ shipped — `1.0.13`                     |
 | P14   | One-screen Fonts flow: family targets with weight matching          | ✅ release candidate — `1.0.14`            |
+| P15   | Supplied Map/Review design refresh and Appearance theme switch      | ✅ release candidate — `1.0.14`            |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -305,6 +307,9 @@ src/
     clipboard.ts          clipboard copy + in-memory file download
     components/           Tabs, Panel, FontPicker, ReportPanel, tables
     components/FontsPanel.tsx  one-screen scan → family targets → apply
+    components/ReviewChanges.tsx  stat cards, mapping card and segment review
+    components/ApplyResult.tsx    result banner, errors and retry scan
+    theme.ts              Auto/Light/Dark resolution and root theme application
     components/FamilyPicker.tsx  searchable family target combobox
     components/FamilyTargetPicker.tsx  family or variable bindings per row
     components/VariableFields.tsx  family/style/weight variable selects
@@ -350,7 +355,7 @@ Protocol (`src/shared/messages.ts`):
 
 | Direction    | Variants                                                                                                                                                               |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI -> plugin | `ready`, `scan`, `cancel`, `plan`, `preview`, `apply`, `locate`, `inspectNode`, `exportAudit`, `listStyles`, `getSettings`, `setSettings`, `resize`                    |
+| UI -> plugin | `ready`, `close`, `scan`, `cancel`, `plan`, `preview`, `apply`, `locate`, `inspectNode`, `exportAudit`, `listStyles`, `getSettings`, `setSettings`, `resize`                    |
 | plugin -> UI | `ready`, `scanProgress`, `scanResult`, `planResult`, `previewResult`, `applyResult`, `exportResult`, `stylesResult`, `runsResult`, `settingsResult`, `notify`, `error` |
 
 `parseUiRequest` and `parsePluginResponse` validate every inbound payload.
@@ -371,9 +376,10 @@ validated on load and merge:
 | `mappings`          | `[]`        | Persisted mappings; restoring them into the Fonts tab is still pending.                               |
 | `uiWidth`           | `720`       | Clamped to 360–1400.                                                                                  |
 | `uiHeight`          | `560`       | Clamped to 320–1000.                                                                                  |
-| `showMixed`         | `true`      | Filter mixed-only font groups in the inventory.                                                       |
+| `showMixed`         | `true`      | Show mixed-font signals and the run drilldown.                                                       |
 | `instancePolicy`    | `skip`      | `skip`, `overrides-only`, `push-to-main` or `all`; see the policy semantics above.                    |
 | `styleLinkedPolicy` | `skip`      | `skip` or `replace`; `replace` writes a local override on style-linked text (P8 updates definitions). |
+| `theme`             | `auto`      | `auto` follows Figma/OS; `light`/`dark` lock the plugin UI.                                            |
 | `ignoredFontKeys`   | `[]`        | Missing fonts the user ignored; deduped, sorted and capped at 500.                                    |
 
 Invalid values in a stored payload are ignored and replaced with defaults. A corrupt
@@ -566,4 +572,5 @@ These are intentional, not bugs:
 - [`docs/UI-QA.md`](docs/UI-QA.md) — visual harness fixtures, screenshots and checklist.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
 - [`docs/PUBLISH.md`](docs/PUBLISH.md) — Community listing copy, icon/thumbnail brief and submission checklist.
+- [`docs/DESIGN-HANDOFF.md`](docs/DESIGN-HANDOFF.md) — connect Figma to the project for design context and asset export.
 - [`docs/PERF.md`](docs/PERF.md) — 1k/5k benchmarks and budgets.

@@ -3,8 +3,9 @@
 > **Status:** `plan.md` in the repo root was truncated after §2 (no phases, no contracts).
 > This file reconstructs and completes it. The live tracker is Axiom project
 > **FSW / Font Swap**: P0-P11 shipped in stable `1.0.0` plus patches through `1.0.11`;
-> P13 (`FSW-316`-`FSW-319`) shipped locally as `1.0.13`, and the current redesign phase
-> is P14 (`TASK-366`-`TASK-368`, see §5.4). The `TASK-###`
+> P13 (`FSW-316`-`FSW-319`) shipped locally as `1.0.13`, P14 (`TASK-366`-`TASK-368`) is
+> the one-screen Fonts flow, and P15 (`TASK-373`-`TASK-374`) is the supplied visual
+> refresh and theme switch — all in the `1.0.14` release candidate. The `TASK-###`
 > values in the Axiom column below are from an aborted seed run and are kept only as
 > historical plan ids - they are not in the workspace. Completed MVP work (P0-P4,
 > P5-T1, P5-T2 and P5-T3) was verified in code before the project was created, so it
@@ -343,6 +344,8 @@ Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
 | P14-T1    | `TASK-366` | One-screen Fonts flow               |
 | P14-T2    | `TASK-367` | Family targets, weight matching     |
 | P14-T3    | `TASK-368` | Compact layout, docs, `1.0.14`      |
+| P15-T1    | `TASK-373` | Map/Review design + icon            |
+| P15-T2    | `TASK-374` | Appearance theme switch             |
 
 Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
 P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview), P5-T2 (report/CSV, `FSW-235`) and
@@ -423,6 +426,21 @@ smoke pass fixed four apply bugs: unstyled text was misread as style-linked
 main-component writes made inherited instance text look stale, and variable targets
 skipped the preload of the face their variables resolve to. The release candidate is
 `1.0.14`; the Community listing kit is in [`PUBLISH.md`](PUBLISH.md).
+
+### P15 — Supplied visual refresh and theme switch
+
+The design frames in [`design/`](design/) (`map-fonts.png`, `review-changes.png`) and
+the supplied icon (`assets/icon.png`) replace the interim one-screen chrome.
+
+| Task   | Axiom      | Deliverable                                  | Done when                                                              |
+| ------ | ---------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| P15-T1 | `TASK-373` | Map fonts / Review changes design and icon    | dark header, pill tabs, family table, variable chips, review screen     |
+| P15-T2 | `TASK-374` | Appearance theme switch                       | Auto/Light/Dark in Settings; persists; Auto follows Figma/OS            |
+
+**P15 progress (2026-12-11):** both tasks shipped in the `1.0.14` candidate. The light
+and dark screenshot matrix in [`UI-QA.md`](UI-QA.md) was regenerated against the new
+chrome. [`DESIGN-HANDOFF.md`](DESIGN-HANDOFF.md) documents the Figma MCP connection for
+exact design context and asset export.
 
 ---
 

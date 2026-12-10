@@ -33,6 +33,12 @@ One-screen Fonts flow; started 2026-12-10.
   reached.
 - Stale-plan errors name the expected and current font; the result offers
   **Rescan and try again** and failed runs refresh the scan automatically.
+- New supplied visual design: ink header with the plugin icon, pill tabs, **Map fonts**
+  and **Review changes** screens, compact family table and variable chips.
+- Settings → **Appearance** adds an Auto / Light / Dark theme switch. Auto follows
+  Figma’s theme (or the OS in the browser); the choice persists in plugin settings.
+- Dark-theme contrast fixes for the family chip and the active tab.
+- Added `opencode.json` (Figma MCP) and `docs/DESIGN-HANDOFF.md` for design handoff.
 - Apply now always reports its outcome, including `no changes — N nodes skipped`.
 - Harness fixture adds Poppins Regular/Semi Bold so weight matching is visible.
 

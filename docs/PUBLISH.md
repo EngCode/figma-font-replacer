@@ -65,41 +65,16 @@ variables, missing fonts, font audit, bulk replace
 
 ---
 
-## 2. Icon brief (128 × 128)
+## 2. Icon (128 × 128)
 
-Figma recommends a **128 × 128 px** icon. Export at 256 px and downscale so it stays
-sharp in the plugin menu and Community grid.
+The icon is supplied at [`assets/icon.png`](../assets/icon.png) — the dark rounded square
+with a white `A`, blue `a` and a blue swap arrow. It is already the in-plugin header
+mark. Export a 256 px copy for the repo if you want a retina source; the Community icon
+itself must be **128 × 128**.
 
-### What it needs to say
-
-- “Type / letters” + “swap”. Two ideas, one mark.
-- Readable at 24 px in the Figma plugin menu.
-- Belongs next to Figma’s own UI without imitating the Figma logo.
-
-### Recommended direction (pick one)
-
-1. **Two A’s, one arrow.** Two overlapping letterforms — a grey `A` and a blue `a` —
-   with a single curved swap arrow between them. Simple, literal, works at 24 px.
-2. **Aa monogram.** Rounded square, deep ink `#1E1E1E` or brand blue `#0A74C4`, white
-   `Aa`, and a thin diagonal swap arrow cutting through the counter of the `A`.
-3. **Family cards.** Two small stacked “cards” labelled by weight (`Regular`, `Bold`)
-   with an arrow turning one into the other. Better at 128 px than at 16 px; use only
-   if the shapes stay bold.
-
-### Specs
-
-| Item        | Value                                                        |
-| ----------- | ------------------------------------------------------------ |
-| Canvas      | 128 × 128 px (export 256 → 128)                              |
-| Safe area   | keep the mark inside 104 × 104 px, 12 px margin              |
-| Corner      | full-bleed square or 24 px rounded square                    |
-| Background  | brand blue `#0A74C4` or ink `#1E1E1E`; one background only   |
-| Foreground  | white `#FFFFFF` with one accent (`#8CD0FF` or `#FFD66B`)     |
-| Stroke      | nothing thinner than 8 px at 128 px                          |
-| File        | PNG, no transparency gaps, sRGB                              |
-
-Avoid tiny labels, multiple colors, gradients behind small type, and anything that looks
-like the Figma logo, FigJam, or a specific type foundry’s trademark.
+Before uploading, shrink it to 24 px and check that the two letterforms and the arrow
+still read. Keep the safe margin at 12 px (inside 104 × 104). Do not add labels or a
+second background colour.
 
 ---
 
@@ -111,23 +86,27 @@ Figma recommends a **1920 × 1080 px** thumbnail (PNG or JPG). Keep 96 px safe m
 
 - Left/top: headline **“Swap fonts by family.”** with the subline
   **“Keep every weight. One undo step.”**
-- Right/bottom: the light Fonts panel from
+- Right/bottom: the light Map fonts screen from
   [`screenshots/fonts-light.jpg`](screenshots/fonts-light.jpg), cropped to the family
-  table and the `Inter → Poppins` mapping.
+  table and a mapped row.
 - Small footer: `Font Swap · Figma plugin` + `No network access`.
-- Use the Figma light UI palette; one blue accent. Text must stay readable at 400 px wide.
+- Use the ink header (`#172A38`) and light content palette; one blue accent. Text must
+  stay readable at 400 px wide.
 
 ### Carousel (optional, up to 9)
 
 Use the existing evidence images as a truthful sequence:
 
-1. `screenshots/fonts-light.jpg` — scan → family targets → apply
-2. `screenshots/fonts-dark.jpg` — dark theme
-3. `screenshots/styles-light.jpg` — text-style updates
-4. `screenshots/report-light.jpg` — audit report
-5. `screenshots/fixture-360-long-names.jpg` — 360 px layout
+1. `screenshots/fonts-light.jpg` — Map fonts
+2. `screenshots/review-light.jpg` — Review changes
+3. `screenshots/fonts-dark.jpg` — dark theme
+4. `screenshots/styles-light.jpg` — text-style updates
+5. `screenshots/report-light.jpg` — audit report
+6. `screenshots/fixture-360-long-names.jpg` — 360 px layout
 
-Do not include mockups of features that are not in the build.
+Do not include mockups of features that are not in the build. The design frames used for
+the implementation are in [`design/`](design/), and [`DESIGN-HANDOFF.md`](DESIGN-HANDOFF.md)
+explains how to connect Figma for exact exports.
 
 ---
 
@@ -175,7 +154,7 @@ a new version after approval.
 - [ ] `dist/` was built from the commit being submitted; the UI footer shows `v1.0.14`.
 - [ ] Desktop smoke pass on a real file: family replacement and variable-family binding
       both apply with no errors.
-- [ ] Icon exported at 128 × 128 and checked at 24 px.
+- [ ] Icon at 128 × 128 (`assets/icon.png`) checked at 24 px.
 - [ ] Thumbnail exported at 1920 × 1080 with 96 px margins.
 - [ ] Name, tagline, description, category and tags match this document.
 - [ ] Data-security answers match the manifest (`networkAccess: none`).

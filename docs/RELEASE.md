@@ -8,13 +8,14 @@ assets live in [PUBLISH.md](PUBLISH.md).
 
 | Gate                        | State                                                              |
 | --------------------------- | ------------------------------------------------------------------ |
-| Automated suite             | ✅ 281/281 pass                                                     |
+| Automated suite             | ✅ 287/287 pass                                                     |
 | Typecheck / lint / build    | ✅ pass                                                            |
 | Browser harness pass        | ✅ Fonts flow, variables, styles, report, 360 px                   |
-| Visual QA pass              | ✅ browser matrix regenerated 2026-12-10 for `1.0.14`               |
+| Visual QA pass              | ✅ browser matrix regenerated 2026-12-11 for `1.0.14`               |
 | 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                             |
 | Figma desktop pass          | ✅ owner smoke 2026-12-10 (font + variable apply); itemized table open |
-| Community listing kit       | ✅ [PUBLISH.md](PUBLISH.md) (assets still to design)                |
+| Supplied design + theme     | ✅ Map/Review screens, icon, Auto/Light/Dark switch                |
+| Community listing kit       | ✅ [PUBLISH.md](PUBLISH.md) (thumbnail still to design)             |
 | QA sign-off in `docs/QA.md` | ✅ owner smoke recorded; formal itemized sign-off still open        |
 
 Current `package.json` version: **1.0.14**, release candidate for the Figma Community.
@@ -49,7 +50,7 @@ pnpm lint
 pnpm bench           # optional: compare timings to docs/PERF.md
 ```
 
-The release workflow repeats typecheck/test/build. The current suite has 281 tests.
+The release workflow repeats typecheck/test/build. The current suite has 287 tests.
 
 ## 4. Manual Figma pass
 
