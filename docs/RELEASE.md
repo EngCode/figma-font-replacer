@@ -1,23 +1,23 @@
 # Release checklist
 
 Use this before tagging a release. The QA evidence lives in [QA.md](QA.md); a tag is
-allowed only after the Figma desktop table is complete.
+allowed only after the Figma desktop table is complete. The Community listing copy and
+assets live in [PUBLISH.md](PUBLISH.md).
 
 ## Current readiness
 
-| Gate                        | State                                                         |
-| --------------------------- | ------------------------------------------------------------- |
-| Automated suite             | ✅ 226/226 pass                                               |
-| Typecheck / lint / build    | ✅ pass                                                       |
-| Clean clone (`pnpm verify`) | ✅ CI green on `ec8e1f8`; rerun after future pushes           |
-| Browser harness pass        | ✅ scan, plan, segments, apply, report, styles, variables     |
-| Visual QA pass              | ✅ browser matrix in [UI-QA.md](UI-QA.md); desktop pass open  |
-| 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                        |
-| Figma desktop pass          | ⏳ itemized table pending (owner approved the 1.0.11 release) |
-| QA sign-off in `docs/QA.md` | ✅ owner-approved 2026-12-02; itemized table still open       |
+| Gate                        | State                                                              |
+| --------------------------- | ------------------------------------------------------------------ |
+| Automated suite             | ✅ 281/281 pass                                                     |
+| Typecheck / lint / build    | ✅ pass                                                            |
+| Browser harness pass        | ✅ Fonts flow, variables, styles, report, 360 px                   |
+| Visual QA pass              | ✅ browser matrix regenerated 2026-12-10 for `1.0.14`               |
+| 1k/5k benchmark             | ✅ budgets met; see [PERF.md](PERF.md)                             |
+| Figma desktop pass          | ✅ owner smoke 2026-12-10 (font + variable apply); itemized table open |
+| Community listing kit       | ✅ [PUBLISH.md](PUBLISH.md) (assets still to design)                |
+| QA sign-off in `docs/QA.md` | ✅ owner smoke recorded; formal itemized sign-off still open        |
 
-Current `package.json` version: **1.0.11**, released as `v1.0.11` on 2026-12-02.
-Future work starts at **1.0.12**.
+Current `package.json` version: **1.0.14**, release candidate for the Figma Community.
 
 ## 1. Preflight
 
@@ -31,7 +31,7 @@ Future work starts at **1.0.12**.
 ## 2. Version check
 
 The patch series is documented in [VERSIONS.md](VERSIONS.md); `1.0.0` is the stable
-baseline and `1.0.11` is the most recent release.
+baseline and `1.0.14` is the current release candidate.
 
 - [ ] Confirm `version` in `package.json` matches the tag you intend to push.
 - [ ] Update the README status line and roadmap if the feature set changed.
@@ -49,12 +49,9 @@ pnpm lint
 pnpm bench           # optional: compare timings to docs/PERF.md
 ```
 
-The release workflow repeats typecheck/test/build. A local clean-clone run on
-2026-12-01 (`dd50548`) passed install, typecheck, 121 tests and the production build.
-The current suite has 226 tests; CI is green on `ec8e1f8` and the `v1.0.11` release
-workflow repeats the same gates from the tag.
+The release workflow repeats typecheck/test/build. The current suite has 281 tests.
 
-## 4. Manual Figma import
+## 4. Manual Figma pass
 
 - [ ] Import the clean-clone `manifest.json` in Figma desktop.
 - [ ] Run every row of the desktop table in [QA.md](QA.md).
@@ -63,13 +60,23 @@ workflow repeats the same gates from the tag.
 - [ ] Verify the CSV opens correctly in a spreadsheet.
 - [ ] Record the Figma version, date and result in `docs/QA.md`.
 
-## 5. Tag and publish
+## 5. Publish to the Figma Community
+
+Follow [PUBLISH.md](PUBLISH.md). In short:
+
+- [ ] Icon (128×128), thumbnail (1920×1080) and optional carousel are ready.
+- [ ] Name, tagline, description, category and tags are pasted from the kit.
+- [ ] Data-security answers match `manifest.json` (`networkAccess: none`).
+- [ ] Support contact and license are set.
+- [ ] Submission is made from the desktop app with 2FA enabled.
+
+## 6. Tag and publish the GitHub release
 
 The tag must equal `v<package.json version>` exactly.
 
 ```bash
-git tag v1.0.11
-git push origin v1.0.11
+git tag v1.0.14
+git push origin v1.0.14
 ```
 
 `release.yml` then:
@@ -79,12 +86,13 @@ git push origin v1.0.11
 - packages `manifest.json` and `dist/` into `font-swap-vX.Y.Z.zip`;
 - publishes a GitHub Release with the zip attached.
 
-## 6. Post-release
+## 7. Post-release
 
 - [ ] Release workflow is green.
 - [ ] Download the release zip and confirm it contains `manifest.json` and `dist/`.
 - [ ] Import the extracted `manifest.json` in a clean Figma file and run a scan.
 - [ ] Mark the release task done in Axiom with the tag and commit.
+
 
 ## Rollback
 

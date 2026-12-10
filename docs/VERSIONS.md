@@ -1,8 +1,8 @@
 # Patch release map
 
 `v1.0.0` is the stable baseline and stays as-is. Post-baseline work is numbered from
-`v1.0.1` upward; `v1.0.11` is the latest release and `v1.0.14` is in progress. Future
-work continues within the `1.x` line up to `v1.9.15`.
+`v1.0.1` upward; `v1.0.11` is the latest published release and `v1.0.14` is the Community
+release candidate. Future work continues within the `1.x` line up to `v1.9.15`.
 
 | Version  | Axiom tasks         | Scope                                                                 | Commit(s)                                  | State               |
 | -------- | ------------------- | --------------------------------------------------------------------- | ------------------------------------------ | ------------------- |
@@ -20,7 +20,7 @@ work continues within the `1.x` line up to `v1.9.15`.
 | `1.0.11` | `FSW-250`           | v1.0 docs, changelog, release build, desktop QA                       | `441a7b9`                                  | released 2026-12-02 |
 | `1.0.12` | `FSW-259`-`FSW-262` | Searchable font-family select and UI improvements                     | `e1dbfa3`, `b7d6608`, `0081e1b`, `44e5749` | QA pending          |
 | `1.0.13` | `FSW-316`-`FSW-319` | One-click apply, variable targets, unified Replace flow               | `2e34b76`, `64a0cf3`, `5d1c150`, `2162b3c`, `785cdcb`, `77a200f`, `64bf3f9`, `9c6c9b2` | shipped locally     |
-| `1.0.14` | `TASK-366`-`TASK-368` | One-screen Fonts flow: family targets with weight matching         | `e9feb1c`, `ba67d55`, `11a9bab`, `f271227`, `281e313`, `d4b52da` | in progress         |
+| `1.0.14` | `TASK-366`-`TASK-368` | One-screen Fonts flow: family targets with weight matching         | `e9feb1c`, `ba67d55`, `11a9bab`, `f271227`, `281e313`, `d4b52da` | release candidate   |
 
 ## Future numbering
 

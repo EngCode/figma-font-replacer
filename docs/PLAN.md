@@ -417,6 +417,13 @@ family the unit of replacement.
 - `ScopeSelector` and the in-file variable editor live under Advanced; the main screen
   is scan → family targets → Apply.
 
+**P14 progress (2026-12-10):** T1–T3 shipped as `1.0.14`. Along the way the desktop
+smoke pass fixed four apply bugs: unstyled text was misread as style-linked
+(`textStyleId === ''`), overlapping selections produced duplicate plan entries,
+main-component writes made inherited instance text look stale, and variable targets
+skipped the preload of the face their variables resolve to. The release candidate is
+`1.0.14`; the Community listing kit is in [`PUBLISH.md`](PUBLISH.md).
+
 ---
 
 ## 6. Working agreement

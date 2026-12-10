@@ -44,8 +44,8 @@ font downloads, no telemetry.
 
 ## Status
 
-`v1.0.12` — UI-improvement patch in progress; `v1.0.11` is the latest release and
-`v1.0.0` is the stable baseline. Work is tracked in Axiom Core as project
+`v1.0.14` is the Community release candidate; `v1.0.11` is the latest published release
+and `v1.0.0` is the stable baseline. Work is tracked in Axiom Core as project
 **FSW / Font Swap**.
 
 The patch-by-patch mapping is in [`docs/VERSIONS.md`](docs/VERSIONS.md); future work
@@ -67,7 +67,7 @@ continues through `v1.9.15` before any `2.0.0` decision.
 | P11   | Performance hardening and v1.0                                       | ✅ benchmark `1.0.10` · released `1.0.11` |
 | P12   | UI improvements                                                      | ✅ searchable font select `1.0.12`        |
 | P13   | Unified Replace flow: one-click apply, variable targets, no tab      | ✅ shipped — `1.0.13`                     |
-| P14   | One-screen Fonts flow: family targets with weight matching          | 🚧 `TASK-366`-`TASK-368` — `1.0.14`       |
+| P14   | One-screen Fonts flow: family targets with weight matching          | ✅ release candidate — `1.0.14`            |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -79,8 +79,9 @@ acceptance checklists.
 - **Node.js 20+** (developed on Node 24).
 - **pnpm 12+** — the lockfile is `lockfileVersion 9.0`; the repo was developed on
   pnpm 12.15. `pnpm-workspace.yaml` allows the `esbuild` build script.
-- **Figma desktop app** for manual testing. The plugin is not published to the
-  Figma Community yet; load it from `manifest.json`.
+- **Figma desktop app** for manual testing. `1.0.14` is the Community release candidate;
+  [`docs/PUBLISH.md`](docs/PUBLISH.md) has the listing kit. Until it is listed, load the
+  plugin from `manifest.json`.
 
 ---
 
@@ -564,4 +565,5 @@ These are intentional, not bugs:
 - [`docs/QA.md`](docs/QA.md) — smoke matrix, harness results and desktop sign-off.
 - [`docs/UI-QA.md`](docs/UI-QA.md) — visual harness fixtures, screenshots and checklist.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
+- [`docs/PUBLISH.md`](docs/PUBLISH.md) — Community listing copy, icon/thumbnail brief and submission checklist.
 - [`docs/PERF.md`](docs/PERF.md) — 1k/5k benchmarks and budgets.

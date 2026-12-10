@@ -9,12 +9,12 @@ the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
 | Item          | Value                                                   |
 | ------------- | ------------------------------------------------------- |
 | QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07; P14 addendum 2026-12-10 |
-| Commit tested | `441a7b9` (v1.0.11); HEAD adds `1.0.14` redesign work   |
+| Commit tested | `441a7b9` (v1.0.11); HEAD adds the `1.0.14` release candidate |
 | Version map   | stable `1.0.0`; `1.0.11` released; `1.0.14` in progress |
 | OS            | Windows 10 Pro                                          |
 | Node          | 24.19.0                                                 |
 | pnpm          | 12.15.0                                                 |
-| Figma desktop | 126.11.11 (installed; manual pass pending)              |
+| Figma desktop | 126.11.11 (owner smoke 2026-12-10; itemized pass pending) |
 | Harness       | OpenCode in-app Chromium, `127.0.0.1:5175`              |
 
 ## Automated baseline
@@ -196,6 +196,18 @@ explicitly (`785cdcb`) so the skipped path is visible.
 | Variable target font load        | ✅ family/style variables resolve per node mode and load before binding              |
 | Inherited variable binding       | ✅ instance text already showing the resolved face counts as changed                 |
 | Harness fixture                  | ✅ Poppins Regular/Semi Bold added so weight matching is visible in the demo          |
+
+### Desktop smoke result (owner, 2026-12-10)
+
+The plugin owner ran `1.0.14` on a real working file with Sassoon/Monadi/DG Aqsa-style
+families and confirmed both paths now apply without errors:
+
+- literal family replacement across a component and its instances;
+- binding a `Typography / Secondary` family variable to text whose variable resolves to
+  a different face (`setBoundVariable` unloaded-font and inherited-instance errors gone).
+
+The itemized desktop table above remains the formal tagging gate; the Community listing
+kit is in [PUBLISH.md](PUBLISH.md).
 
 ## Known issues recorded during QA
 
