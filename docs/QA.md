@@ -7,7 +7,7 @@ lives in [UI-QA.md](UI-QA.md).
 
 | Item          | Value                                                   |
 | ------------- | ------------------------------------------------------- |
-| QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07 |
+| QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07; smoke fix 2026-12-10 |
 | Commit tested | `441a7b9` (v1.0.11); HEAD adds `1.0.13` redesign work   |
 | Version map   | stable `1.0.0`; `1.0.11` released; `1.0.13` in progress |
 | OS            | Windows 10 Pro                                          |
@@ -161,6 +161,17 @@ deliverable (`FSW-262`).
 | Sticky action bar                | ✅ Apply N changes primary, Preview plan secondary                                   |
 | No Variables tab                 | ✅ tab removed; variables load in the background                                     |
 | Harness fixture                  | ✅ default fixture: variable target, unbound `brand/family`, missing font, mixed node |
+
+### Desktop smoke-test fix (2026-12-10)
+
+The first hands-on pass in Figma desktop found that Apply reported success but no
+font or variable target was written for plain text. Root cause: Figma returns
+`textStyleId === ''` for text with no text style (and `figma.mixed` for mixed
+ranges), never `null`. `readNode` passed that through, so the default
+`styleLinkedPolicy: 'skip'` classified every unstyled node as style-linked and
+skipped the whole plan. Fixed in `77a200f` by normalizing empty/mixed style ids to
+`null` at the gateway seam, with gateway tests for all three cases. Apply also now
+reports the no-change outcome explicitly (`785cdcb`) so the skipped path is visible.
 
 ## Known issues recorded during QA
 
