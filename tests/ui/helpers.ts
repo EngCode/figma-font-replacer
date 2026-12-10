@@ -17,7 +17,11 @@ import type { UiTransport } from '../../src/ui/transport';
 
 export const INTER: FontRef = { family: 'Inter', style: 'Regular' };
 export const INTER_BOLD: FontRef = { family: 'Inter', style: 'Bold' };
+export const INTER_SEMI_BOLD: FontRef = { family: 'Inter', style: 'Semi Bold' };
 export const POPPINS_BOLD: FontRef = { family: 'Poppins', style: 'Bold' };
+export const POPPINS_REGULAR: FontRef = { family: 'Poppins', style: 'Regular' };
+export const POPPINS_SEMI_BOLD: FontRef = { family: 'Poppins', style: 'SemiBold' };
+export const MONO_REGULAR: FontRef = { family: 'Roboto Mono', style: 'Regular' };
 
 export const READY: Extract<PluginResponse, { type: 'ready' }> = {
   type: 'ready',
@@ -28,7 +32,7 @@ export const READY: Extract<PluginResponse, { type: 'ready' }> = {
     selectionCount: 1,
     textNodeCount: 2,
   },
-  fonts: [INTER, INTER_BOLD, POPPINS_BOLD],
+  fonts: [INTER, INTER_BOLD, INTER_SEMI_BOLD, POPPINS_REGULAR, POPPINS_SEMI_BOLD, MONO_REGULAR],
   styles: [],
   settings: { ...DEFAULT_SETTINGS, scope: 'page' },
 };
@@ -57,6 +61,40 @@ export const SCAN: ScanSummary = {
   mixedNodeCount: 0,
   cancelled: false,
   durationMs: 12,
+};
+
+function usageGroup(font: FontRef, count: number, nodeIds: string[]): ScanSummary['groups'][number] {
+  return {
+    key: `${font.family.toLowerCase()}::${font.style.toLowerCase()}`,
+    font,
+    count,
+    nodeIds,
+    mixedNodeIds: [],
+    styleLinkedNodeIds: [],
+    instanceNodeIds: [],
+    missing: false,
+  };
+}
+
+/** Inter Regular + Semi Bold, so weight-preserving targets can be asserted. */
+export const FAMILY_SCAN: ScanSummary = {
+  ...SCAN,
+  scannedTextNodes: 3,
+  availableFonts: [INTER, INTER_SEMI_BOLD, POPPINS_REGULAR, POPPINS_SEMI_BOLD, MONO_REGULAR],
+  groups: [usageGroup(INTER, 2, ['n1', 'n2']), usageGroup(INTER_SEMI_BOLD, 1, ['n3'])],
+};
+
+export const MISSING_SCAN: ScanSummary = {
+  ...FAMILY_SCAN,
+  scannedTextNodes: 4,
+  groups: [
+    ...FAMILY_SCAN.groups,
+    {
+      ...usageGroup({ family: 'Missing Sans', style: 'Regular' }, 1, ['n4']),
+      missing: true,
+    },
+  ],
+  missingFontKeys: ['missing sans::regular'],
 };
 
 function replacementEntries(count: number): ReplacementPlanEntry[] {

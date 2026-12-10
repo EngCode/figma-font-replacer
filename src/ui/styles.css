@@ -1740,6 +1740,272 @@ select {
   font-size: 10.5px;
 }
 
+/* ---- One-screen Fonts flow -------------------------------------------- */
+
+.fonts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fontsBar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.fontsBar__meta {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fontsBar__filter {
+  flex: 0 1 180px;
+  min-width: 120px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.fonts__tableWrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.fontsTable {
+  table-layout: fixed;
+}
+
+.fontsTable th:nth-child(1) {
+  width: 24%;
+}
+
+.fontsTable th:nth-child(2) {
+  width: 26%;
+}
+
+.fontsTable th:nth-child(3) {
+  width: 48px;
+}
+
+.fontsTable td {
+  vertical-align: middle;
+}
+
+.fontsTable__signals {
+  margin-top: 3px;
+}
+
+.fontsTable__styles {
+  color: var(--text-secondary);
+}
+
+.fontsTable__equivalence {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.fontsTable__equivalence--ok {
+  color: var(--success-text);
+}
+
+.fontsTable__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.fontsTable__suggestionLabel {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.fontsTable__skip {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fontsTable__row--missing td {
+  background: color-mix(in srgb, var(--danger-bg) 55%, transparent);
+}
+
+.fontsTable__detail td {
+  background: var(--bg-secondary);
+}
+
+.fonts__noMatch {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.fonts__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+.fonts__hint {
+  flex: 1 1 200px;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.fonts__actions .button:first-of-type {
+  margin-left: auto;
+}
+
+.fonts__advanced {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.fonts__advanced > summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.fonts__advanced[open] > summary {
+  margin-bottom: 8px;
+}
+
+.fonts__advanced > .replaceVariables {
+  margin-top: 8px;
+}
+
+/* Family combobox: one target per row. */
+
+.familyPicker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.familyPicker__input {
+  width: 100%;
+  min-width: 0;
+  padding-right: 24px;
+}
+
+.familyPicker__list {
+  min-width: 220px;
+}
+
+.familyPicker__name {
+  overflow-wrap: anywhere;
+}
+
+.familyPicker__count {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font-size: 10px;
+}
+
+.familyPicker__clear {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.familyPicker__clear:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.familyTarget {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.familyTarget__familyRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.familyTarget__fx {
+  flex: 0 0 auto;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.familyTarget__fx:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.familyTarget__fx:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.familyTarget__modeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.familyTarget__modeLabel {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 @media (max-width: 520px) {
   .app__header {
     padding: 10px 12px;
@@ -1789,6 +2055,20 @@ select {
   .missingFont__picker {
     width: 100%;
     max-width: none;
+  }
+
+  .fontsBar__meta {
+    margin-left: 0;
+    white-space: normal;
+  }
+
+  .fontsBar__filter {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .fonts__actions .button {
+    flex: 1 1 auto;
   }
 
   .table thead {

@@ -3,8 +3,8 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mapping, ReplacementPlan, SegmentOverride } from '../../src/shared/contracts';
-import { ReplacePanel } from '../../src/ui/components/ReplacePanel';
-import { INTER_BOLD, INTER, POPPINS_BOLD, SCAN } from './helpers';
+import { FontsPanel } from '../../src/ui/components/FontsPanel';
+import { INTER_BOLD, INTER, POPPINS_BOLD, READY, SCAN } from './helpers';
 
 afterEach(cleanup);
 
@@ -60,24 +60,32 @@ function renderPanel(
   onPlan: (mappings: Mapping[], overrides?: Record<string, SegmentOverride[]>) => void,
 ): void {
   render(
-    <ReplacePanel
+    <FontsPanel
+      info={READY.info}
       fonts={fonts}
+      scope="page"
       scan={SCAN}
       plan={plan}
       result={null}
       busy={false}
+      progress={null}
+      showMixed
       ignoredFontKeys={[]}
       variables={null}
       variablesLoading={false}
       variableResult={null}
-      onApplyVariables={() => undefined}
-      onToggleIgnored={() => undefined}
+      runsByNode={{}}
+      onScopeChange={() => undefined}
       onScan={() => undefined}
+      onSetIgnored={() => undefined}
+      onApplyVariables={() => undefined}
       onPlan={onPlan}
       onApply={() => undefined}
       pendingApply={false}
       onPendingApplyConsumed={() => undefined}
       onReset={() => undefined}
+      onLocate={() => undefined}
+      onInspect={() => undefined}
     />,
   );
 }

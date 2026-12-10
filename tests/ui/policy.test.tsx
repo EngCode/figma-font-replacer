@@ -48,11 +48,10 @@ describe('planning policy wiring', () => {
     const user = userEvent.setup();
 
     render(<App transport={transport} />);
-    await screen.findByRole('heading', { name: 'Font inventory' });
+    // The Fonts panel scans the page automatically once the document is ready.
+    await screen.findByRole('combobox', { name: 'Replace Inter with' });
 
-    await user.click(screen.getByRole('tab', { name: 'Replace' }));
-    await user.click(await screen.findByRole('button', { name: /scan now/i }));
-    await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
+    await chooseFont(user, 'Replace Inter with', 'Poppins', 'Poppins');
     await user.click(screen.getByRole('button', { name: /preview plan/i }));
 
     const firstPlan = await screen.findByLabelText('Plan preview');
@@ -64,8 +63,7 @@ describe('planning policy wiring', () => {
     await user.selectOptions(screen.getByLabelText('Component instances'), 'all');
     await user.selectOptions(screen.getByLabelText('Style-linked text'), 'replace');
 
-    await user.click(screen.getByRole('tab', { name: 'Replace' }));
-    await chooseFont(user, 'Target font for Inter Regular', 'Poppins', 'Poppins Bold');
+    await user.click(screen.getByRole('tab', { name: 'Fonts' }));
     await user.click(screen.getByRole('button', { name: /preview plan/i }));
 
     const secondPlan = await screen.findByLabelText('Plan preview');

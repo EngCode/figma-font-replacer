@@ -61,7 +61,9 @@ export function Tabs({ tabs, active, onChange }: TabsProps): JSX.Element {
           >
             {tab.label}
             {typeof tab.badge === 'number' && tab.badge > 0 ? (
-              <span className="tabs__badge">{tab.badge}</span>
+              <span className="tabs__badge" aria-hidden="true">
+                {tab.badge}
+              </span>
             ) : null}
           </button>
         );

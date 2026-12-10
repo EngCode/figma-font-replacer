@@ -116,6 +116,19 @@ export function normalizeFamily(value: string): string {
     .replace(/[^a-z0-9]+/g, '');
 }
 
+/** Numeric weight implied by a style name ("Semi Bold" → 600, "Regular" → 400). */
+export function styleWeight(style: string): number {
+  return parseStyle(style).weight;
+}
+
+/** Sort key for styles inside a family: weight, then upright before italic, then label. */
+export function compareStyles(a: string, b: string): number {
+  const weight = styleWeight(a) - styleWeight(b);
+  if (weight !== 0) return weight;
+  const slant = (style: string): number => (/italic|oblique/i.test(style) ? 1 : 0);
+  return slant(a) - slant(b) || a.localeCompare(b);
+}
+
 function parseStyle(style: unknown): ParsedStyle {
   const text = safeString(style).toLowerCase().replace(/\s+/g, ' ').trim();
 

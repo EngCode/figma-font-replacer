@@ -16,6 +16,8 @@ export const FIXTURE_FONTS = [
   { family: 'Roboto Mono', style: 'Regular' },
   { family: 'Source Serif Pro', style: 'Regular' },
   { family: 'Source Serif Pro', style: 'Italic' },
+  { family: 'Poppins', style: 'Regular' },
+  { family: 'Poppins', style: 'Semi Bold' },
   { family: 'Poppins', style: 'Bold' },
 ];
 

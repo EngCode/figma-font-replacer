@@ -9,9 +9,9 @@ import type {
   ScanSummary,
   TextNodeSnapshot,
 } from '../../src/shared/contracts';
-import { ReplacePanel } from '../../src/ui/components/ReplacePanel';
+import { FontsPanel } from '../../src/ui/components/FontsPanel';
 import { scopeNodeIds } from '../../src/ui/components/ScopeSelector';
-import { INTER, POPPINS_BOLD } from './helpers';
+import { INTER, POPPINS_BOLD, READY } from './helpers';
 
 afterEach(cleanup);
 
@@ -113,28 +113,40 @@ const result: ApplySummary = {
   errors: [],
 };
 
-function renderPanel(applySummary: ApplySummary | null = null): void {
+function renderPanel(applySummary: ApplySummary | null = null, onApply?: (plan: ReplacementPlan) => void): void {
   render(
-    <ReplacePanel
+    <FontsPanel
+      info={READY.info}
       fonts={[INTER, POPPINS_BOLD]}
+      scope="page"
       scan={scan}
       plan={plan}
       result={applySummary}
       busy={false}
+      progress={null}
+      showMixed
       ignoredFontKeys={[]}
       variables={null}
       variablesLoading={false}
       variableResult={null}
-      onApplyVariables={() => undefined}
-      onToggleIgnored={() => undefined}
+      runsByNode={{}}
+      onScopeChange={() => undefined}
       onScan={() => undefined}
+      onSetIgnored={() => undefined}
+      onApplyVariables={() => undefined}
       onPlan={() => undefined}
-      onApply={() => undefined}
+      onApply={onApply ?? (() => undefined)}
       pendingApply={false}
       onPendingApplyConsumed={() => undefined}
       onReset={() => undefined}
+      onLocate={() => undefined}
+      onInspect={() => undefined}
     />,
   );
+}
+
+async function openAdvanced(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(screen.getByText('Advanced'));
 }
 
 describe('scope selector', () => {
@@ -148,6 +160,7 @@ describe('scope selector', () => {
   it('filters the plan and apply count to the selected scope', async () => {
     const user = userEvent.setup();
     renderPanel();
+    await openAdvanced(user);
 
     expect(screen.getByRole('button', { name: 'Apply 3 changes' })).toBeInTheDocument();
 
@@ -171,28 +184,9 @@ describe('scope selector', () => {
   it('passes the filtered plan to apply', async () => {
     const onApply = vi.fn();
     const user = userEvent.setup();
-    render(
-      <ReplacePanel
-        fonts={[INTER, POPPINS_BOLD]}
-        scan={scan}
-        plan={plan}
-        result={null}
-        busy={false}
-        ignoredFontKeys={[]}
-        variables={null}
-        variablesLoading={false}
-        variableResult={null}
-        onApplyVariables={() => undefined}
-        onToggleIgnored={() => undefined}
-        onScan={() => undefined}
-        onPlan={() => undefined}
-        onApply={onApply}
-        pendingApply={false}
-        onPendingApplyConsumed={() => undefined}
-        onReset={() => undefined}
-      />,
-    );
+    renderPanel(null, onApply);
 
+    await openAdvanced(user);
     await user.selectOptions(screen.getByLabelText('Limit replacements to'), 'instance:I:card');
     await user.click(screen.getByRole('button', { name: 'Apply 1 change' }));
     expect(onApply.mock.calls[0]?.[0].entries.map((entry: ReplacementPlanEntry) => entry.nodeId)).toEqual([

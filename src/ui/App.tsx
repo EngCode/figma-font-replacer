@@ -23,11 +23,9 @@ import type {
 import type { PluginResponse, UiRequest } from '../shared/messages';
 import type { UiTransport } from './transport';
 import { Tabs, type TabDef } from './components/Tabs';
-import { StatusHeader } from './components/StatusHeader';
 import { Banner, Panel } from './components/Panel';
 import { EmptyState } from './components/EmptyState';
-import { InventoryTable } from './components/InventoryTable';
-import { ReplacePanel } from './components/ReplacePanel';
+import { FontsPanel } from './components/FontsPanel';
 import { ReportPanel } from './components/ReportPanel';
 import { StylesPanel } from './components/StylesPanel';
 import { copyTextToClipboard, downloadTextFile } from './clipboard';
@@ -40,11 +38,10 @@ interface Session {
   settings: PluginSettings;
 }
 
-type TabId = 'inventory' | 'replace' | 'styles' | 'report' | 'settings';
+type TabId = 'fonts' | 'styles' | 'report' | 'settings';
 
 const TABS: TabDef[] = [
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'replace', label: 'Replace' },
+  { id: 'fonts', label: 'Fonts' },
   { id: 'styles', label: 'Styles' },
   { id: 'report', label: 'Report' },
   { id: 'settings', label: 'Settings' },
@@ -60,7 +57,7 @@ export function App({ transport }: AppProps): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const [tab, setTab] = useState<TabId>('inventory');
+  const [tab, setTab] = useState<TabId>('fonts');
   const [error, setError] = useState<PluginError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [plan, setPlan] = useState<ReplacementPlan | null>(null);
@@ -89,6 +86,12 @@ export function App({ transport }: AppProps): JSX.Element {
           });
           setVariablesLoading(true);
           transport.send({ type: 'listFontVariables' });
+          // One screen, one step: scan the current scope as soon as the panel opens.
+          if (response.settings.scope !== 'selection' || response.info.selectionCount > 0) {
+            scopeRef.current = response.settings.scope;
+            setBusy(true);
+            transport.send({ type: 'scan', scope: response.settings.scope });
+          }
           break;
         case 'settingsResult':
           setSession((current) => (current ? { ...current, settings: response.settings } : current));
@@ -234,12 +237,12 @@ export function App({ transport }: AppProps): JSX.Element {
     [send],
   );
 
-  const toggleIgnored = useCallback(
-    (key: FontKey, ignored: boolean) => {
+  const setIgnored = useCallback(
+    (keys: FontKey[], ignored: boolean) => {
       const current = session?.settings.ignoredFontKeys ?? [];
       const next = ignored
-        ? [...new Set([...current, key])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-        : current.filter((candidate) => candidate !== key);
+        ? [...new Set([...current, ...keys])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        : current.filter((candidate) => !keys.includes(candidate));
       patchSettings({ ignoredFontKeys: next });
     },
     [session, patchSettings],
@@ -251,12 +254,16 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const onScopeChange = (next: ScanScope): void => {
     patchSettings({ scope: next });
-    if (scan && scan.scope !== next) setScan(null);
     setPendingApply(false);
     setPlan(null);
     setLastPlan(null);
     setApplyResult(null);
     setReportStatus(null);
+    // Switching scope is a request to look at that scope: scan it immediately.
+    setScan(null);
+    setError(null);
+    setBusy(true);
+    send({ type: 'scan', scope: next });
   };
 
   const onRescan = (): void => {
@@ -341,7 +348,7 @@ export function App({ transport }: AppProps): JSX.Element {
 
   const tabs = useMemo<TabDef[]>(() => {
     return TABS.map((tab) => {
-      if (tab.id === 'inventory' && scan) return { ...tab, badge: scan.groups.length };
+      if (tab.id === 'fonts' && scan) return { ...tab, badge: scan.groups.length };
       if (tab.id === 'styles' && session) return { ...tab, badge: session.styles.length };
       return tab;
     });
@@ -365,7 +372,7 @@ export function App({ transport }: AppProps): JSX.Element {
           </span>
           <div>
             <h1 className="app__title">Font Swap</h1>
-            <p className="app__subtitle">Audit and consolidate fonts — no network access.</p>
+            <p className="app__subtitle">Find, match and swap fonts — no network access.</p>
           </div>
         </div>
         <span className="app__version">v{__APP_VERSION__}</span>
@@ -405,79 +412,35 @@ export function App({ transport }: AppProps): JSX.Element {
           </div>
         ) : null}
 
-        {session && tab === 'inventory' ? (
-          <>
-            <StatusHeader
+        {session ? (
+          <div hidden={tab !== 'fonts'}>
+            <FontsPanel
               info={session.info}
+              fonts={session.fonts}
               scope={scope}
               scan={scan}
+              plan={plan}
+              result={applyResult}
               busy={busy}
+              progress={scanProgress}
+              showMixed={session.settings.showMixed}
               ignoredFontKeys={session.settings.ignoredFontKeys}
+              variables={variables}
+              variablesLoading={variablesLoading}
+              variableResult={variableResult}
+              runsByNode={runsByNode}
               onScopeChange={onScopeChange}
-              onRescan={onRescan}
+              onScan={onRescan}
+              onSetIgnored={setIgnored}
+              onApplyVariables={onApplyVariables}
+              onPlan={onPlan}
+              onApply={onApply}
+              pendingApply={pendingApply}
+              onPendingApplyConsumed={() => setPendingApply(false)}
+              onReset={resetReplace}
+              onLocate={(nodeId) => send({ type: 'locate', nodeId })}
+              onInspect={(nodeId) => send({ type: 'inspectNode', nodeId })}
             />
-            <Panel
-              title="Font inventory"
-              hint="Every font in scope with usage counts, mixed nodes and missing fonts."
-            >
-              {scan ? (
-                <InventoryTable
-                  summary={scan}
-                  showMixed={session.settings.showMixed}
-                  ignoredFontKeys={session.settings.ignoredFontKeys}
-                  runsByNode={runsByNode}
-                  onLocate={(nodeId) => send({ type: 'locate', nodeId })}
-                  onInspect={(nodeId) => send({ type: 'inspectNode', nodeId })}
-                />
-              ) : busy ? (
-                <EmptyState
-                  tone="busy"
-                  icon="◌"
-                  title="Scanning the document…"
-                  description="Reading text nodes, available fonts and their usage."
-                />
-              ) : (
-                <EmptyState
-                  icon="⌕"
-                  title="No inventory yet"
-                  description="Pick a scope, then scan to list every font, its usage count and its risk signals."
-                  action={
-                    <button type="button" className="button button--primary" onClick={onRescan}>
-                      Scan now
-                    </button>
-                  }
-                />
-              )}
-            </Panel>
-          </>
-        ) : null}
-
-        {session ? (
-          <div hidden={tab !== 'replace'}>
-            <Panel
-              title="Replace fonts"
-              hint="Map source fonts to a target, preview the plan, then apply in one undoable step."
-            >
-              <ReplacePanel
-                fonts={session.fonts}
-                scan={scan}
-                plan={plan}
-                result={applyResult}
-                busy={busy}
-                ignoredFontKeys={session.settings.ignoredFontKeys}
-                variables={variables}
-                variablesLoading={variablesLoading}
-                variableResult={variableResult}
-                onApplyVariables={onApplyVariables}
-                onToggleIgnored={toggleIgnored}
-                onScan={onRescan}
-                onPlan={onPlan}
-                onApply={onApply}
-                pendingApply={pendingApply}
-                onPendingApplyConsumed={() => setPendingApply(false)}
-                onReset={resetReplace}
-              />
-            </Panel>
           </div>
         ) : null}
 
@@ -515,10 +478,10 @@ export function App({ transport }: AppProps): JSX.Element {
               <EmptyState
                 icon="▤"
                 title="No audit report yet"
-                description="Run a scan, preview a plan in Replace, then come back here to copy or export the audit."
+                description="Scan and assign targets on the Fonts tab, then come back here to copy or export the audit."
                 action={
-                  <button type="button" className="button button--primary" onClick={() => openTab('replace')}>
-                    Open Replace
+                  <button type="button" className="button button--primary" onClick={() => openTab('fonts')}>
+                    Open Fonts
                   </button>
                 }
               />
@@ -596,7 +559,7 @@ export function App({ transport }: AppProps): JSX.Element {
                   checked={session.settings.showMixed}
                   onChange={(event) => patchSettings({ showMixed: event.target.checked })}
                 />
-                <span className="field__label">Show mixed-font nodes in inventory</span>
+                <span className="field__label">Show mixed-font signals and runs</span>
               </label>
 
               <p className="settingsHint">
