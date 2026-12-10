@@ -170,8 +170,9 @@ font or variable target was written for plain text. Root cause: Figma returns
 ranges), never `null`. `readNode` passed that through, so the default
 `styleLinkedPolicy: 'skip'` classified every unstyled node as style-linked and
 skipped the whole plan. Fixed in `77a200f` by normalizing empty/mixed style ids to
-`null` at the gateway seam, with gateway tests for all three cases. Apply also now
-reports the no-change outcome explicitly (`785cdcb`) so the skipped path is visible.
+`null` at the gateway seam, with gateway tests for all three cases, plus a planner
+and inventory guard in `64bf3f9`. Apply also now reports the no-change outcome
+explicitly (`785cdcb`) so the skipped path is visible.
 
 ## Known issues recorded during QA
 
