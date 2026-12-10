@@ -362,7 +362,29 @@ describe('applyPlan', () => {
     expect(gw.notifications.at(-1)?.error).toBe(true);
   });
 
-  it('refuses to overwrite a node whose font changed after the plan', async () => {
+  it('refuses to overwrite a node whose font changed to an unrelated font', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          { id: 'a', name: 'A', type: 'TEXT', text: { characters: 'Hello', fonts: [INTER_BOLD] } },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+    });
+    const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'a' })]));
+    expect(summary).toMatchObject({ changed: 0, failed: 1, skipped: 0 });
+    expect(summary.errors.at(0)).toMatchObject({ nodeId: 'a', code: 'node-changed' });
+    expect(summary.errors.at(0)?.message).toContain('expected Inter Regular');
+    expect(summary.errors.at(0)?.message).toContain('rescan and apply again');
+    expect(gw.writes).toHaveLength(0);
+  });
+
+  it('counts a node already at the target as changed without rewriting it', async () => {
+    // Main-component writes make instance text inherit the target before its own
+    // entry is processed; that must not surface as a stale-plan failure.
     const gw = new FakeGateway({
       tree: {
         id: 'page',
@@ -375,10 +397,9 @@ describe('applyPlan', () => {
       availableFonts: AVAILABLE_FONTS,
     });
     const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'a' })]));
-    expect(summary).toMatchObject({ changed: 0, failed: 1, skipped: 0 });
-    expect(summary.errors.at(0)).toMatchObject({ nodeId: 'a', code: 'node-changed' });
-    expect(summary.errors.at(0)?.message).toContain('expected Inter Regular');
-    expect(summary.errors.at(0)?.message).toContain('rescan and apply again');
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
+    expect(summary.errors).toEqual([]);
     expect(gw.writes).toHaveLength(0);
   });
 

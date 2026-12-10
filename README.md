@@ -230,10 +230,12 @@ run, and the summary reconciles `changed + skipped + failed = total`.
 
 File-wide runs and plans above 25 changes require an explicit confirmation. After any
 run that changes or fails nodes, the UI clears the stale plan and rescans, so a second
-Apply cannot rewrite nodes that already changed. Failed revalidations name the expected
-and current font and offer **Rescan and try again**. A selection may contain a frame and
-one of its text children; scans, plans and apply dedupe by node id so the same text node
-is never written twice.
+Apply cannot rewrite nodes that already changed. A main-component write also updates the
+font its instances inherit; instance entries that already reached the target count as
+changed instead of failing. Failed revalidations name the expected and current font and
+offer **Rescan and try again**. A selection may contain a frame and one of its text
+children; scans, plans and apply dedupe by node id so the same text node is never written
+twice.
 
 ### 4. Report
 

@@ -31,6 +31,19 @@ function sameFontSet(a: FontRef[], b: FontRef[]): boolean {
   return true;
 }
 
+/**
+ * True when a whole-node literal entry has already reached its target.
+ *
+ * Writing a main component changes the font its instance text inherits, so a
+ * later entry for that instance re-reads the target instead of the planned
+ * source. The goal is met; there is nothing to write — and failing here would
+ * report 4 "changed since planning" errors for a run that actually succeeded.
+ */
+function alreadyAtTarget(entry: ReplacementPlanEntry, current: FontRef[]): boolean {
+  if (!entry.wholeNode || !entry.to || isVariableTarget(entry.to)) return false;
+  return sameFontSet(current, [entry.to]);
+}
+
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Unknown error';
@@ -185,16 +198,23 @@ export async function applyPlan(
           message: `Text node "${entry.nodeName}" no longer exists.`,
         });
       } else if (!sameFontSet(current.fonts, entry.from)) {
-        failed += 1;
-        canWrite = false;
-        const currentLabel = current.fonts.map(fontLabel).join(', ') || 'no font';
-        const expectedLabel = entry.from.map(fontLabel).join(', ') || 'no font';
-        errors.push({
-          nodeId: entry.nodeId,
-          nodeName: entry.nodeName,
-          code: 'node-changed',
-          message: `Font changed since planning (expected ${expectedLabel}, now ${currentLabel}). This node was left untouched — rescan and apply again.`,
-        });
+        if (alreadyAtTarget(entry, current.fonts)) {
+          // Reached through an earlier write (typically main component →
+          // inherited instance text). Count it as changed; do not re-write.
+          changed += 1;
+          canWrite = false;
+        } else {
+          failed += 1;
+          canWrite = false;
+          const currentLabel = current.fonts.map(fontLabel).join(', ') || 'no font';
+          const expectedLabel = entry.from.map(fontLabel).join(', ') || 'no font';
+          errors.push({
+            nodeId: entry.nodeId,
+            nodeName: entry.nodeName,
+            code: 'node-changed',
+            message: `Font changed since planning (expected ${expectedLabel}, now ${currentLabel}). This node was left untouched — rescan and apply again.`,
+          });
+        }
       }
 
       if (canWrite) {

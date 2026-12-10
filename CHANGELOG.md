@@ -24,6 +24,9 @@ One-screen Fonts flow; started 2026-12-10.
 - Fixed: a selection containing a frame and its text child listed that node twice, so the
   second write surfaced as a false "Font changed since planning" failure. Scans, plans
   and apply now dedupe by node id.
+- Fixed: writing a main component changes the font its instance text inherits, which made
+  the later instance entries look stale. An entry already at its target now counts as
+  changed instead of failing.
 - Stale-plan errors name the expected and current font; the result offers
   **Rescan and try again** and failed runs refresh the scan automatically.
 - Apply now always reports its outcome, including `no changes — N nodes skipped`.
