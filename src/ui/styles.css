@@ -1417,6 +1417,12 @@ select {
   opacity: 0.85;
 }
 
+.result__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .report {
   display: flex;
   flex-direction: column;

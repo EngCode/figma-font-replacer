@@ -424,6 +424,12 @@ describe('buildPlan', () => {
     expect(backward.entries.map((entry) => entry.nodeId)).toEqual(['a', 'b']);
   });
 
+  it('plans each node once even if snapshots repeat', () => {
+    const result = plan([node({ nodeId: 'a' }), node({ nodeId: 'a' })]);
+    expect(result.entries).toHaveLength(1);
+    expect(result.totals).toEqual({ total: 1, replace: 1, skip: 0 });
+  });
+
   it('dedupes and sorts mappings', () => {
     const result = plan([node()], {
       mappings: [

@@ -668,13 +668,20 @@ export function FontsPanel({
                 </ul>
               ) : null}
               {result.errors.length > 0 ? (
-                <ul className="result__errors">
-                  {result.errors.map((error, index) => (
-                    <li key={`${error.nodeId ?? 'node'}-${index}`}>
-                      <strong>{error.nodeName ?? error.nodeId ?? 'Node'}</strong>: {error.message}
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <ul className="result__errors">
+                    {result.errors.map((error, index) => (
+                      <li key={`${error.nodeId ?? 'node'}-${index}`}>
+                        <strong>{error.nodeName ?? error.nodeId ?? 'Node'}</strong>: {error.message}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="result__actions">
+                    <button type="button" className="button button--sm" onClick={onScan} disabled={busy}>
+                      Rescan and try again
+                    </button>
+                  </div>
+                </>
               ) : (
                 <p className="result__ok">Undo (⌘Z / Ctrl+Z) reverts the whole run in one step.</p>
               )}

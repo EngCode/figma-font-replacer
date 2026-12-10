@@ -125,9 +125,10 @@ export function App({ transport }: AppProps): JSX.Element {
           setAnnouncement(
             `Apply finished: ${response.summary.changed} changed, ${response.summary.skipped} skipped, ${response.summary.failed} failed.`,
           );
-          if (response.summary.changed > 0) {
+          if (response.summary.changed > 0 || response.summary.failed > 0) {
             // The inventory and plan describe the pre-apply document. Refresh it
-            // so a second Apply cannot silently rewrite nodes that already changed.
+            // so a second Apply cannot silently rewrite nodes that already changed,
+            // and so failed "node changed" entries are re-read from the document.
             setPlan(null);
             setBusy(true);
             transport.send({ type: 'scan', scope: scopeRef.current });

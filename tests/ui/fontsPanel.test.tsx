@@ -255,6 +255,39 @@ describe('one-screen Fonts flow', () => {
     expect(transport.ofType('scan')).toHaveLength(1);
   });
 
+  it('offers a rescan after a failed apply and refreshes the scan', async () => {
+    const { transport, user } = await openScanned();
+    await chooseFamily(user, 'Poppins');
+    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    emitPlan(transport, { replace: 3 });
+
+    await user.click(screen.getByRole('button', { name: 'Apply 3 changes' }));
+    act(() =>
+      transport.emit(
+        applyResponse(0, {
+          failed: 1,
+          errors: [
+            {
+              nodeId: 'n1',
+              nodeName: 'Node 1',
+              code: 'node-changed',
+              message: 'Font changed since planning. Rescan and apply again.',
+            },
+          ],
+        }),
+      ),
+    );
+
+    expect(screen.getByLabelText('Apply result')).toHaveTextContent('1 failed');
+    expect(screen.getByRole('button', { name: 'Rescan and try again' })).toBeInTheDocument();
+    // The failure triggers a fresh scan so the next Apply is not stale.
+    expect(transport.ofType('scan')).toHaveLength(2);
+    act(() => transport.emit({ type: 'scanResult', summary: FAMILY_SCAN }));
+
+    await user.click(screen.getByRole('button', { name: 'Rescan and try again' }));
+    expect(transport.ofType('scan')).toHaveLength(3);
+  });
+
   it('builds, copies and downloads the audit report', async () => {
     const { transport, user } = await openScanned(FAMILY_SCAN);
     await chooseFamily(user, 'Poppins');

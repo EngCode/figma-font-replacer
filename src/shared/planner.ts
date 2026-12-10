@@ -149,7 +149,11 @@ export function buildPlan(input: PlanInput): ReplacementPlan {
   const instancePolicy: InstancePolicy = input.instancePolicy ?? 'skip';
   const styleLinkedPolicy: StyleLinkedPolicy = input.styleLinkedPolicy ?? 'skip';
 
-  const sortedNodes = [...input.nodes].sort((a, b) =>
+  const uniqueNodes = new Map<string, TextNodeSnapshot>();
+  for (const node of input.nodes) {
+    if (!uniqueNodes.has(node.nodeId)) uniqueNodes.set(node.nodeId, node);
+  }
+  const sortedNodes = [...uniqueNodes.values()].sort((a, b) =>
     a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0,
   );
   const entries: ReplacementPlanEntry[] = [];

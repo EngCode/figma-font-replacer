@@ -377,7 +377,21 @@ describe('applyPlan', () => {
     const summary = await applyPlan(gw, testPlan([planEntry({ nodeId: 'a' })]));
     expect(summary).toMatchObject({ changed: 0, failed: 1, skipped: 0 });
     expect(summary.errors.at(0)).toMatchObject({ nodeId: 'a', code: 'node-changed' });
+    expect(summary.errors.at(0)?.message).toContain('expected Inter Regular');
+    expect(summary.errors.at(0)?.message).toContain('rescan and apply again');
     expect(gw.writes).toHaveLength(0);
+  });
+
+  it('writes each node once when a plan repeats an entry', async () => {
+    const gw = gateway();
+    const summary = await applyPlan(
+      gw,
+      testPlan([planEntry({ nodeId: 'a' }), planEntry({ nodeId: 'a' })]),
+    );
+
+    expect(summary).toMatchObject({ total: 2, changed: 1, skipped: 1, failed: 0 });
+    expect(summary.errors).toEqual([]);
+    expect(gw.writes).toHaveLength(1);
   });
 
   it('reports a deleted node before attempting a write', async () => {

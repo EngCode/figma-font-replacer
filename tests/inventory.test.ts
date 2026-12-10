@@ -96,6 +96,15 @@ describe('scanFonts', () => {
     expect(summary.nodes.find((node) => node.nodeId === 't4')?.isInstanceText).toBe(true);
   });
 
+  it('reads a node once when selection roots overlap', async () => {
+    // Selecting a frame and one of its text children used to list that child twice,
+    // which produced duplicate plan entries and a false stale-plan failure.
+    const summary = await scanFonts(gateway(['frame', 't1']), { scope: 'selection' });
+    expect(summary.scannedTextNodes).toBe(4);
+    expect(summary.nodes.filter((node) => node.nodeId === 't1')).toHaveLength(1);
+    expect(summary.groups.find((group) => group.key === makeFontKey(INTER_REGULAR))?.count).toBe(3);
+  });
+
   it('returns an empty summary when nothing is selected', async () => {
     const summary = await scanFonts(gateway([]), { scope: 'selection' });
     expect(summary.scannedTextNodes).toBe(0);

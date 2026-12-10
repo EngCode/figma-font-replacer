@@ -124,6 +124,7 @@ export async function applyPlan(
   }
 
   const errors: ApplyError[] = [];
+  const appliedNodes = new Set<string>();
   let changed = 0;
   let skipped = 0;
   let failed = 0;
@@ -136,6 +137,15 @@ export async function applyPlan(
       options.onProgress?.(done, plan.entries.length);
       continue;
     }
+
+    // A plan should hold one entry per node. Older scans could list a node twice
+    // when a selection overlapped; never write it twice.
+    if (appliedNodes.has(entry.nodeId)) {
+      skipped += 1;
+      options.onProgress?.(done, plan.entries.length);
+      continue;
+    }
+    appliedNodes.add(entry.nodeId);
 
     const targetsForEntry = entryTargets(entry);
     if (targetsForEntry.length === 0) {
@@ -178,11 +188,12 @@ export async function applyPlan(
         failed += 1;
         canWrite = false;
         const currentLabel = current.fonts.map(fontLabel).join(', ') || 'no font';
+        const expectedLabel = entry.from.map(fontLabel).join(', ') || 'no font';
         errors.push({
           nodeId: entry.nodeId,
           nodeName: entry.nodeName,
           code: 'node-changed',
-          message: `Font changed since this plan was made (now ${currentLabel}). Re-run Preview.`,
+          message: `Font changed since planning (expected ${expectedLabel}, now ${currentLabel}). This node was left untouched — rescan and apply again.`,
         });
       }
 

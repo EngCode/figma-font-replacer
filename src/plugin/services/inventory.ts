@@ -61,7 +61,11 @@ export async function scanFonts(gateway: FontGateway, options: ScanOptions): Pro
 
   const [info, availableFonts] = await Promise.all([gateway.getDocumentInfo(), gateway.listAvailableFonts()]);
   const availableKeys = new Set(availableFonts.map(makeFontKey));
-  const refs = await gateway.listTextNodeIds(options.scope);
+  const listed = await gateway.listTextNodeIds(options.scope);
+  // A selection can include a frame and one of its text descendants (or two
+  // overlapping frames). Read each node once: duplicates would otherwise become
+  // duplicate plan entries and the second write would look like a stale plan.
+  const refs = [...new Map(listed.map((ref) => [ref.id, ref])).values()];
   const total = refs.length;
 
   options.onProgress?.({ scanned: 0, total, phase: 'reading' });
