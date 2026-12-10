@@ -1,10 +1,10 @@
 # Changelog
 
-`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.14` is the
-Community release candidate. Future increments follow
+`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.14` was
+released on 2026-12-11. Future increments follow
 [`docs/VERSIONS.md`](docs/VERSIONS.md).
 
-## 1.0.14 — release candidate (2026-12-10)
+## 1.0.14 — released 2026-12-11
 
 One-screen Fonts flow; started 2026-12-10.
 

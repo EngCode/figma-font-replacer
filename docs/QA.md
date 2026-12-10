@@ -10,7 +10,7 @@ the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
 | ------------- | ------------------------------------------------------- |
 | QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07; P14 addendum 2026-12-10 |
 | Commit tested | `441a7b9` (v1.0.11); HEAD adds the `1.0.14` release candidate |
-| Version map   | stable `1.0.0`; `1.0.11` released; `1.0.14` in progress |
+| Version map   | stable `1.0.0`; `1.0.14` released 2026-12-11 |
 | OS            | Windows 10 Pro                                          |
 | Node          | 24.19.0                                                 |
 | pnpm          | 12.15.0                                                 |

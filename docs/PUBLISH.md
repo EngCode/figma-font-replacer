@@ -1,9 +1,8 @@
 # Publish Font Swap to the Figma Community
 
-This is the publishing kit for **Font Swap `1.0.14`** (release candidate). It holds the
-listing copy, the icon and thumbnail brief, the data-security answers and the submission
-checklist. The code, build and desktop smoke pass are complete; only the assets and the
-listing fields below need to be filled in the Figma publish dialog.
+This is the publishing kit for **Font Swap `1.0.14`** (released 2026-12-11). The code,
+build, desktop smoke pass and GitHub release are complete; the Figma Community listing
+fields and assets below are the remaining step.
 
 > Figma Community submissions can only be made from the **Figma desktop app**, with
 > two-factor authentication enabled on the publishing account.
