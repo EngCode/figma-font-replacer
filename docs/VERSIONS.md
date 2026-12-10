@@ -19,7 +19,7 @@ work continues within the `1.x` line up to `v1.9.15`.
 | `1.0.10` | `FSW-249`           | 1k/5k benchmark and performance budgets                               | `455572a`                                  | released in 1.0.11  |
 | `1.0.11` | `FSW-250`           | v1.0 docs, changelog, release build, desktop QA                       | `441a7b9`                                  | released 2026-12-02 |
 | `1.0.12` | `FSW-259`-`FSW-262` | Searchable font-family select and UI improvements                     | `e1dbfa3`, `b7d6608`, `0081e1b`, `44e5749` | QA pending          |
-| `1.0.13` | `FSW-316`-`FSW-319` | One-click apply, variable targets, unified Replace flow               | `2e34b76`, `64a0cf3`, `5d1c150`, `2162b3c`, `785cdcb`, `77a200f`, `64bf3f9` | in progress         |
+| `1.0.13` | `FSW-316`-`FSW-319` | One-click apply, variable targets, unified Replace flow               | `2e34b76`, `64a0cf3`, `5d1c150`, `2162b3c`, `785cdcb`, `77a200f`, `64bf3f9`, `9c6c9b2` | in progress         |
 
 ## Future numbering
 
