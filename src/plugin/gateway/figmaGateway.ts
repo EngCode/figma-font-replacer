@@ -151,6 +151,12 @@ export class FigmaGateway implements FontGateway {
         (override) => override.id === node.id && override.overriddenFields.includes('fontName'),
       ) ?? false;
 
+    // Figma returns "" (not null) for text with no style applied, and `mixed`
+    // when ranges disagree. Normalize both to null so downstream policies only
+    // see real style links.
+    const styleId = node.textStyleId;
+    const textStyleId = typeof styleId === 'string' && styleId.length > 0 ? styleId : null;
+
     return {
       id: node.id,
       name: node.name,
@@ -162,7 +168,7 @@ export class FigmaGateway implements FontGateway {
       componentName: component?.name ?? null,
       characters: node.characters,
       fonts,
-      textStyleId: node.textStyleId === figma.mixed ? null : node.textStyleId,
+      textStyleId,
       isInstanceText: instanceDepth > 0,
       instanceDepth,
       isMainComponentText,

@@ -19,6 +19,43 @@ function installStorage(initial: Record<string, unknown> = {}): Map<string, unkn
   return storage;
 }
 
+describe('FigmaGateway readNode style normalization', () => {
+  function installTextNode(textStyleId: string | symbol): void {
+    const node = {
+      id: '1:2',
+      name: 'Headline',
+      type: 'TEXT',
+      characters: 'Hello',
+      fontName: { family: 'Inter', style: 'Regular' },
+      getRangeAllFontNames: () => [{ family: 'Inter', style: 'Regular' }],
+      textStyleId,
+      visible: true,
+      locked: false,
+      parent: { type: 'PAGE', id: '0:1', name: 'Page 1' },
+    };
+    vi.stubGlobal('figma', {
+      mixed: Symbol('mixed'),
+      currentPage: { id: '0:1', name: 'Page 1' },
+      getNodeByIdAsync: async () => node,
+    });
+  }
+
+  it('maps an empty style id (unstyled text) to null', async () => {
+    installTextNode('');
+    expect((await new FigmaGateway().readNode('1:2'))?.textStyleId).toBeNull();
+  });
+
+  it('keeps a real linked text style id', async () => {
+    installTextNode('S:body');
+    expect((await new FigmaGateway().readNode('1:2'))?.textStyleId).toBe('S:body');
+  });
+
+  it('maps mixed styles to null', async () => {
+    installTextNode(Symbol('mixed'));
+    expect((await new FigmaGateway().readNode('1:2'))?.textStyleId).toBeNull();
+  });
+});
+
 describe('FigmaGateway settings', () => {
   it('migrates legacy v1 settings and writes v2', async () => {
     const storage = installStorage({

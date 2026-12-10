@@ -22,6 +22,10 @@ export interface TextNodeRead {
   characters: string;
   /** Distinct fonts used across the node (more than one => mixed). */
   fonts: FontRef[];
+  /**
+   * Linked text-style id, or `null` when the node has no style (Figma reports an
+   * empty string in that case) or mixed styles. Implementations must normalize.
+   */
   textStyleId: string | null;
   isInstanceText: boolean;
   instanceDepth: number;
