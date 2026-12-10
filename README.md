@@ -17,6 +17,8 @@ font downloads, no telemetry.
 - **Apply** from the same screen; every target font is loaded before the first write
   so Figma records a single undoable change.
 - **Theme**: follow Figma/your OS or lock the plugin to Light/Dark from Settings.
+- **Resizable window**: drag the bottom-right grip (or focus it and use the arrow keys);
+  the size is remembered for the next run.
 
 ---
 

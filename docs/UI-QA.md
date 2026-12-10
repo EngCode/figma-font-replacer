@@ -87,8 +87,10 @@ Regenerate the set after any UI change and replace the files in `docs/screenshot
 - [ ] Settings → Appearance switches Auto / Light / Dark immediately and the choice
       persists across tabs and reloads.
 - [ ] Auto follows Figma’s theme (or the OS in the browser) and updates on change.
-- [ ] At 360 px no control is clipped and no horizontal scrollbar appears; tables
-      become labelled cards.
+- [ ] The bottom-right grip resizes the window by dragging; arrow keys resize by 16 px
+      (64 px with Shift) when it is focused. The final size is remembered.
+- [ ] At 360 px no control is clipped and no horizontal scrollbar appears; the grip does
+      not cover the footer buttons.
 - [ ] Long names wrap instead of truncating at 720 px.
 - [ ] Busy states show the header “Scanning…” status and the progress line in the footer.
 - [ ] Every tab has an intentional empty state.

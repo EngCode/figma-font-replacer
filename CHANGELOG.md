@@ -38,6 +38,8 @@ One-screen Fonts flow; started 2026-12-10.
 - Settings → **Appearance** adds an Auto / Light / Dark theme switch. Auto follows
   Figma’s theme (or the OS in the browser); the choice persists in plugin settings.
 - Dark-theme contrast fixes for the family chip and the active tab.
+- The plugin window is resizable from a bottom-right grip (arrow keys work too); the
+  final size is saved and restored on the next run.
 - Added `opencode.json` (Figma MCP) and `docs/DESIGN-HANDOFF.md` for design handoff.
 - Apply now always reports its outcome, including `no changes — N nodes skipped`.
 - Harness fixture adds Poppins Regular/Semi Bold so weight matching is visible.

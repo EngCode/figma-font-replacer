@@ -8,7 +8,7 @@ assets live in [PUBLISH.md](PUBLISH.md).
 
 | Gate                        | State                                                              |
 | --------------------------- | ------------------------------------------------------------------ |
-| Automated suite             | ✅ 287/287 pass                                                     |
+| Automated suite             | ✅ 290/290 pass                                                     |
 | Typecheck / lint / build    | ✅ pass                                                            |
 | Browser harness pass        | ✅ Fonts flow, variables, styles, report, 360 px                   |
 | Visual QA pass              | ✅ browser matrix regenerated 2026-12-11 for `1.0.14`               |
@@ -50,7 +50,7 @@ pnpm lint
 pnpm bench           # optional: compare timings to docs/PERF.md
 ```
 
-The release workflow repeats typecheck/test/build. The current suite has 287 tests.
+The release workflow repeats typecheck/test/build. The current suite has 290 tests.
 
 ## 4. Manual Figma pass
 

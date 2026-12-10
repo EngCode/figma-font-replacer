@@ -20,7 +20,7 @@ the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 287/287 pass in 26 files
+- `pnpm test` - 290/290 pass in 28 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
 - `pnpm coverage` - 90.33% statements / 85.13% branches / 88.69% functions
@@ -223,8 +223,9 @@ kit is in [PUBLISH.md](PUBLISH.md).
 | Theme switch                     | ✅ Settings → Appearance (Auto / Light / Dark) persists and applies immediately        |
 | Auto theme                       | ✅ follows Figma’s injected background; falls back to the OS in the browser            |
 | Dark contrast                    | ✅ family chip text and the active tab use the accent in dark mode                     |
+| Resizable window                 | ✅ bottom-right grip + arrow keys; size persisted via settings                         |
 | Figma design handoff             | ✅ `opencode.json` remote MCP entry + `docs/DESIGN-HANDOFF.md`                         |
-| Regression suite                 | ✅ 287/287 across 26 files                                                            |
+| Regression suite                 | ✅ 290/290 across 28 files                                                            |
 
 ## Known issues recorded during QA
 
