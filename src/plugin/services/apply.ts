@@ -14,7 +14,7 @@ import {
   isVariableTarget,
   variableTargetBindings,
 } from '../../shared/target';
-import { GatewayError, type FontGateway } from '../gateway/types';
+import { GatewayError, type FontGateway, type TextNodeRead } from '../gateway/types';
 
 export interface ApplyOptions {
   now?: () => number;
@@ -32,16 +32,37 @@ function sameFontSet(a: FontRef[], b: FontRef[]): boolean {
 }
 
 /**
- * True when a whole-node literal entry has already reached its target.
+ * True when a whole-node entry has already reached its target.
  *
  * Writing a main component changes the font its instance text inherits, so a
  * later entry for that instance re-reads the target instead of the planned
  * source. The goal is met; there is nothing to write — and failing here would
- * report 4 "changed since planning" errors for a run that actually succeeded.
+ * report "changed since planning" errors for a run that actually succeeded.
+ * Variable targets count as reached when the node carries the same bindings.
  */
-function alreadyAtTarget(entry: ReplacementPlanEntry, current: FontRef[]): boolean {
-  if (!entry.wholeNode || !entry.to || isVariableTarget(entry.to)) return false;
-  return sameFontSet(current, [entry.to]);
+function alreadyAtTarget(entry: ReplacementPlanEntry, current: TextNodeRead): boolean {
+  if (!entry.wholeNode || !entry.to) return false;
+  if (!isVariableTarget(entry.to)) return sameFontSet(current.fonts, [entry.to]);
+  return variableTargetBindings(entry.to).every(({ field, binding }) =>
+    (current.boundFontVariables[bindableField(field)] ?? []).includes(binding.id),
+  );
+}
+
+/**
+ * Instance text can inherit a main component's variable binding without the
+ * instance node reporting that binding itself. If the instance already shows the
+ * font the variable resolves to, the goal is met.
+ */
+async function instanceInheritedTarget(
+  gateway: FontGateway,
+  entry: ReplacementPlanEntry,
+  current: TextNodeRead,
+): Promise<boolean> {
+  if (!entry.wholeNode || !entry.to || !isVariableTarget(entry.to) || !current.isInstanceText) {
+    return false;
+  }
+  const resolved = await gateway.prepareVariableTarget(entry.nodeId, entry.to);
+  return resolved !== null && sameFontSet(current.fonts, [resolved]);
 }
 
 function errorMessage(error: unknown): string {
@@ -83,6 +104,14 @@ async function writeTarget(
     else await gateway.setNodeFont(nodeId, target);
     return;
   }
+
+  // Figma rejects a binding until the font it resolves to is loaded (family and
+  // style variables can change the face). Resolve per node/range mode first.
+  await gateway.prepareVariableTarget(
+    nodeId,
+    target,
+    range ? { start: range.start, end: range.end } : undefined,
+  );
 
   for (const { field, binding } of variableTargetBindings(target)) {
     if (range) {
@@ -198,7 +227,10 @@ export async function applyPlan(
           message: `Text node "${entry.nodeName}" no longer exists.`,
         });
       } else if (!sameFontSet(current.fonts, entry.from)) {
-        if (alreadyAtTarget(entry, current.fonts)) {
+        const reached =
+          alreadyAtTarget(entry, current) ||
+          (await instanceInheritedTarget(gateway, entry, current));
+        if (reached) {
           // Reached through an earlier write (typically main component →
           // inherited instance text). Count it as changed; do not re-write.
           changed += 1;

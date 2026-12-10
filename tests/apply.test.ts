@@ -130,6 +130,7 @@ describe('applyPlan', () => {
     expect(gw.variableBindings).toEqual([
       { nodeId: 'a', field: 'fontFamily', variableId: FAMILY_VARIABLE.id },
     ]);
+    expect(gw.preparedVariableTargets).toEqual([{ nodeId: 'a', target: FAMILY_ONLY_TARGET }]);
     expect(gw.undoLabels).toEqual(['Font Swap: 1 node']);
   });
 
@@ -401,6 +402,86 @@ describe('applyPlan', () => {
     expect(summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
     expect(summary.errors).toEqual([]);
     expect(gw.writes).toHaveLength(0);
+  });
+
+  it('counts a variable target already bound on an inherited instance as changed', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'a',
+            name: 'A',
+            type: 'TEXT',
+            text: {
+              characters: 'Hello',
+              fonts: [POPPINS_BOLD],
+              boundVariables: { fontFamily: [FAMILY_VARIABLE.id] },
+            },
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+    });
+    const summary = await applyPlan(
+      gw,
+      testPlan([planEntry({ nodeId: 'a', to: FAMILY_ONLY_TARGET })]),
+    );
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
+    expect(gw.variableBindings).toHaveLength(0);
+  });
+
+  it('counts inherited instance text that already resolves to the variable font', async () => {
+    const gw = new FakeGateway({
+      tree: {
+        id: 'page',
+        name: 'Page',
+        type: 'PAGE',
+        children: [
+          {
+            id: 'card',
+            name: 'Card',
+            type: 'INSTANCE',
+            mainComponentId: 'C:card',
+            children: [
+              {
+                id: 'a',
+                name: 'Card text',
+                type: 'TEXT',
+                text: { characters: 'Hello', fonts: [POPPINS_BOLD] },
+              },
+            ],
+          },
+        ],
+      },
+      availableFonts: AVAILABLE_FONTS,
+      variableCollections: [
+        {
+          id: 'C:type',
+          name: 'Typography',
+          modes: [{ modeId: 'M:light', name: 'Light' }],
+          variables: [
+            {
+              id: FAMILY_VARIABLE.id,
+              name: FAMILY_VARIABLE.name,
+              collectionId: 'C:type',
+              resolvedType: 'STRING',
+              valuesByMode: { 'M:light': 'Poppins' },
+            },
+          ],
+        },
+      ],
+    });
+    const summary = await applyPlan(
+      gw,
+      testPlan([planEntry({ nodeId: 'a', to: FAMILY_ONLY_TARGET })]),
+    );
+
+    expect(summary).toMatchObject({ changed: 1, failed: 0, skipped: 0 });
+    expect(gw.variableBindings).toHaveLength(0);
   });
 
   it('writes each node once when a plan repeats an entry', async () => {

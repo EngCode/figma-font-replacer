@@ -66,6 +66,7 @@ describe('toSnapshot', () => {
         componentName: null,
         characters: '  Hello\n\n world  ',
         fonts: [MISSING_SANS],
+        boundFontVariables: {},
         textStyleId: null,
         isInstanceText: false,
         instanceDepth: 0,

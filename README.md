@@ -217,9 +217,10 @@ The plan is a dry run: no document writes happen while scanning or planning.
 
 ### 3. Apply
 
-`applyPlan` first loads **every** distinct literal target font. Variable targets skip
-the font load and bind the selected family/style/weight fields instead. Only after all
-loads resolve does it write nodes; the awaited writes are then committed with a single
+`applyPlan` first loads **every** distinct literal target font. Variable targets resolve
+the face their family/style variables point to in the node's variable mode and load it
+before binding, because Figma rejects `setBoundVariable` on an unloaded font. Only after
+all loads resolve does it write nodes; the awaited writes are then committed with a single
 `commitUndo`, so the whole run is one Figma undo step. Before writing an entry it
 re-reads the node: a deleted node becomes `node-deleted`, and a node whose font no
 longer matches the plan's `from` becomes `node-changed` instead of being overwritten.

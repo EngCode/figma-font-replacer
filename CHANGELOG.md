@@ -27,6 +27,10 @@ One-screen Fonts flow; started 2026-12-10.
 - Fixed: writing a main component changes the font its instance text inherits, which made
   the later instance entries look stale. An entry already at its target now counts as
   changed instead of failing.
+- Fixed: binding a family or style variable failed with `setBoundVariable: unloaded font
+  …`. Variable targets now resolve their value in the node's variable mode and load that
+  face before binding; instance text that already shows the resolved face counts as
+  reached.
 - Stale-plan errors name the expected and current font; the result offers
   **Rescan and try again** and failed runs refresh the scan automatically.
 - Apply now always reports its outcome, including `no changes — N nodes skipped`.

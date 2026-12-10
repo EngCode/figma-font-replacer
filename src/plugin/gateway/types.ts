@@ -7,6 +7,7 @@ import type {
   ScanScope,
   TextRun,
   TextStyleInfo,
+  VariableTarget,
 } from '../../shared/contracts';
 
 /** Minimal per-node read model. Missing-font detection happens in the service layer. */
@@ -22,6 +23,8 @@ export interface TextNodeRead {
   characters: string;
   /** Distinct fonts used across the node (more than one => mixed). */
   fonts: FontRef[];
+  /** Variable ids bound to each font field on the node (whole-node bindings). */
+  boundFontVariables: Partial<Record<FontVariableField, string[]>>;
   /**
    * Linked text-style id, or `null` when the node has no style (Figma reports an
    * empty string in that case) or mixed styles. Implementations must normalize.
@@ -73,6 +76,16 @@ export interface FontGateway {
     field: FontVariableField,
     variableId: string,
   ): Promise<void>;
+  /**
+   * Loads the font a variable target resolves to on this node (using the node's
+   * variable mode) so Figma accepts the binding, and returns that font. Weight-only
+   * targets need no load and return null.
+   */
+  prepareVariableTarget(
+    nodeId: string,
+    target: VariableTarget,
+    range?: { start: number; end: number },
+  ): Promise<FontRef | null>;
   selectAndZoom(nodeId: string): Promise<void>;
 
   listTextStyles(): Promise<TextStyleInfo[]>;

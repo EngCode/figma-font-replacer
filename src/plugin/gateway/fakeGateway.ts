@@ -8,6 +8,7 @@ import type {
   ScanScope,
   TextRun,
   TextStyleInfo,
+  VariableTarget,
 } from '../../shared/contracts';
 import { DEFAULT_SETTINGS } from '../../shared/contracts';
 import { makeFontKey, uniqueFonts } from '../../shared/fontKey';
@@ -98,6 +99,12 @@ export class FakeGateway implements FontGateway {
     nodeId: string;
     field: FontVariableField;
     variableId: string;
+    start?: number;
+    end?: number;
+  }> = [];
+  readonly preparedVariableTargets: Array<{
+    nodeId: string;
+    target: VariableTarget;
     start?: number;
     end?: number;
   }> = [];
@@ -195,6 +202,11 @@ export class FakeGateway implements FontGateway {
       componentName,
       characters,
       fonts: uniqueFonts(spec.fonts),
+      boundFontVariables: {
+        fontFamily: spec.boundVariables?.fontFamily ?? [],
+        fontStyle: spec.boundVariables?.fontStyle ?? [],
+        fontWeight: spec.boundVariables?.fontWeight ?? [],
+      },
       textStyleId: spec.textStyleId ?? null,
       isInstanceText: instanceDepth > 0,
       instanceDepth,
@@ -340,7 +352,57 @@ export class FakeGateway implements FontGateway {
       throw new GatewayError('node-locked', `Text node "${found.node.name}" is locked.`);
     }
     this.validateVariableTarget(variableId, field);
+    found.node.text.boundVariables = {
+      ...(found.node.text.boundVariables ?? {}),
+      [field]: [variableId],
+    };
     this.variableBindings.push({ nodeId, field, variableId, start, end });
+  }
+
+  async prepareVariableTarget(
+    nodeId: string,
+    target: VariableTarget,
+    range?: { start: number; end: number },
+  ): Promise<FontRef | null> {
+    // The fake has no font loader; record the call so apply tests can assert it.
+    this.preparedVariableTargets.push({
+      nodeId,
+      target,
+      ...(range ? { start: range.start, end: range.end } : {}),
+    });
+
+    const found = this.locate(this.tree, nodeId, false);
+    if (!found?.node.text) return null;
+    const current = this.variableFontBase(found.node.text, range);
+    if (!current) return null;
+    const family = this.fakeVariableValue(target.family?.id) ?? current.family;
+    const style = this.fakeVariableValue(target.style?.id) ?? current.style;
+    if (!family || !style) return null;
+    return { family, style };
+  }
+
+  private variableFontBase(
+    spec: FakeTextSpec,
+    range?: { start: number; end: number },
+  ): FontRef | null {
+    if (range) {
+      const run = spec.runs?.find((entry) => entry.start <= range.start && entry.end >= range.end);
+      if (run) return run.font;
+    }
+    const fonts = uniqueFonts(spec.fonts);
+    return fonts[0] ?? null;
+  }
+
+  private fakeVariableValue(variableId: string | undefined): string | null {
+    if (!variableId) return null;
+    for (const collection of this.variableCollections) {
+      const variable = collection.variables.find((entry) => entry.id === variableId);
+      if (!variable) continue;
+      const modeId = collection.modes[0]?.modeId;
+      const value = modeId ? variable.valuesByMode[modeId] : undefined;
+      return typeof value === 'string' ? value : null;
+    }
+    return null;
   }
 
   async selectAndZoom(nodeId: string): Promise<void> {

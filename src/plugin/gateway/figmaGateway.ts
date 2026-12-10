@@ -8,6 +8,7 @@ import type {
   ScanScope,
   TextRun,
   TextStyleInfo,
+  VariableTarget,
 } from '../../shared/contracts';
 import { LEGACY_SETTINGS_KEY, SETTINGS_KEY } from '../../shared/contracts';
 import { makeFontKey, uniqueFonts } from '../../shared/fontKey';
@@ -27,6 +28,12 @@ function hasChildren(node: BaseNode): node is BaseNode & ChildrenMixin {
 
 function toFontRef(font: FontName): FontRef {
   return { family: font.family, style: font.style };
+}
+
+function variableAliasId(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null;
+  const alias = value as { type?: unknown; id?: unknown };
+  return alias.type === 'VARIABLE_ALIAS' && typeof alias.id === 'string' ? alias.id : null;
 }
 
 /**
@@ -157,6 +164,15 @@ export class FigmaGateway implements FontGateway {
     const styleId = node.textStyleId;
     const textStyleId = typeof styleId === 'string' && styleId.length > 0 ? styleId : null;
 
+    const bound = node.boundVariables;
+    const aliasesFor = (field: FontVariableField): string[] => {
+      const value = bound?.[field];
+      const aliases = Array.isArray(value) ? value : value ? [value] : [];
+      return aliases
+        .map((alias) => (alias && typeof alias === 'object' && 'id' in alias ? String(alias.id) : ''))
+        .filter((id) => id.length > 0);
+    };
+
     return {
       id: node.id,
       name: node.name,
@@ -168,6 +184,11 @@ export class FigmaGateway implements FontGateway {
       componentName: component?.name ?? null,
       characters: node.characters,
       fonts,
+      boundFontVariables: {
+        fontFamily: aliasesFor('fontFamily'),
+        fontStyle: aliasesFor('fontStyle'),
+        fontWeight: aliasesFor('fontWeight'),
+      },
       textStyleId,
       isInstanceText: instanceDepth > 0,
       instanceDepth,
@@ -243,6 +264,71 @@ export class FigmaGateway implements FontGateway {
     if (node.locked) throw new GatewayError('node-locked', `Text node "${node.name}" is locked.`);
     const variable = await this.resolveFontVariable(variableId, field);
     node.setRangeBoundVariable(start, end, field, variable);
+  }
+
+  private currentFontAt(node: TextNode, range?: { start: number; end: number }): FontName | null {
+    if (range) {
+      const value = node.getRangeFontName(range.start, range.end);
+      return value === figma.mixed ? null : value;
+    }
+    if (node.characters.length === 0) {
+      return node.fontName === figma.mixed ? null : node.fontName;
+    }
+    return node.getRangeAllFontNames(0, node.characters.length)[0] ?? null;
+  }
+
+  /**
+   * Resolves a STRING variable to its value for the node's mode, following alias
+   * chains. Figma requires the resolved font to be loaded before a binding.
+   */
+  private async resolveStringVariable(variableId: string, node: TextNode): Promise<string | null> {
+    let currentId = variableId;
+    for (let depth = 0; depth < 3; depth += 1) {
+      const variable = await figma.variables.getVariableByIdAsync(currentId);
+      if (!variable) return null;
+      const collection = await figma.variables.getVariableCollectionByIdAsync(
+        variable.variableCollectionId,
+      );
+      const modeId =
+        node.resolvedVariableModes?.[variable.variableCollectionId] ??
+        collection?.defaultModeId ??
+        Object.keys(variable.valuesByMode)[0];
+      const raw = modeId ? variable.valuesByMode[modeId] : undefined;
+      if (typeof raw === 'string') return raw;
+      const aliasId = variableAliasId(raw);
+      if (!aliasId) return null;
+      currentId = aliasId;
+    }
+    return null;
+  }
+
+  async prepareVariableTarget(
+    nodeId: string,
+    target: VariableTarget,
+    range?: { start: number; end: number },
+  ): Promise<FontRef | null> {
+    const node = await figma.getNodeByIdAsync(nodeId);
+    if (!isTextNode(node)) return null;
+    const familyId = target.family?.id;
+    const styleId = target.style?.id;
+    // Binding only a numeric weight does not change the font face Figma loads.
+    if (!familyId && !styleId) return null;
+
+    const fallback = this.currentFontAt(node, range);
+    const family = familyId ? await this.resolveStringVariable(familyId, node) : (fallback?.family ?? null);
+    const style = styleId ? await this.resolveStringVariable(styleId, node) : (fallback?.style ?? null);
+    if (!family || !style) return null;
+    try {
+      await this.loadFont({ family, style });
+    } catch (error) {
+      throw new GatewayError(
+        'font-load-failed',
+        `Variable target resolves to "${family} ${style}", which could not be loaded: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+    }
+    return { family, style };
   }
 
   async selectAndZoom(nodeId: string): Promise<void> {

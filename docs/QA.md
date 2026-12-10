@@ -20,7 +20,7 @@ the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 277/277 pass in 25 files
+- `pnpm test` - 281/281 pass in 25 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
 - `pnpm coverage` - 90.33% statements / 85.13% branches / 88.69% functions
@@ -152,7 +152,7 @@ deliverable (`FSW-262`).
 | -------------------------------- | ------------------------------------------------------------------------------------ |
 | Apply without a preview          | ✅ mapping → one-click plan then auto-apply (`FSW-316`); no mandatory Preview        |
 | Missing font never blocks Apply  | ✅ unmapped `missing-source-font` entries are skipped warnings, not global blockers   |
-| Variable target (family)         | ✅ partial `family` binding plans and applies; no font load; one undo step           |
+| Variable target (family)         | ✅ partial `family` binding plans and applies; resolved face is loaded; one undo step |
 | Variable target (full)           | ✅ family + style + weight bind together; STRING/STRING/FLOAT typed                  |
 | Variable per-range on mixed node | ✅ mixed node binds one range to a variable, the other to a literal font             |
 | Variable apply errors            | ✅ missing/`variable-not-found` and wrong type `variable-unsupported` fail per entry |
@@ -193,6 +193,8 @@ explicitly (`785cdcb`) so the skipped path is visible.
 | Overlapping selection            | ✅ each text node is read once even when a frame and its child are both selected       |
 | Stale-plan recovery              | ✅ error names expected/current font; result offers Rescan; failed runs auto-rescan     |
 | Instance inheritance             | ✅ main-component writes count for inherited instance text instead of failing stale     |
+| Variable target font load        | ✅ family/style variables resolve per node mode and load before binding              |
+| Inherited variable binding       | ✅ instance text already showing the resolved face counts as changed                 |
 | Harness fixture                  | ✅ Poppins Regular/Semi Bold added so weight matching is visible in the demo          |
 
 ## Known issues recorded during QA

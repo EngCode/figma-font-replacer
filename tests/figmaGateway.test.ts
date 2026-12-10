@@ -56,6 +56,86 @@ describe('FigmaGateway readNode style normalization', () => {
   });
 });
 
+describe('FigmaGateway variable targets', () => {
+  function installVariableDocument() {
+    const loadFontAsync = vi.fn().mockResolvedValue(undefined);
+    const node = {
+      id: '1:2',
+      name: 'Body',
+      type: 'TEXT',
+      characters: 'Hello',
+      fontName: { family: 'Somar Sans', style: 'Regular' },
+      getRangeAllFontNames: () => [{ family: 'Somar Sans', style: 'Regular' }],
+      getRangeFontName: () => ({ family: 'Somar Sans', style: 'Regular' }),
+      resolvedVariableModes: { 'C:type': 'M:dark' },
+      boundVariables: {},
+      textStyleId: '',
+      visible: true,
+      locked: false,
+      parent: { type: 'PAGE', id: '0:1', name: 'Page 1' },
+    };
+    vi.stubGlobal('figma', {
+      mixed: Symbol('mixed'),
+      currentPage: { id: '0:1', name: 'Page 1' },
+      getNodeByIdAsync: async () => node,
+      loadFontAsync,
+      variables: {
+        getVariableByIdAsync: async (id: string) =>
+          id === 'V:family'
+            ? {
+                id,
+                name: 'font/family',
+                resolvedType: 'STRING',
+                variableCollectionId: 'C:type',
+                valuesByMode: { 'M:light': 'Somar Rounded', 'M:dark': 'Somar Display' },
+              }
+            : null,
+        getVariableCollectionByIdAsync: async () => ({
+          id: 'C:type',
+          defaultModeId: 'M:light',
+          modes: [
+            { modeId: 'M:light', name: 'Light' },
+            { modeId: 'M:dark', name: 'Dark' },
+          ],
+        }),
+      },
+    });
+    return loadFontAsync;
+  }
+
+  it('loads the font a family variable resolves to in the node mode', async () => {
+    const loadFontAsync = installVariableDocument();
+    await new FigmaGateway().prepareVariableTarget('1:2', {
+      kind: 'variables',
+      family: {
+        id: 'V:family',
+        name: 'font/family',
+        collectionId: 'C:type',
+        collectionName: 'Typography',
+        resolvedType: 'STRING',
+      },
+    });
+
+    expect(loadFontAsync).toHaveBeenCalledWith({ family: 'Somar Display', style: 'Regular' });
+  });
+
+  it('keeps the current style when only the family is bound', async () => {
+    const loadFontAsync = installVariableDocument();
+    await new FigmaGateway().prepareVariableTarget('1:2', {
+      kind: 'variables',
+      family: {
+        id: 'V:family',
+        name: 'font/family',
+        collectionId: 'C:type',
+        collectionName: 'Typography',
+        resolvedType: 'STRING',
+      },
+    });
+    expect(loadFontAsync).toHaveBeenCalledTimes(1);
+    expect(loadFontAsync.mock.calls[0]?.[0]).toMatchObject({ style: 'Regular' });
+  });
+});
+
 describe('FigmaGateway settings', () => {
   it('migrates legacy v1 settings and writes v2', async () => {
     const storage = installStorage({
