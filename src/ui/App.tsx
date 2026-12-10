@@ -28,6 +28,7 @@ import { EmptyState } from './components/EmptyState';
 import { FontsPanel } from './components/FontsPanel';
 import { ReportPanel } from './components/ReportPanel';
 import { StylesPanel } from './components/StylesPanel';
+import { ResizeHandle } from './components/ResizeHandle';
 import { copyTextToClipboard, downloadTextFile } from './clipboard';
 import { buildAuditReport, renderAuditText } from '../shared/report';
 import { applyTheme } from './theme';
@@ -217,6 +218,18 @@ export function App({ transport }: AppProps): JSX.Element {
       transport.send(request);
     },
     [transport],
+  );
+
+  const requestResize = useCallback(
+    (width: number, height: number, final: boolean) => {
+      send({ type: 'resize', width, height, final });
+      // The browser harness frame listens for this and resizes its iframe; Figma
+      // ignores the custom message and uses figma.ui.resize instead.
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'font-swap:resize', width, height }, '*');
+      }
+    },
+    [send],
   );
 
   const patchSettings = useCallback(
@@ -652,6 +665,8 @@ export function App({ transport }: AppProps): JSX.Element {
           </Panel>
         ) : null}
       </div>
+
+      <ResizeHandle onResize={requestResize} />
     </main>
   );
 }

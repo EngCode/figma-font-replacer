@@ -57,7 +57,7 @@ export type UiRequest =
   | { type: 'listStyles' }
   | { type: 'getSettings' }
   | { type: 'setSettings'; settings: Partial<PluginSettings> }
-  | { type: 'resize'; width: number; height: number };
+  | { type: 'resize'; width: number; height: number; final?: boolean };
 
 /* ------------------------------------------------------------------ */
 /* plugin -> UI responses                                             */
@@ -586,7 +586,10 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
       if (!isNumber(input.width) || !isNumber(input.height)) {
         return err('invalid-payload', 'resize requires numeric width and height.');
       }
-      return ok({ type: 'resize', width: input.width, height: input.height });
+      if (input.final !== undefined && !isBoolean(input.final)) {
+        return err('invalid-payload', 'resize final flag must be a boolean.');
+      }
+      return ok({ type: 'resize', width: input.width, height: input.height, final: input.final });
     }
 
     default:

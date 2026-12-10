@@ -29,7 +29,18 @@ const server = createServer(async (req, res) => {
     res.end(
       `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Font Swap frame</title>` +
         `<style>html,body{margin:0;background:#888}iframe{display:block;width:${width}px;height:640px;border:0;background:#fff}</style>` +
-        `</head><body><iframe title="Font Swap at ${width}px" src="${src}"></iframe></body></html>`,
+        `</head><body><iframe title="Font Swap at ${width}px" src="${src}"></iframe>` +
+        `<script>` +
+        `const frame=document.querySelector('iframe');` +
+        `window.addEventListener('message',(event)=>{` +
+        `const data=event.data;if(!data||data.type!=='font-swap:resize')return;` +
+        `const w=Math.round(Number(data.width)),h=Math.round(Number(data.height));` +
+        `if(!Number.isFinite(w)||!Number.isFinite(h))return;` +
+        `frame.style.width=Math.min(1400,Math.max(320,w))+'px';` +
+        `frame.style.height=Math.min(1000,Math.max(320,h))+'px';` +
+        `});` +
+        `</script>` +
+        `</body></html>`,
     );
     return;
   }

@@ -67,7 +67,8 @@ export class PluginRouter {
         const merged = mergeSettings(base, { uiWidth: request.width, uiHeight: request.height });
         this.settings = merged;
         this.gateway.resizeUi(merged.uiWidth, merged.uiHeight);
-        await this.gateway.saveSettings(merged);
+        // Dragging sends many frames; persist only the final size.
+        if (request.final !== false) await this.gateway.saveSettings(merged);
         return { type: 'settingsResult', settings: merged };
       }
 

@@ -259,6 +259,8 @@ describe('parseUiRequest', () => {
 
   it('validates resize and locate payloads', () => {
     expect(parseUiRequest({ type: 'resize', width: 700, height: 500 }).ok).toBe(true);
+    expect(parseUiRequest({ type: 'resize', width: 700, height: 500, final: true }).ok).toBe(true);
+    expect(parseUiRequest({ type: 'resize', width: 700, height: 500, final: 'yes' }).ok).toBe(false);
     expect(parseUiRequest({ type: 'resize', width: '700', height: 500 }).ok).toBe(false);
     expect(parseUiRequest({ type: 'locate', nodeId: '1:2' }).ok).toBe(true);
     expect(parseUiRequest({ type: 'locate', nodeId: '' }).ok).toBe(false);

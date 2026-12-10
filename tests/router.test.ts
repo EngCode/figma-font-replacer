@@ -125,6 +125,17 @@ describe('PluginRouter', () => {
     expect(gateway.settings?.uiWidth).toBe(MAX_UI_WIDTH);
   });
 
+  it('defers persistence until the final drag frame', async () => {
+    const { router, gateway } = setup();
+    await router.handle({ type: 'resize', width: 800, height: 600, final: false });
+    expect(gateway.resizes.at(-1)).toEqual({ width: 800, height: 600 });
+    expect(gateway.settings).toBeNull();
+
+    await router.handle({ type: 'resize', width: 900, height: 700, final: true });
+    expect(gateway.resizes.at(-1)).toEqual({ width: 900, height: 700 });
+    expect(gateway.settings).toMatchObject({ uiWidth: 900, uiHeight: 700 });
+  });
+
   it('selects and zooms a node', async () => {
     const { router, gateway } = setup();
     const response = await router.handle({ type: 'locate', nodeId: 't1' });

@@ -2608,6 +2608,32 @@ body {
   overflow: auto;
 }
 
+.resizeHandle {
+  position: fixed;
+  right: 2px;
+  bottom: 2px;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--text-tertiary);
+  cursor: nwse-resize;
+  opacity: 0.65;
+  touch-action: none;
+  border-radius: 4px;
+}
+
+.resizeHandle:hover,
+.resizeHandle:focus-visible {
+  color: var(--text);
+  opacity: 1;
+}
+
+.resizeHandle svg {
+  pointer-events: none;
+}
+
 
 
 
@@ -2919,4 +2945,16 @@ body {
 :root[data-theme='dark'] .tabs__tab--active:hover {
   background: var(--accent);
   color: var(--accent-ink);
+}
+@media (max-width: 520px) {
+  .resizeHandle {
+    right: 1px;
+    bottom: 1px;
+    width: 15px;
+    height: 15px;
+  }
+
+  .fontsFooter {
+    padding-right: 16px;
+  }
 }
