@@ -10,6 +10,8 @@ export interface FamilyPickerProps {
   placeholder?: string;
   disabled?: boolean;
   id?: string;
+  /** Adds a "Use variables…" row at the end of the list. */
+  onUseVariables?: () => void;
 }
 
 const MAX_RESULTS = 80;
@@ -28,6 +30,7 @@ export function FamilyPicker({
   placeholder = 'Keep as is',
   disabled = false,
   id,
+  onUseVariables,
 }: FamilyPickerProps): JSX.Element {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -135,20 +138,9 @@ export function FamilyPicker({
           closeTimerRef.current = window.setTimeout(() => setOpen(false), 120);
         }}
       />
-      {value ? (
-        <button
-          type="button"
-          className="familyPicker__clear"
-          aria-label={`Clear ${accessibleLabel.toLowerCase()}`}
-          title="Keep as is"
-          disabled={disabled}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => choose(null)}
-        >
-          ×
-        </button>
-      ) : null}
-
+      <span className="familyPicker__chevron" aria-hidden="true">
+        ▾
+      </span>
       {open ? (
         <ul
           className="fontPicker__list familyPicker__list"
@@ -157,6 +149,20 @@ export function FamilyPicker({
           aria-label={accessibleLabel}
           ref={listRef}
         >
+          {query.trim().length === 0 ? (
+            <li
+              role="option"
+              aria-selected={value === null}
+              aria-label="Keep as is"
+              className="fontPicker__option familyPicker__keep"
+              onMouseDown={(event) => {
+                event.preventDefault();
+                choose(null);
+              }}
+            >
+              <span>Keep as is</span>
+            </li>
+          ) : null}
           {results.length === 0 ? (
             <li className="fontPicker__empty" role="presentation">
               No matching families
@@ -184,6 +190,22 @@ export function FamilyPicker({
               </span>
             </li>
           ))}
+          {onUseVariables && query.trim().length === 0 ? (
+            <li
+              role="option"
+              aria-selected={false}
+              aria-label="Use variables"
+              className="fontPicker__option familyPicker__variablesAction"
+              onMouseDown={(event) => {
+                event.preventDefault();
+                setQuery('');
+                setOpen(false);
+                onUseVariables();
+              }}
+            >
+              <span>Use variables…</span>
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>

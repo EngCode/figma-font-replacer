@@ -46,6 +46,10 @@ export function mergeSettings(base: PluginSettings, patch: Partial<PluginSetting
     next.styleLinkedPolicy = patch.styleLinkedPolicy;
   }
 
+  if (patch.theme === 'auto' || patch.theme === 'light' || patch.theme === 'dark') {
+    next.theme = patch.theme;
+  }
+
   const ignored = readIgnoredFontKeys(patch.ignoredFontKeys);
   if (ignored) next.ignoredFontKeys = ignored;
 

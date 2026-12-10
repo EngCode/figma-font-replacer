@@ -396,9 +396,13 @@ export interface PluginSettings {
   showMixed: boolean;
   instancePolicy: InstancePolicy;
   styleLinkedPolicy: StyleLinkedPolicy;
+  /** UI theme: follow Figma/OS, or force light/dark. */
+  theme: ThemeMode;
   /** Missing-font keys the user chose to ignore. */
   ignoredFontKeys: FontKey[];
 }
+
+export type ThemeMode = 'auto' | 'light' | 'dark';
 
 export const DEFAULT_SETTINGS: PluginSettings = {
   scope: 'selection',
@@ -408,6 +412,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   showMixed: true,
   instancePolicy: 'skip',
   styleLinkedPolicy: 'skip',
+  theme: 'auto',
   ignoredFontKeys: [],
 };
 

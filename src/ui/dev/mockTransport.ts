@@ -500,6 +500,9 @@ export function fixtureFromSearch(search: string): FixtureId {
  */
 export function createMockTransport(fixtureId: FixtureId = 'default'): UiTransport {
   const fixture = FIXTURE_DATA[fixtureId] ?? FIXTURE_DATA.default;
+  const requestedTheme = new URLSearchParams(window.location.search).get('theme');
+  const theme =
+    requestedTheme === 'light' || requestedTheme === 'dark' ? requestedTheme : undefined;
   const gateway = new FakeGateway({
     tree: fixture.tree,
     availableFonts: fixture.availableFonts,
@@ -507,7 +510,12 @@ export function createMockTransport(fixtureId: FixtureId = 'default'): UiTranspo
     documentName: fixture.documentName,
     pageName: fixture.pageName,
     textStyles: fixture.textStyles,
-    settings: { ...DEFAULT_SETTINGS, scope: 'page', ...fixture.settings },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      scope: 'page',
+      ...fixture.settings,
+      ...(theme ? { theme } : {}),
+    },
     variableCollections: fixture.variableCollections,
   });
   const router = new PluginRouter(gateway, () => undefined);

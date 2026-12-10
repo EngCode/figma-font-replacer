@@ -52,23 +52,21 @@ describe('planning policy wiring', () => {
     await screen.findByRole('combobox', { name: 'Replace Inter with' });
 
     await chooseFont(user, 'Replace Inter with', 'Poppins', 'Poppins');
-    await user.click(screen.getByRole('button', { name: /preview plan/i }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
 
-    const firstPlan = await screen.findByLabelText('Plan preview');
-    expect(firstPlan).toHaveTextContent('Plan: 1 to replace, 2 to skip');
-    expect(firstPlan).toHaveTextContent('Inside a component instance: 1');
-    expect(firstPlan).toHaveTextContent('Linked to a text style (P8): 1');
+    await screen.findByRole('heading', { name: 'Review changes' });
+    expect(screen.getByText('Text layers').parentElement).toHaveTextContent('1');
+    expect(screen.getByText(/2 layers will be skipped/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Settings' }));
     await user.selectOptions(screen.getByLabelText('Component instances'), 'all');
     await user.selectOptions(screen.getByLabelText('Style-linked text'), 'replace');
 
     await user.click(screen.getByRole('tab', { name: 'Fonts' }));
-    await user.click(screen.getByRole('button', { name: /preview plan/i }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
 
-    const secondPlan = await screen.findByLabelText('Plan preview');
-    expect(secondPlan).toHaveTextContent('Plan: 3 to replace, 0 to skip');
-    expect(secondPlan).not.toHaveTextContent('Inside a component instance');
-    expect(secondPlan).not.toHaveTextContent('Linked to a text style');
+    await screen.findByRole('heading', { name: 'Review changes' });
+    expect(screen.getByText('Text layers').parentElement).toHaveTextContent('3');
+    expect(screen.queryByText(/layers will be skipped/i)).not.toBeInTheDocument();
   });
 });

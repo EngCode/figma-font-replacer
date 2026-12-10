@@ -35,7 +35,7 @@ describe('accessibility', () => {
     expect(live).toHaveTextContent('Scan finished: 2 fonts across 3 text nodes.');
 
     await chooseFont(user, 'Replace Inter with', 'Poppins', 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     act(() => transport.emit(planResponse({ replace: 1 })));
 
     expect(live).toHaveTextContent('Plan ready: 1 to replace, 0 to skip.');

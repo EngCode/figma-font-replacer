@@ -166,7 +166,6 @@ describe('scope selector', () => {
 
     await user.selectOptions(screen.getByLabelText('Limit replacements to'), 'component:C:card');
     expect(screen.getByRole('button', { name: 'Apply 2 changes' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Plan preview')).toHaveTextContent('2 to replace');
 
     await user.selectOptions(screen.getByLabelText('Limit replacements to'), 'instance:I:card');
     expect(screen.getByRole('button', { name: 'Apply 1 change' })).toBeInTheDocument();

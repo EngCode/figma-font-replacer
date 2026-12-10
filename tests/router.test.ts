@@ -42,6 +42,7 @@ describe('mergeSettings', () => {
       scope: 'galaxy' as never,
       instancePolicy: 'destroy' as never,
       styleLinkedPolicy: 'destroy' as never,
+      theme: 'neon' as never,
       ignoredFontKeys: ['not-a-font'] as never,
       mappings: [{ fromKey: '' }] as never,
       uiWidth: Number.NaN,
@@ -78,11 +79,13 @@ describe('mergeSettings', () => {
       styleLinkedPolicy: 'replace',
       ignoredFontKeys: ['inter::regular', 'missing sans::regular', 'inter::regular'],
       showMixed: false,
+      theme: 'dark',
       mappings: [{ fromKey: 'inter::regular', to: POPPINS_BOLD }],
     });
     expect(merged.scope).toBe('file');
     expect(merged.instancePolicy).toBe('all');
     expect(merged.styleLinkedPolicy).toBe('replace');
+    expect(merged.theme).toBe('dark');
     expect(merged.ignoredFontKeys).toEqual(['inter::regular', 'missing sans::regular']);
     expect(merged.showMixed).toBe(false);
     expect(merged.mappings).toHaveLength(1);

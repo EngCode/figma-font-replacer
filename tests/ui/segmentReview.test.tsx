@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,9 +56,9 @@ const plan: ReplacementPlan = {
 
 const fonts = [INTER, INTER_BOLD, POPPINS_BOLD];
 
-function renderPanel(
+async function renderPanel(
   onPlan: (mappings: Mapping[], overrides?: Record<string, SegmentOverride[]>) => void,
-): void {
+): Promise<void> {
   render(
     <FontsPanel
       info={READY.info}
@@ -88,13 +88,14 @@ function renderPanel(
       onInspect={() => undefined}
     />,
   );
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Review plan' }));
 }
 
 describe('SegmentReview', () => {
   it('sends an exclusion override when a segment is unchecked', async () => {
     const onPlan = vi.fn();
     const user = userEvent.setup();
-    renderPanel(onPlan);
+    await renderPanel(onPlan);
 
     await user.click(screen.getByRole('checkbox', { name: 'Include Hero body 0-3' }));
 
@@ -107,7 +108,7 @@ describe('SegmentReview', () => {
   it('sends a per-range target override from the font picker', async () => {
     const onPlan = vi.fn();
     const user = userEvent.setup();
-    renderPanel(onPlan);
+    await renderPanel(onPlan);
 
     const picker = screen.getByRole('combobox', { name: 'Target font for Hero body 3-6' });
     await user.click(picker);
@@ -121,8 +122,8 @@ describe('SegmentReview', () => {
     });
   });
 
-  it('shows coverage totals for the mixed node', () => {
-    renderPanel(vi.fn());
+  it('shows coverage totals for the mixed node', async () => {
+    await renderPanel(vi.fn());
 
     expect(screen.getByLabelText('Mixed-font segment review')).toHaveTextContent('6/6 chars replace');
     expect(screen.getByText('“abc”')).toBeInTheDocument();

@@ -26,11 +26,11 @@ import {
   type FamilyTarget,
 } from '../../shared/family';
 import { fontLabel } from '../../shared/fontKey';
-import { describeSkipReason, filterPlanByNodeIds } from '../../shared/planner';
-import { targetLabel } from '../../shared/target';
+import { filterPlanByNodeIds } from '../../shared/planner';
+import { ApplyResult } from './ApplyResult';
 import { EmptyState } from './EmptyState';
 import { FamilyTargetPicker } from './FamilyTargetPicker';
-import { SegmentReview } from './SegmentReview';
+import { ReviewChanges } from './ReviewChanges';
 import { ScopeSelector, scopeNodeIds } from './ScopeSelector';
 import { VariablesPanel } from './VariablesPanel';
 
@@ -66,7 +66,8 @@ export interface FontsPanelProps {
   onInspect: (nodeId: string) => void;
 }
 
-const MAX_PREVIEW_ROWS = 6;
+type View = 'map' | 'review';
+
 const CONFIRM_THRESHOLD = 25;
 const SCOPES: Array<{ value: ScanScope; label: string }> = [
   { value: 'selection', label: 'Selection' },
@@ -78,8 +79,8 @@ function normalizeStyle(style: string): string {
   return style.toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
-function summaryStyleCount(families: FamilyGroup[]): number {
-  return families.reduce((total, family) => total + family.styles.length, 0);
+function scopeLabel(scope: ScanScope): string {
+  return scope === 'selection' ? 'current selection' : scope === 'page' ? 'current page' : 'whole file';
 }
 
 export function FontsPanel({
@@ -115,10 +116,19 @@ export function FontsPanel({
   const [scopeFilter, setScopeFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [view, setView] = useState<View>('map');
+  const [reviewPending, setReviewPending] = useState(false);
 
   useEffect(() => {
     setConfirming(false);
   }, [plan]);
+
+  useEffect(() => {
+    if (reviewPending && plan) {
+      setReviewPending(false);
+      setView('review');
+    }
+  }, [reviewPending, plan]);
 
   const families = useMemo(
     () => groupFamilies(scan ? scan.groups.filter((group) => group.count > 0) : []),
@@ -153,17 +163,6 @@ export function FontsPanel({
         family.styles.some((style) => style.font.style.toLowerCase().includes(needle)),
     );
   }, [families, query]);
-
-  const skipCounts = useMemo(() => {
-    if (!scopedPlan) return [] as Array<{ reason: string; count: number }>;
-    const counts = new Map<string, number>();
-    for (const entry of scopedPlan.entries) {
-      if (entry.action !== 'skip') continue;
-      const label = describeSkipReason(entry.reason);
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    return [...counts.entries()].map(([reason, count]) => ({ reason, count }));
-  }, [scopedPlan]);
 
   const scopeLabels = useMemo(() => {
     const labels = new Map<string, string>();
@@ -227,6 +226,7 @@ export function FontsPanel({
       else delete next[key];
       return next;
     });
+    setView('map');
     onReset();
   };
 
@@ -253,6 +253,22 @@ export function FontsPanel({
     onPlan(mappings, segmentOverrides, { applyAfterPlan: true });
   };
 
+  const openReview = (): void => {
+    if (scopedPlan) {
+      setView('review');
+      return;
+    }
+    if (mappings.length === 0) return;
+    setReviewPending(true);
+    onPlan(mappings, segmentOverrides);
+  };
+
+  const confirmingApply = (): void => {
+    if (!scopedPlan) return;
+    setConfirming(false);
+    onApply(scopedPlan);
+  };
+
   useEffect(() => {
     if (!pendingApply || !scopedPlan) return;
     onPendingApplyConsumed();
@@ -274,60 +290,31 @@ export function FontsPanel({
     onPlan(mappings, next);
   };
 
-  const confirmingApply = (): void => {
-    if (!scopedPlan) return;
-    setConfirming(false);
-    onApply(scopedPlan);
-  };
-
-  const hint = !canApply
-    ? 'Pick a target family to continue.'
+  const footerTitle = !canApply
+    ? 'Pick a target family'
     : unresolvedCount > 0
-      ? `${unresolvedCount} node${unresolvedCount === 1 ? ' uses' : 's use'} an unavailable font and will be skipped unless you pick a substitute.`
-      : `${applyCount} node${applyCount === 1 ? '' : 's'} will be rewritten. Weights are matched automatically.`;
+      ? `${applyCount} layer${applyCount === 1 ? '' : 's'} ready, some skipped`
+      : `${applyCount} layer${applyCount === 1 ? '' : 's'} ready to update`;
+  const footerSub = !canApply
+    ? 'Every row stays unchanged until you choose a replacement.'
+    : unresolvedCount > 0
+      ? `${unresolvedCount} missing layer${unresolvedCount === 1 ? '' : 's'} ${
+          unresolvedCount === 1 ? 'needs' : 'need'
+        } a substitute or Skip.`
+      : 'Weights are matched automatically.';
 
-  return (
-    <div className="fonts">
-      <div className="fontsBar">
-        <div className="segmented" role="group" aria-label="Scan scope">
-          {SCOPES.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={`segmented__item${scope === option.value ? ' segmented__item--active' : ''}`}
-              aria-pressed={scope === option.value}
-              onClick={() => onScopeChange(option.value)}
-            >
-              {option.label}
-            </button>
-          ))}
+  if (!scan) {
+    return (
+      <div className="fonts">
+        <div className="fontsHead">
+          <div>
+            <h2 className="fontsTitle">Map fonts</h2>
+            <p className="fontsSubtitle">{info.pageName}</p>
+          </div>
+          <button type="button" className="button" onClick={onScan} disabled={busy}>
+            {busy ? 'Scanning…' : 'Rescan'}
+          </button>
         </div>
-        <button type="button" className="button button--primary" onClick={onScan} disabled={busy}>
-          {busy ? 'Scanning…' : scan ? 'Rescan' : 'Scan'}
-        </button>
-        <span className="fontsBar__meta">
-          {scan
-            ? `${families.length} famil${families.length === 1 ? 'y' : 'ies'} · ${summaryStyleCount(
-                families,
-              )} fonts · ${scan.scannedTextNodes} nodes`
-            : info.pageName}
-          {progress && progress.phase !== 'done'
-            ? ` · ${progress.scanned}/${progress.total}`
-            : null}
-        </span>
-        {scan ? (
-          <input
-            className="fontsBar__filter"
-            type="search"
-            placeholder="Filter families…"
-            aria-label="Filter font families"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        ) : null}
-      </div>
-
-      {!scan ? (
         <EmptyState
           tone={busy ? 'busy' : 'default'}
           icon={busy ? '◌' : '⌕'}
@@ -345,7 +332,121 @@ export function FontsPanel({
             )
           }
         />
-      ) : families.length === 0 ? (
+      </div>
+    );
+  }
+
+  const confirmBlock = confirming && scopedPlan ? (
+    <section className="replace__confirm" aria-live="polite" aria-label="Confirm apply">
+      <h4 className="replace__confirmTitle">
+        Apply {scopedPlan.totals.replace} change{scopedPlan.totals.replace === 1 ? '' : 's'}?
+      </h4>
+      <p>
+        This rewrites text nodes in the <strong>{scopeLabel(scopedPlan.scope)}</strong> scope. Figma
+        records the run as one undo step.
+      </p>
+      <div className="replace__confirmActions">
+        <button type="button" className="button button--primary" onClick={confirmingApply} disabled={busy}>
+          Yes, apply
+        </button>
+        <button type="button" className="button" onClick={() => setConfirming(false)} disabled={busy}>
+          Cancel
+        </button>
+      </div>
+    </section>
+  ) : null;
+
+  if (view === 'review' && scopedPlan) {
+    return (
+      <div className="fonts">
+        <ReviewChanges
+          families={families}
+          targets={targets}
+          fonts={fonts}
+          variables={variables}
+          scan={scan}
+          plan={scopedPlan}
+          scope={scope}
+          ignoredFontKeys={ignoredFontKeys}
+          busy={busy}
+          segmentOverrides={segmentOverrides}
+          onSegmentChange={updateSegments}
+          onRescan={onScan}
+        />
+        {result ? (
+          <ApplyResult result={result} groups={resultGroups} busy={busy} onScan={onScan} />
+        ) : null}
+        {confirmBlock}
+        <div className="fontsFooter">
+          <div className="fontsFooter__status">
+            <strong>
+              {applyCount} change{applyCount === 1 ? '' : 's'} in this plan
+            </strong>
+            <span>Scope: {scopeLabel(scopedPlan.scope)}</span>
+          </div>
+          <div className="fontsFooter__actions">
+            <button type="button" className="button" onClick={() => setView('map')} disabled={busy}>
+              Back to fonts
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={requestApply}
+              disabled={busy || applyCount === 0}
+            >
+              Apply {applyCount} change{applyCount === 1 ? '' : 's'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fonts">
+      <div className="fontsHead">
+        <div>
+          <h2 className="fontsTitle">Map fonts</h2>
+          <p className="fontsSubtitle">
+            {families.length} font famil{families.length === 1 ? 'y' : 'ies'} ·{' '}
+            {scan.scannedTextNodes} text layer{scan.scannedTextNodes === 1 ? '' : 's'}
+            {scan.cancelled ? ' · scan cancelled' : ''}
+          </p>
+        </div>
+        <button type="button" className="button" onClick={onScan} disabled={busy}>
+          {busy ? 'Scanning…' : 'Rescan'}
+        </button>
+      </div>
+
+      <div className="fontsToolbar">
+        <div className="segmented" role="group" aria-label="Scan scope">
+          {SCOPES.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`segmented__item${scope === option.value ? ' segmented__item--active' : ''}`}
+              aria-pressed={scope === option.value}
+              onClick={() => onScopeChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <div className="fontsFilter">
+          <span className="fontsFilter__icon" aria-hidden="true">
+            ⌕
+          </span>
+          <input
+            type="search"
+            placeholder="Filter families…"
+            aria-label="Filter font families"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      </div>
+
+      {families.length === 0 ? (
         <EmptyState
           icon="⌕"
           title="No text nodes in scope"
@@ -357,48 +458,61 @@ export function FontsPanel({
           }
         />
       ) : (
-        <>
-          <div className="tableWrap fonts__tableWrap">
-            <table className="table fontsTable">
-              <thead>
-                <tr>
-                  <th scope="col">Family</th>
-                  <th scope="col">Styles used</th>
-                  <th scope="col" className="table__num">
-                    Nodes
-                  </th>
-                  <th scope="col">Replace with</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleFamilies.map((family) => {
-                  const target = targets[family.key] ?? null;
-                  const missingKeys = family.styles.filter((style) => style.missing).map((style) => style.key);
-                  const familyIgnored = missingKeys.length > 0 && missingKeys.every((key) => ignored.has(key));
-                  const isExpanded = expanded === family.key;
-                  const pairs =
-                    target && target.kind === 'family'
-                      ? styleEquivalences(family, target.family, fonts, ignoredFontKeys)
-                      : [];
-                  const changedPairs = pairs.filter(
-                    (pair) => pair.to && normalizeStyle(pair.from.style) !== normalizeStyle(pair.to.style),
-                  );
-                  const suggestions =
-                    family.missing && !familyIgnored && !target
-                      ? familySuggestions(family.styles[0]!.font, fonts, ignoredFontKeys, 3)
-                      : [];
-                  return (
-                    <Fragment key={family.key}>
-                      <tr className={family.missing ? 'fontsTable__row--missing' : undefined}>
-                        <td>
-                          <span className="fontName">{family.family}</span>
+        <div className="fontsTableCard">
+          <table className="table fontsTable">
+            <thead>
+              <tr>
+                <th scope="col">Current font</th>
+                <th scope="col" className="fontsTable__layersHead">
+                  Layers
+                </th>
+                <th scope="col">Replacement</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleFamilies.map((family) => {
+                const target = targets[family.key] ?? null;
+                const missingKeys = family.styles
+                  .filter((style) => style.missing)
+                  .map((style) => style.key);
+                const familyIgnored =
+                  missingKeys.length > 0 && missingKeys.every((key) => ignored.has(key));
+                const isExpanded = expanded === family.key;
+                const pairs =
+                  target && target.kind === 'family'
+                    ? styleEquivalences(family, target.family, fonts, ignoredFontKeys)
+                    : [];
+                const changedPairs = pairs.filter(
+                  (pair) => pair.to && normalizeStyle(pair.from.style) !== normalizeStyle(pair.to.style),
+                );
+                const suggestions =
+                  family.missing && !familyIgnored && !target
+                    ? familySuggestions(family.styles[0]!.font, fonts, ignoredFontKeys, 3)
+                    : [];
+                return (
+                  <Fragment key={family.key}>
+                    <tr
+                      className={
+                        family.missing
+                          ? 'fontsTable__row--missing'
+                          : target
+                            ? 'fontsTable__row--mapped'
+                            : undefined
+                      }
+                    >
+                      <td>
+                        <span className="fontsTable__family">{family.family}</span>
+                        <span className="fontsTable__style">
+                          {family.styles.map((style) => style.font.style).join(' · ')}
+                          {family.instanceCount > 0
+                            ? ` · ${family.instanceCount} instance${family.instanceCount === 1 ? '' : 's'}`
+                            : ''}
+                          {family.missing ? ' · unavailable' : ''}
+                          {familyIgnored ? ' · skipped' : ''}
+                        </span>
+                        {showMixed || family.missing ? (
                           <span className="badges fontsTable__signals">
-                            {family.missing ? (
-                              <span className="chip chip--danger">
-                                missing{family.missingStyleCount > 1 ? ` ×${family.missingStyleCount}` : ''}
-                              </span>
-                            ) : null}
-                            {familyIgnored ? <span className="chip">skipped</span> : null}
+                            {family.missing ? <span className="chip chip--danger">missing</span> : null}
                             {showMixed && family.mixedNodeIds.length > 0 ? (
                               <button
                                 type="button"
@@ -415,306 +529,193 @@ export function FontsPanel({
                                 style ×{family.styleLinkedCount}
                               </span>
                             ) : null}
-                            {family.instanceCount > 0 ? (
-                              <span className="chip" title="Inside component instances">
-                                instance ×{family.instanceCount}
-                              </span>
-                            ) : null}
                           </span>
-                        </td>
-                        <td data-label="Styles">
-                          <span className="fontsTable__styles">
-                            {family.styles.map((style) => style.font.style).join(' · ')}
+                        ) : null}
+                      </td>
+                      <td className="fontsTable__layers" data-label="Layers">
+                        {family.count}
+                      </td>
+                      <td data-label="Replacement">
+                        <div className="replaceCell">
+                          <span className="replaceCell__arrow" aria-hidden="true">
+                            {target ? '→' : ''}
                           </span>
-                        </td>
-                        <td className="table__num" data-label="Nodes">
-                          {family.count}
-                        </td>
-                        <td data-label="Replacement">
-                          <FamilyTargetPicker
-                            families={catalog}
-                            variables={variables}
-                            value={target}
-                            onChange={(next) => chooseTarget(family.key, next)}
-                            label={`Replacement for ${family.family}`}
-                            inputAriaLabel={`Replace ${family.family} with`}
-                            disabled={busy || familyIgnored}
-                          />
-                          {target && target.kind === 'family' && family.styles.length > 0 ? (
-                            changedPairs.length > 0 ? (
+                          <div className="replaceCell__main">
+                            <FamilyTargetPicker
+                              families={catalog}
+                              variables={variables}
+                              value={target}
+                              onChange={(next) => chooseTarget(family.key, next)}
+                              label={`Replacement for ${family.family}`}
+                              inputAriaLabel={`Replace ${family.family} with`}
+                              disabled={busy || familyIgnored}
+                            />
+                            {changedPairs.length > 0 ? (
                               <p className="fontsTable__equivalence">
                                 {changedPairs
                                   .map((pair) => `${pair.from.style} → ${pair.to?.style ?? 'unavailable'}`)
                                   .join(' · ')}
                               </p>
-                            ) : (
-                              <p className="fontsTable__equivalence fontsTable__equivalence--ok">
-                                Weights match
-                              </p>
-                            )
-                          ) : null}
-                          {suggestions.length > 0 ? (
-                            <div className="fontsTable__suggestions">
-                              <span className="fontsTable__suggestionLabel">Try</span>
-                              {suggestions.map((suggestion) => (
-                                <button
-                                  key={suggestion.family}
-                                  type="button"
-                                  className="chip chip--button"
-                                  onClick={() =>
-                                    chooseTarget(family.key, {
-                                      kind: 'family',
-                                      family: suggestion.family,
-                                    })
-                                  }
-                                  disabled={busy}
-                                >
-                                  {suggestion.family}
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
-                          {missingKeys.length > 0 ? (
-                            <button
-                              type="button"
-                              className="linkButton fontsTable__skip"
-                              onClick={() => toggleFamilyIgnored(family)}
-                              disabled={busy}
-                            >
-                              {familyIgnored ? 'Unskip' : 'Skip'}
-                            </button>
-                          ) : null}
-                        </td>
-                      </tr>
+                            ) : null}
+                            {suggestions.length > 0 ? (
+                              <div className="fontsTable__suggestions">
+                                <span className="fontsTable__suggestionLabel">Try</span>
+                                {suggestions.map((suggestion) => (
+                                  <button
+                                    key={suggestion.family}
+                                    type="button"
+                                    className="chip chip--button"
+                                    onClick={() =>
+                                      chooseTarget(family.key, {
+                                        kind: 'family',
+                                        family: suggestion.family,
+                                      })
+                                    }
+                                    disabled={busy}
+                                  >
+                                    {suggestion.family}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null}
+                            {missingKeys.length > 0 ? (
+                              <button
+                                type="button"
+                                className="linkButton fontsTable__skip"
+                                onClick={() => toggleFamilyIgnored(family)}
+                                disabled={busy}
+                              >
+                                {familyIgnored ? 'Unskip' : 'Skip missing'}
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
 
-                      {isExpanded ? (
-                        <tr className="fontsTable__detail">
-                          <td colSpan={4}>
-                            <ul className="runs">
-                              {family.mixedNodeIds.map((nodeId) => {
-                                const runs = runsByNode[nodeId];
-                                return (
-                                  <li key={nodeId} className="runs__node">
-                                    <div className="runs__head">
-                                      <span className="runs__name">{nodeNames.get(nodeId) ?? nodeId}</span>
-                                      {runs ? null : (
-                                        <button
-                                          type="button"
-                                          className="linkButton"
-                                          aria-label={`Show runs for ${nodeNames.get(nodeId) ?? nodeId}`}
-                                          onClick={() => onInspect(nodeId)}
-                                        >
-                                          Show runs
-                                        </button>
-                                      )}
+                    {isExpanded ? (
+                      <tr className="fontsTable__detail">
+                        <td colSpan={3}>
+                          <ul className="runs">
+                            {family.mixedNodeIds.map((nodeId) => {
+                              const runs = runsByNode[nodeId];
+                              return (
+                                <li key={nodeId} className="runs__node">
+                                  <div className="runs__head">
+                                    <span className="runs__name">{nodeNames.get(nodeId) ?? nodeId}</span>
+                                    {runs ? null : (
                                       <button
                                         type="button"
                                         className="linkButton"
-                                        aria-label={`Locate ${nodeNames.get(nodeId) ?? nodeId}`}
-                                        onClick={() => onLocate(nodeId)}
+                                        aria-label={`Show runs for ${nodeNames.get(nodeId) ?? nodeId}`}
+                                        onClick={() => onInspect(nodeId)}
                                       >
-                                        Locate
+                                        Show runs
                                       </button>
-                                    </div>
-                                    {runs ? (
-                                      <ul className="runs__list">
-                                        {runs.map((run) => (
-                                          <li key={`${run.start}-${run.end}`} className="runs__run">
-                                            <span className="runs__font">{fontLabel(run.font)}</span>
-                                            <span className="runs__range">
-                                              {run.start}–{run.end}
-                                            </span>
-                                            <span className="runs__text">“{run.text.slice(0, 48)}”</span>
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    ) : null}
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {visibleFamilies.length === 0 ? (
-            <p className="fonts__noMatch">
-              No families match “{query}”.{' '}
-              <button type="button" className="linkButton" onClick={() => setQuery('')}>
-                Clear filter
-              </button>
-            </p>
-          ) : null}
-
-          <div className="fonts__actions" role="group" aria-label="Replace actions">
-            <span className="fonts__hint" aria-live="polite">
-              {hint}
-            </span>
-            <button
-              type="button"
-              className="button"
-              onClick={() => onPlan(mappings, segmentOverrides)}
-              disabled={busy || mappings.length === 0}
-            >
-              Preview plan
-            </button>
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={requestApply}
-              disabled={busy || !canApply}
-            >
-              Apply {applyCount} change{applyCount === 1 ? '' : 's'}
-            </button>
-          </div>
-
-          {confirming && scopedPlan ? (
-            <section className="replace__confirm" aria-live="polite" aria-label="Confirm apply">
-              <h4 className="replace__confirmTitle">
-                Apply {scopedPlan.totals.replace} change{scopedPlan.totals.replace === 1 ? '' : 's'}?
-              </h4>
-              <p>
-                This rewrites text nodes in the <strong>{scopedPlan.scope}</strong> scope. Figma records
-                the run as one undo step.
-              </p>
-              <div className="replace__confirmActions">
-                <button type="button" className="button button--primary" onClick={confirmingApply} disabled={busy}>
-                  Yes, apply
-                </button>
-                <button type="button" className="button" onClick={() => setConfirming(false)} disabled={busy}>
-                  Cancel
-                </button>
-              </div>
-            </section>
-          ) : null}
-
-          {scopedPlan ? (
-            <section className="plan" aria-label="Plan preview">
-              <h4 className="plan__title">
-                Plan: {scopedPlan.totals.replace} to replace, {scopedPlan.totals.skip} to skip
-              </h4>
-              <ul className="plan__list">
-                {scopedPlan.entries
-                  .filter((entry) => entry.action === 'replace')
-                  .slice(0, MAX_PREVIEW_ROWS)
-                  .map((entry) => (
-                    <li key={entry.nodeId} className="plan__item">
-                      <span className="plan__node">{entry.nodeName}</span>
-                      <span className="plan__change">
-                        {entry.from.map(fontLabel).join(', ') || '—'} →{' '}
-                        {entry.to
-                          ? targetLabel(entry.to)
-                          : entry.rangeTargets && entry.rangeTargets.length > 0
-                            ? `${entry.rangeTargets.length} targets`
-                            : '—'}
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-              {scopedPlan.totals.replace > MAX_PREVIEW_ROWS ? (
-                <p className="plan__more">+{scopedPlan.totals.replace - MAX_PREVIEW_ROWS} more…</p>
-              ) : null}
-              {skipCounts.length > 0 ? (
-                <ul className="plan__skips">
-                  {skipCounts.map((item) => (
-                    <li key={item.reason}>
-                      {item.reason}: {item.count}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </section>
-          ) : null}
-
-          {scopedPlan ? (
-            <SegmentReview
-              entries={scopedPlan.entries}
-              fonts={fonts}
-              mappings={mappings}
-              overrides={segmentOverrides}
-              busy={busy}
-              onChange={updateSegments}
-            />
-          ) : null}
-
-          {result ? (
-            <section
-              className={`result${result.failed > 0 || result.changed === 0 ? ' result--error' : ''}`}
-              aria-label="Apply result"
-            >
-              <h4 className="result__title">
-                {result.changed === 0 && result.failed === 0
-                  ? `Nothing changed — ${result.skipped} skipped`
-                  : result.failed > 0
-                    ? 'Applied with errors'
-                    : 'Applied'}{' '}
-                — {result.changed} changed, {result.skipped} skipped, {result.failed} failed ·{' '}
-                {result.durationMs} ms
-              </h4>
-              {resultGroups.length > 0 ? (
-                <ul className="result__groups" aria-label="Results by scope">
-                  {resultGroups.map((group) => (
-                    <li key={group.label}>
-                      <span>{group.label}</span>
-                      <span>{group.count} changed</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {result.errors.length > 0 ? (
-                <>
-                  <ul className="result__errors">
-                    {result.errors.map((error, index) => (
-                      <li key={`${error.nodeId ?? 'node'}-${index}`}>
-                        <strong>{error.nodeName ?? error.nodeId ?? 'Node'}</strong>: {error.message}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="result__actions">
-                    <button type="button" className="button button--sm" onClick={onScan} disabled={busy}>
-                      Rescan and try again
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p className="result__ok">Undo (⌘Z / Ctrl+Z) reverts the whole run in one step.</p>
-              )}
-            </section>
-          ) : null}
-
-          <details className="fonts__advanced">
-            <summary>Advanced</summary>
-            <ScopeSelector
-              scan={scan}
-              value={scopeFilter}
-              onChange={(value) => {
-                setScopeFilter(value);
-                setConfirming(false);
-              }}
-            />
-            <details className="replaceVariables">
-              <summary>
-                Variables in this file
-                {variables
-                  ? ` (${variables.collections.reduce((sum, collection) => sum + collection.variables.length, 0)})`
-                  : ''}
-              </summary>
-              <VariablesPanel
-                snapshot={variables}
-                busy={busy || variablesLoading}
-                result={variableResult}
-                onApply={onApplyVariables}
-              />
-            </details>
-          </details>
-        </>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className="linkButton"
+                                      aria-label={`Locate ${nodeNames.get(nodeId) ?? nodeId}`}
+                                      onClick={() => onLocate(nodeId)}
+                                    >
+                                      Locate
+                                    </button>
+                                  </div>
+                                  {runs ? (
+                                    <ul className="runs__list">
+                                      {runs.map((run) => (
+                                        <li key={`${run.start}-${run.end}`} className="runs__run">
+                                          <span className="runs__font">{fontLabel(run.font)}</span>
+                                          <span className="runs__range">
+                                            {run.start}–{run.end}
+                                          </span>
+                                          <span className="runs__text">“{run.text.slice(0, 48)}”</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  ) : null}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
+
+      {visibleFamilies.length === 0 && query.trim() ? (
+        <p className="fonts__noMatch">
+          No families match “{query}”.{' '}
+          <button type="button" className="linkButton" onClick={() => setQuery('')}>
+            Clear filter
+          </button>
+        </p>
+      ) : null}
+
+      <details className="fonts__advanced">
+        <summary>Advanced</summary>
+        <ScopeSelector
+          scan={scan}
+          value={scopeFilter}
+          onChange={(value) => {
+            setScopeFilter(value);
+            setConfirming(false);
+          }}
+        />
+        <details className="replaceVariables">
+          <summary>
+            Variables in this file
+            {variables
+              ? ` (${variables.collections.reduce((sum, collection) => sum + collection.variables.length, 0)})`
+              : ''}
+          </summary>
+          <VariablesPanel
+            snapshot={variables}
+            busy={busy || variablesLoading}
+            result={variableResult}
+            onApply={onApplyVariables}
+          />
+        </details>
+      </details>
+
+      {result ? <ApplyResult result={result} groups={resultGroups} busy={busy} onScan={onScan} /> : null}
+      {confirmBlock}
+
+      <div className="fontsFooter">
+        <div className="fontsFooter__status">
+          <strong>{footerTitle}</strong>
+          <span>
+            {progress && progress.phase !== 'done'
+              ? `Scanning ${progress.scanned}/${progress.total} text layers…`
+              : footerSub}
+          </span>
+        </div>
+        <div className="fontsFooter__actions">
+          <button
+            type="button"
+            className="button"
+            onClick={openReview}
+            disabled={busy || (!scopedPlan && mappings.length === 0)}
+          >
+            Review plan
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={requestApply}
+            disabled={busy || !canApply}
+          >
+            Apply {applyCount} change{applyCount === 1 ? '' : 's'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

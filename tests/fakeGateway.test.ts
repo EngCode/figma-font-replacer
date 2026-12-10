@@ -308,6 +308,7 @@ describe('FakeGateway document metadata', () => {
       showMixed: true,
       instancePolicy: 'skip' as const,
       styleLinkedPolicy: 'skip' as const,
+      theme: 'auto' as const,
       ignoredFontKeys: [],
     };
     await gateway.saveSettings(settings);

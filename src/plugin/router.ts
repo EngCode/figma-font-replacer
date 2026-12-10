@@ -46,6 +46,9 @@ export class PluginRouter {
       case 'ready':
         return this.onReady();
 
+      case 'close':
+        return { type: 'notify', message: 'Closing Font Swap…', level: 'info' };
+
       case 'getSettings': {
         const settings = await this.loadSettings();
         return { type: 'settingsResult', settings };

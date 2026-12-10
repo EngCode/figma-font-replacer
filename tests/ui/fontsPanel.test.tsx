@@ -91,7 +91,7 @@ describe('one-screen Fonts flow', () => {
 
     expect(screen.getByRole('table')).toHaveTextContent('Inter');
     expect(screen.getByText('Regular · Semi Bold')).toBeInTheDocument();
-    expect(screen.getByText('1 family · 2 fonts · 3 nodes')).toBeInTheDocument();
+    expect(screen.getByText('1 font family · 3 text layers')).toBeInTheDocument();
   });
 
   it('waits for a manual scan when an empty selection scope has nothing to read', () => {
@@ -112,10 +112,9 @@ describe('one-screen Fonts flow', () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
 
-    expect(screen.getByText('Weights match')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply 3 changes' })).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     expect(transport.ofType('plan')).toHaveLength(1);
     expect(transport.ofType('plan')[0]).toMatchObject({
       type: 'plan',
@@ -150,20 +149,21 @@ describe('one-screen Fonts flow', () => {
   it('invalidates the plan when a family target changes', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 3 });
-    expect(screen.getByLabelText('Plan preview')).toHaveTextContent('3 to replace');
+    expect(screen.getByRole('heading', { name: 'Review changes' })).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'Back to fonts' }));
     await chooseFamily(user, 'Roboto Mono');
 
-    expect(screen.queryByLabelText('Plan preview')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Review changes' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply 3 changes' })).toBeEnabled();
   });
 
   it('requires confirmation above 25 changes', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 30 });
 
     await user.click(screen.getByRole('button', { name: 'Apply 30 changes' }));
@@ -177,7 +177,7 @@ describe('one-screen Fonts flow', () => {
   it('requires confirmation for a file-wide run', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { scope: 'file', replace: 1 });
 
     await user.click(screen.getByRole('button', { name: 'Apply 1 change' }));
@@ -189,7 +189,7 @@ describe('one-screen Fonts flow', () => {
 
     expect(screen.getByText('missing')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Inter' }));
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
 
     const mappings = transport.ofType('plan')[0]?.mappings ?? [];
     expect(mappings).toContainEqual({ fromKey: 'missing sans::regular', to: INTER });
@@ -199,13 +199,13 @@ describe('one-screen Fonts flow', () => {
     const { transport, user } = await openScanned(MISSING_SCAN);
     await chooseFamily(user, 'Poppins');
 
-    await user.click(screen.getByRole('button', { name: 'Skip' }));
+    await user.click(screen.getByRole('button', { name: 'Skip missing' }));
 
     expect(transport.ofType('setSettings').at(-1)).toEqual({
       type: 'setSettings',
       settings: { ignoredFontKeys: ['missing sans::regular'] },
     });
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     expect(
       transport.ofType('plan')[0]?.mappings.some((mapping) => mapping.fromKey === 'missing sans::regular'),
     ).toBe(false);
@@ -215,11 +215,13 @@ describe('one-screen Fonts flow', () => {
     const { transport, user } = await openScanned();
     act(() => transport.emit({ type: 'fontVariablesResult', snapshot: variables }));
 
-    await user.click(screen.getByRole('button', { name: 'Use variables for Replacement for Inter' }));
+    const picker = screen.getByRole('combobox', { name: 'Replace Inter with' });
+    await user.click(picker);
+    await user.click(screen.getByRole('option', { name: 'Use variables' }));
     const family = await screen.findByLabelText('Family variable for Replacement for Inter');
     await user.selectOptions(family, 'V:family');
 
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     const mappings = transport.ofType('plan')[0]?.mappings ?? [];
     expect(mappings).toHaveLength(2);
     expect(mappings.every((mapping) => 'kind' in mapping.to)).toBe(true);
@@ -232,7 +234,7 @@ describe('one-screen Fonts flow', () => {
   it('reports apply results and rescans for the next run', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 3 });
 
     await user.click(screen.getByRole('button', { name: 'Apply 3 changes' }));
@@ -245,20 +247,20 @@ describe('one-screen Fonts flow', () => {
   it('keeps the plan when an apply changes nothing', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 3 });
 
     await user.click(screen.getByRole('button', { name: 'Apply 3 changes' }));
     act(() => transport.emit(applyResponse(0)));
 
-    expect(screen.getByLabelText('Plan preview')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Review changes' })).toBeInTheDocument();
     expect(transport.ofType('scan')).toHaveLength(1);
   });
 
   it('offers a rescan after a failed apply and refreshes the scan', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 3 });
 
     await user.click(screen.getByRole('button', { name: 'Apply 3 changes' }));
@@ -291,7 +293,7 @@ describe('one-screen Fonts flow', () => {
   it('builds, copies and downloads the audit report', async () => {
     const { transport, user } = await openScanned(FAMILY_SCAN);
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 3 });
 
     const writeText = vi.fn().mockResolvedValue(undefined);
@@ -346,12 +348,12 @@ describe('one-screen Fonts flow', () => {
   it('keeps the previous plan when a scan result is replaced', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
     emitPlan(transport, { replace: 3 });
 
     act(() => transport.emit({ type: 'scanResult', summary: FAMILY_SCAN }));
 
-    expect(screen.getByLabelText('Plan preview')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Review changes' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply 3 changes' })).toBeEnabled();
   });
 });
@@ -360,7 +362,7 @@ describe('weight preservation in the plan input', () => {
   it('uses the target family styles rather than the picked style', async () => {
     const { transport, user } = await openScanned();
     await chooseFamily(user, 'Poppins');
-    await user.click(screen.getByRole('button', { name: 'Preview plan' }));
+    await user.click(screen.getByRole('button', { name: 'Review plan' }));
 
     const mappings = transport.ofType('plan')[0]?.mappings ?? [];
     expect(mappings[0]?.to).toEqual(POPPINS_REGULAR);

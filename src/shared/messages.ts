@@ -36,6 +36,7 @@ import { variableTargetError, VARIABLE_TARGET_FIELDS } from './target';
 
 export type UiRequest =
   | { type: 'ready' }
+  | { type: 'close' }
   | { type: 'scan'; scope: ScanScope }
   | { type: 'cancel' }
   | {
@@ -503,6 +504,7 @@ export function parseUiRequest(input: unknown): Result<UiRequest> {
   switch (type) {
     case 'ready':
     case 'cancel':
+    case 'close':
     case 'getSettings':
     case 'listStyles':
       return ok({ type });

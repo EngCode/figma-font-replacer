@@ -30,6 +30,8 @@ import { ReportPanel } from './components/ReportPanel';
 import { StylesPanel } from './components/StylesPanel';
 import { copyTextToClipboard, downloadTextFile } from './clipboard';
 import { buildAuditReport, renderAuditText } from '../shared/report';
+import { applyTheme } from './theme';
+import appIcon from '../../assets/icon.png';
 
 interface Session {
   info: DocumentInfo;
@@ -253,6 +255,28 @@ export function App({ transport }: AppProps): JSX.Element {
   scopeRef.current = scope;
   scanRef.current = scan;
 
+  const themeMode = session?.settings.theme ?? 'auto';
+  const hasSession = session !== null;
+
+  useEffect(() => {
+    if (!hasSession) return;
+    applyTheme(themeMode);
+    if (themeMode !== 'auto') return;
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const onChange = (): void => {
+      applyTheme('auto');
+    };
+    media?.addEventListener?.('change', onChange);
+    // Figma updates its injected --figma-color-* variables when the app theme
+    // changes; a head observer keeps "Auto" in sync without a plugin event.
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => {
+      media?.removeEventListener?.('change', onChange);
+      observer.disconnect();
+    };
+  }, [themeMode, hasSession]);
+
   const onScopeChange = (next: ScanScope): void => {
     patchSettings({ scope: next });
     setPendingApply(false);
@@ -347,13 +371,7 @@ export function App({ transport }: AppProps): JSX.Element {
     send({ type: 'exportAudit', report, format: 'csv' });
   };
 
-  const tabs = useMemo<TabDef[]>(() => {
-    return TABS.map((tab) => {
-      if (tab.id === 'fonts' && scan) return { ...tab, badge: scan.groups.length };
-      if (tab.id === 'styles' && session) return { ...tab, badge: session.styles.length };
-      return tab;
-    });
-  }, [scan, session]);
+  const tabs: TabDef[] = TABS;
 
   const working = busy;
   const workingLabel =
@@ -366,17 +384,36 @@ export function App({ transport }: AppProps): JSX.Element {
       <div className="visuallyHidden" role="status" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
-      <header className="app__header">
-        <div className="app__brand">
-          <span className="app__logo" aria-hidden="true">
-            Aa
-          </span>
+      <header className="appHeader">
+        <div className="appHeader__brand">
+          <img className="appHeader__icon" src={appIcon} alt="" />
           <div>
-            <h1 className="app__title">Font Swap</h1>
-            <p className="app__subtitle">Find, match and swap fonts — no network access.</p>
+            <h1 className="appHeader__title">Font Swap</h1>
+            <p className="appHeader__subtitle">Replace fonts across your design</p>
           </div>
         </div>
-        <span className="app__version">v{__APP_VERSION__}</span>
+        <div className="appHeader__meta">
+          <span
+            className="appHeader__status"
+            title="Scans and writes stay in this file. No network access."
+          >
+            <span
+              className={`appHeader__dot${working ? ' appHeader__dot--busy' : ''}`}
+              aria-hidden="true"
+            />
+            {working ? 'Scanning…' : 'Local scan'}
+          </span>
+          <span className="appHeader__version">v{__APP_VERSION__}</span>
+          <button
+            type="button"
+            className="appHeader__close"
+            aria-label="Close Font Swap"
+            title="Close"
+            onClick={() => send({ type: 'close' })}
+          >
+            ×
+          </button>
+        </div>
       </header>
 
       {error ? (
@@ -493,6 +530,34 @@ export function App({ transport }: AppProps): JSX.Element {
         {session && tab === 'settings' ? (
           <Panel title="Settings" hint="Defaults persist per user via figma.clientStorage.">
             <div className="settingsSection">
+              <h4 className="settingsSection__title">Appearance</h4>
+              <p className="settingsSection__hint">
+                Match Figma (or your OS in the browser), or lock Font Swap to light or dark.
+              </p>
+              <div className="segmented themeSwitch" role="group" aria-label="Theme">
+                {(
+                  [
+                    { value: 'auto', label: 'Auto' },
+                    { value: 'light', label: 'Light' },
+                    { value: 'dark', label: 'Dark' },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`segmented__item${
+                      session.settings.theme === option.value ? ' segmented__item--active' : ''
+                    }`}
+                    aria-pressed={session.settings.theme === option.value}
+                    onClick={() => patchSettings({ theme: option.value })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="settingsSection">
               <h4 className="settingsSection__title">Scanning</h4>
               <p className="settingsSection__hint">
                 Scope controls what a scan reads. The choice is remembered per user.
@@ -587,10 +652,6 @@ export function App({ transport }: AppProps): JSX.Element {
           </Panel>
         ) : null}
       </div>
-
-      <footer className="app__footer">
-        Read-only until you press Apply. Every write is grouped into a single undo step.
-      </footer>
     </main>
   );
 }

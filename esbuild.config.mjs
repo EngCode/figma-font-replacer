@@ -80,6 +80,7 @@ const uiOptions = {
   platform: 'browser',
   format: 'iife',
   jsx: 'automatic',
+  loader: { '.png': 'dataurl' },
   plugins: [htmlPlugin],
 };
 

@@ -30,5 +30,9 @@ figma.ui.onmessage = (raw: unknown): void => {
     post({ type: 'error', error: parsed.error });
     return;
   }
+  if (parsed.data.type === 'close') {
+    figma.closePlugin();
+    return;
+  }
   dispatch(parsed.data);
 };
