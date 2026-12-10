@@ -146,7 +146,7 @@ function renderPanel(applySummary: ApplySummary | null = null, onApply?: (plan: 
 }
 
 async function openAdvanced(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await user.click(screen.getByText('Advanced'));
+  await user.click(screen.getByText(/Advanced settings/));
 }
 
 describe('scope selector', () => {

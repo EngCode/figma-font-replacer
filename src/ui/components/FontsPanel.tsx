@@ -660,7 +660,17 @@ export function FontsPanel({
       ) : null}
 
       <details className="fonts__advanced">
-        <summary>Advanced</summary>
+        <summary>
+          <span className="fonts__advancedChevron" aria-hidden="true">
+            ▾
+          </span>
+          Advanced settings
+          <span className="fonts__advancedMeta">
+            {variables
+              ? `${variables.collections.reduce((sum, collection) => sum + collection.variables.length, 0)} variables`
+              : 'scope & variables'}
+          </span>
+        </summary>
         <ScopeSelector
           scan={scan}
           value={scopeFilter}
