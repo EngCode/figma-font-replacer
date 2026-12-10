@@ -3,7 +3,8 @@
 > **Status:** `plan.md` in the repo root was truncated after §2 (no phases, no contracts).
 > This file reconstructs and completes it. The live tracker is Axiom project
 > **FSW / Font Swap**: P0-P11 shipped in stable `1.0.0` plus patches through `1.0.11`;
-> the open redesign phase is `FSW-316`-`FSW-319` (P13, see §5.3). The `TASK-###`
+> P13 (`FSW-316`-`FSW-319`) shipped locally as `1.0.13`, and the current redesign phase
+> is P14 (`TASK-366`-`TASK-368`, see §5.4). The `TASK-###`
 > values in the Axiom column below are from an aborted seed run and are kept only as
 > historical plan ids - they are not in the workspace. Completed MVP work (P0-P4,
 > P5-T1, P5-T2 and P5-T3) was verified in code before the project was created, so it
@@ -86,9 +87,10 @@ src/
       inventory.ts        (P2) scan -> snapshots + groups
       apply.ts            (P3) preload-then-write, single undo step
   ui/
-    main.tsx, App.tsx     React shell, tabs, status header
+    main.tsx, App.tsx     React shell, tabs, scan/apply orchestration
     transport.ts          parent.postMessage transport
-    components/           Tabs, StatusHeader, FontPicker, Panel, tables…
+    components/           Tabs, Panel, FontPicker, ReportPanel, tables…
+    components/FontsPanel.tsx  one-screen scan → family targets → apply
     dev/mockTransport.ts  browser harness (same router, FakeGateway)
 tests/                    vitest specs, no Figma runtime
 ```
@@ -338,6 +340,9 @@ Project: **FSW / Font Swap** — `project-api-ae07a1d4a8a1c25fda3db597acb82669`.
 | P13-T2    | `FSW-317` | Variable replacement targets         |
 | P13-T3    | `FSW-318` | Unified picker; remove Variables tab |
 | P13-T4    | `FSW-319` | Regression fixtures, docs, `1.0.13`  |
+| P14-T1    | `TASK-366` | One-screen Fonts flow               |
+| P14-T2    | `TASK-367` | Family targets, weight matching     |
+| P14-T3    | `TASK-368` | Compact layout, docs, `1.0.14`      |
 
 Already shipped and therefore not in the tracker: P0-T1–T6, P1-T1–T3, P2-T1–T3,
 P3-T1–T4, P4-T1–T2, P5-T1 (dry-run preview), P5-T2 (report/CSV, `FSW-235`) and
@@ -383,6 +388,34 @@ unbound STRING/FLOAT variables in discovery. T3 (`FSW-318`) shipped the unified
 font-or-variables `TargetPicker`, a collapsible in-file variable editor, an inline
 skip choice for missing rows, a sticky Apply/Preview action bar, and removed the
 Variables tab. T4 (`FSW-319`) updates the harness fixtures and docs for `1.0.13`.
+The first desktop smoke test exposed the unstyled-text bug (`textStyleId === ''`),
+fixed in `77a200f`/`64bf3f9` with the end-to-end regression in `9c6c9b2`.
+
+### P14 — One-screen Fonts flow
+
+Hands-on review of `1.0.13` found the flow still too fragmented: scanning and replacing
+lived in two tabs, the segmented scope added a second step, and the "consolidate"
+control pushed every font onto one exact style. P14 removes that split and makes the
+family the unit of replacement.
+
+| Task   | Axiom      | Deliverable                                  | Done when                                                              |
+| ------ | ---------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| P14-T1 | `TASK-366` | Merge scan and replacement into one Fonts tab | panel auto-scans; one table; Apply lives in the same view              |
+| P14-T2 | `TASK-367` | Family targets with weight-equivalent styles  | one target family per source family; weights/italics matched per style |
+| P14-T3 | `TASK-368` | Compact layout, fixtures, docs and `1.0.14`   | aligned rows, refreshed screenshots, docs and version recorded         |
+
+**Design rules**
+
+- The family is the row. Styles inside a family are listed, not repeated as rows.
+- A target family is resolved per source style with `equivalentStyle`
+  (`family.ts`): same slant, nearest weight and width, deterministic ties. A family
+  that lacks a weight shows the fallback inline (for example `Semi Bold → Regular`).
+- Missing families keep inline substitute suggestions and an explicit Skip; they never
+  block mapped families.
+- Variable targets still bind family/style/weight per family and are reached from the
+  row's small `Vars` button, not a mode toggle on every row.
+- `ScopeSelector` and the in-file variable editor live under Advanced; the main screen
+  is scan → family targets → Apply.
 
 ---
 

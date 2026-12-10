@@ -1,7 +1,39 @@
 # Changelog
 
-`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.12` is in
-progress. Future increments follow [`docs/VERSIONS.md`](docs/VERSIONS.md).
+`v1.0.0` is the stable baseline. `1.0.1` through `1.0.11` are released; `1.0.13` and
+`1.0.14` are local increments. Future increments follow
+[`docs/VERSIONS.md`](docs/VERSIONS.md).
+
+## 1.0.14 — in progress
+
+One-screen Fonts flow; started 2026-12-10.
+
+- Inventory and Replace merged into a single **Fonts** tab; one table and one action bar.
+- The panel scans the active scope automatically and rescans when the scope changes.
+- One row per font **family** with the styles it uses, instead of one row per style.
+- Choose a **target family**; every source weight and italic resolves to the closest
+  target style, so Semi Bold stays Semi Bold. Fallbacks (`Semi Bold → Regular`) are shown
+  inline.
+- Missing families keep inline `Try` suggestions and Skip/Unskip without blocking Apply.
+- Per-row `Vars` opens family/style/weight variable bindings; the variable value editor
+  moved under Advanced.
+- Compact row layout: picker and `Vars` on one line, aligned columns, clearer 360 px cards.
+- Fixed: unstyled text was treated as style-linked (`textStyleId === ''`), which skipped
+  plain text and made Apply report success with no changes. Normalized at the gateway,
+  planner and inventory layers, with an end-to-end regression test.
+- Apply now always reports its outcome, including `no changes — N nodes skipped`.
+- Harness fixture adds Poppins Regular/Semi Bold so weight matching is visible.
+
+## 1.0.13 — local
+
+Redesign follow-up; 2026-12-07.
+
+- One-click plan → apply without a required preview.
+- Variable replacement targets: family/style/weight bindings plan and apply with one
+  undo step.
+- Unified font-or-variables picker; the Variables tab removed.
+- Editable in-file variable values and inline missing-row skip.
+- `1.0.13` docs, fixtures and console reset cleanup.
 
 ## 1.0.12 — in progress
 

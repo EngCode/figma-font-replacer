@@ -3,10 +3,11 @@
 Visual pass for the Font Swap plugin UI. Use it together with the behavioural matrix in
 [QA.md](QA.md) and the release gate in [RELEASE.md](RELEASE.md).
 
-**Status:** browser pass recorded 2026-12-03 for `1.0.12`; the P13 redesign removed the
-Variables tab, so the matrix below lists the five remaining tabs. Replace screenshots are
-regenerated for the simplified flow. The Figma desktop pass is still pending. Screenshots
-are intentionally lightweight JPEG captures of the browser harness, not pixel baselines.
+**Status:** browser pass recorded 2026-12-10 for `1.0.14`. The P14 one-screen redesign
+merged Inventory and Replace into a single Fonts tab, so the matrix below lists the four
+remaining tabs. All captures were regenerated from the `1.0.14` build. The Figma desktop
+pass is still pending. Screenshots are intentionally lightweight JPEG captures of the
+browser harness, not pixel baselines.
 
 ## 1. Run the harness
 
@@ -23,7 +24,7 @@ The harness uses the same router and contracts as the plugin, backed by an in-me
 | `default`    | `/?fixture=default`    | Mixed fonts, a missing font, styles, variables, instance overrides |
 | `empty`      | `/?fixture=empty`      | Empty states on every tab                                          |
 | `long-names` | `/?fixture=long-names` | Long font, node, file and style names; wrapping and density        |
-| `many`       | `/?fixture=many`       | 24 distinct fonts; long inventory and mapping tables               |
+| `many`       | `/?fixture=many`       | 24 distinct families; long family lists                            |
 | `mixed`      | `/?fixture=mixed`      | Multi-font runs and per-range review                               |
 
 Append `&theme=dark` for the dark theme. Unknown fixtures fall back to `default`.
@@ -39,33 +40,34 @@ though the page runs inside an iframe.
 
 ## 2. Screenshot matrix
 
-Captured 2026-12-03 from `?fixture=default`, after a page scan and a single
-`Inter Regular → Poppins Bold` mapping + plan preview. Every tab is recorded in both
-themes.
+Captured 2026-12-10 from `?fixture=default`, after the automatic page scan and a single
+`Inter → Poppins` family mapping with the plan preview open. Every tab is recorded in
+both themes.
 
-| Tab       | Light                                               | Dark                                              |
-| --------- | --------------------------------------------------- | ------------------------------------------------- |
-| Inventory | ![Inventory light](screenshots/inventory-light.jpg) | ![Inventory dark](screenshots/inventory-dark.jpg) |
-| Replace   | ![Replace light](screenshots/replace-light.jpg)     | ![Replace dark](screenshots/replace-dark.jpg)     |
-| Styles    | ![Styles light](screenshots/styles-light.jpg)       | ![Styles dark](screenshots/styles-dark.jpg)       |
-| Report    | ![Report light](screenshots/report-light.jpg)       | ![Report dark](screenshots/report-dark.jpg)       |
-| Settings  | ![Settings light](screenshots/settings-light.jpg)   | ![Settings dark](screenshots/settings-dark.jpg)   |
+| Tab      | Light                                           | Dark                                          |
+| -------- | ----------------------------------------------- | --------------------------------------------- |
+| Fonts    | ![Fonts light](screenshots/fonts-light.jpg)     | ![Fonts dark](screenshots/fonts-dark.jpg)     |
+| Styles   | ![Styles light](screenshots/styles-light.jpg)   | ![Styles dark](screenshots/styles-dark.jpg)   |
+| Report   | ![Report light](screenshots/report-light.jpg)   | ![Report dark](screenshots/report-dark.jpg)   |
+| Settings | ![Settings light](screenshots/settings-light.jpg) | ![Settings dark](screenshots/settings-dark.jpg) |
 
-> Replace now also shows the font-or-variables picker and the collapsible "Variables in
-> this file" editor; its light/dark captures were regenerated 2026-12-07 as part of
-> `FSW-319`.
+> The Fonts capture shows the family table, the weight-preserving
+> `Inter → Poppins` mapping (`Medium → Regular` fallback included), the plan preview and
+> the mixed-segment review. The `inventory-*` and `replace-*` captures are retired with
+> the old two-tab flow.
 
 Fixture evidence:
 
 | State                    | Screenshot                                                    |
 | ------------------------ | ------------------------------------------------------------- |
-| Empty file               | ![Empty inventory](screenshots/fixture-empty.jpg)             |
-| Long names (pre-scan)    | ![Long names empty](screenshots/fixture-long-names-empty.jpg) |
+| Empty file               | ![Empty file](screenshots/fixture-empty.jpg)                  |
 | Long names (scanned)     | ![Long names](screenshots/fixture-long-names.jpg)             |
-| Many fonts (pre-scan)    | ![Many fonts empty](screenshots/fixture-many-empty.jpg)       |
-| Many fonts (scanned)     | ![Many fonts](screenshots/fixture-many.jpg)                   |
+| Many families            | ![Many fonts](screenshots/fixture-many.jpg)                   |
 | Mixed segments (scanned) | ![Mixed runs](screenshots/fixture-mixed.jpg)                  |
 | 360 px narrow layout     | ![360 px](screenshots/fixture-360-long-names.jpg)             |
+
+The pre-scan fixture captures are retired: the Fonts panel now scans the active scope
+automatically, so that transient state is not stable enough to screenshot.
 
 Regenerate the set after any UI change and replace the files in `docs/screenshots/`.
 
@@ -82,29 +84,37 @@ Regenerate the set after any UI change and replace the files in `docs/screenshot
 - [ ] Every tab has an intentional empty state before its first load or scan.
 - [ ] Focus rings are visible on tabs, buttons, links, pickers and table actions.
 
-### Inventory
+### Fonts
 
-- [ ] Pre-scan: "No inventory yet" with a working Scan now action.
-- [ ] Summary chips show nodes, fonts, mixed and missing counts.
-- [ ] Missing rows are tinted and marked; mixed chips expand to node runs.
-- [ ] Long names wrap at 720 px and collapse to labelled cards at 360 px.
+- [ ] The panel scans the active scope when it opens; switching Selection/Page/File
+      rescans immediately and updates the summary.
+- [ ] One row per family: family name, signals (`missing`, `mixed`, `style`, `instance`),
+      the styles used, and the node count. There is no separate inventory screen.
+- [ ] Each row offers a searchable target family; weights and italics resolve to the
+      closest target style, and a fallback such as `Semi Bold → Regular` is visible when
+      the target family lacks that weight.
+- [ ] Missing families keep the row usable: `Try` chips suggest families and `Skip`
+      removes the missing styles without disabling Apply.
+- [ ] `Vars` switches that row to family/style/weight variable binding and back.
+- [ ] `mixed ×N` expands the node runs with Show runs / Locate.
+- [ ] The filter narrows the family list; clearing it restores every row.
+- [ ] Preview shows plan totals, skip reasons and the mixed-segment review.
+- [ ] Apply is one undoable step; confirmation appears only for file scope or 25+
+      changes.
+- [ ] Switching tabs keeps family targets and the active plan.
+- [ ] Empty scope shows an intentional state with a Rescan action.
 
-### Replace
+### Variables in this file (Fonts → Advanced)
 
-- [ ] Scan summary is visible above the mapping table.
-- [ ] Steps read "1 Choose targets", "2 Preview and apply", "3 Variables in this file".
-- [ ] Each source row picks a font or a variable (family/style/weight); variable rows
-      show the current family value and collection.
-- [ ] Missing fonts expose Skip/Unskip and never block Apply; unmapped ones are skipped.
-- [ ] Preview shows plan totals, skip reasons and mixed-segment review.
-- [ ] Switching tabs keeps mappings and the active plan; returning to Replace
-      does not silently clear targets.
-- [ ] Apply asks for confirmation above 25 changes or for a file-wide scope.
-- [ ] The sticky action bar keeps Apply primary and Preview plan secondary.
+- [ ] Loading state is visible while the snapshot is fetched.
+- [ ] Unsupported variables are collapsed behind a summary.
+- [ ] Per-mode and All modes inputs stay usable at 360 px.
+- [ ] Apply values applies edits independently from the font replacement run.
 
 ### Styles
 
-- [ ] Pre-scan empty state explains that a scan is required.
+- [ ] The style list loads without a manual scan; linked-node counts come from the
+      automatic scan.
 - [ ] Search filters by style or font; linked-node counts are visible.
 - [ ] Long style names wrap; the target picker stays aligned.
 

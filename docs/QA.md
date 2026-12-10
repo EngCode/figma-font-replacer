@@ -2,14 +2,15 @@
 
 **Status:** automated suite, browser harness and owner-approved release complete for
 `v1.0.11`; the itemized Figma desktop table is still being recorded. The P13 redesign
-(`FSW-316`-`FSW-319`) is recorded below for `1.0.13`. Visual evidence for `1.0.12`
-lives in [UI-QA.md](UI-QA.md).
+(`FSW-316`-`FSW-319`) is recorded below for `1.0.13`; P14 (`TASK-366`-`TASK-368`) is
+the `1.0.14` one-screen Fonts flow. Visual evidence for `1.0.12` lives in
+[UI-QA.md](UI-QA.md).
 
 | Item          | Value                                                   |
 | ------------- | ------------------------------------------------------- |
-| QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07; smoke fix 2026-12-10 |
-| Commit tested | `441a7b9` (v1.0.11); HEAD adds `1.0.13` redesign work   |
-| Version map   | stable `1.0.0`; `1.0.11` released; `1.0.13` in progress |
+| QA date       | 2026-12-02 (P5 baseline 2026-12-01); P13 addendum 2026-12-07; P14 addendum 2026-12-10 |
+| Commit tested | `441a7b9` (v1.0.11); HEAD adds `1.0.14` redesign work   |
+| Version map   | stable `1.0.0`; `1.0.11` released; `1.0.14` in progress |
 | OS            | Windows 10 Pro                                          |
 | Node          | 24.19.0                                                 |
 | pnpm          | 12.15.0                                                 |
@@ -19,10 +20,10 @@ lives in [UI-QA.md](UI-QA.md).
 ## Automated baseline
 
 - `pnpm typecheck` — pass
-- `pnpm test` - 242/242 pass in 25 files
+- `pnpm test` - 272/272 pass in 25 files
 - `pnpm build` — pass
 - `pnpm lint` — pass
-- `pnpm coverage` - 86.04% statements / 83.63% branches / 87.82% functions
+- `pnpm coverage` - 90.33% statements / 85.13% branches / 88.69% functions
 - Clean clone — `dd50548` passed on 2026-12-01; rerun after the P6/P7 push
 
 ## Smoke matrix
@@ -34,7 +35,7 @@ lives in [UI-QA.md](UI-QA.md).
 | Selection scan       | Only selected subtree; counts match                        | `inventory.test`, `fakeGateway.test`                         | ✅ 1 selected · 7 nodes · 4 fonts · 1 mixed                | ⏳            |
 | Page scan            | Every text node on the page                                | `inventory.test`, `router.test`                              | ✅ 7 fonts · 1 mixed · 1 missing                           | ⏳            |
 | File scan            | All pages; no cross-page writes                            | `fakeGateway.test`, `inventory.test`                         | ✅ same fixture as page (single-page file)                 | ⏳            |
-| Single-font replace  | Whole-node rewrite, one undo step                          | `planner`, `apply`, `router`, `ui/replacePanel`              | ✅ applied 1 node, inventory rescanned                     | ⏳            |
+| Single-font replace  | Whole-node rewrite, one undo step                          | `planner`, `apply`, `router`, `ui/fontsPanel`              | ✅ applied 1 node, family list rescanned                     | ⏳            |
 | Mixed-font node      | Per-range review, targets and exclusions; one undo step    | `planner`, `segments`, `apply`, `router`, `ui/segmentReview` | ✅ Hero body reviewed and resolved; exclusion round-trip   | ⏳            |
 | Missing font         | Detected, reported, never a target                         | `aggregate.test`, `planner.test`, `inventory.test`           | ✅ `1 missing` chip; report lists `missing sans::regular`  | ⏳            |
 | Locked node          | Skipped by the planner; no gateway failure                 | `planner.test`, `apply.test`                                 | ✅ report shows `locked` for CTA label                     | ⏳            |
@@ -42,10 +43,10 @@ lives in [UI-QA.md](UI-QA.md).
 | Style-linked text    | Skipped by default; `replace` is explicit                  | `planner.test`, `router.test`, `ui/policy`                   | Fixture shows `style-linked`; policy path covered by tests | ⏳            |
 | Empty text           | Skipped, no empty font list                                | `planner.test`                                               | —                                                          | ⏳            |
 | Stale plan           | `node-changed` / `node-deleted`, zero writes               | `apply.test`                                                 | —                                                          | ⏳            |
-| Apply confirmation   | File scope and >25 changes never auto-apply                | `ui/replacePanel`                                            | —                                                          | ⏳            |
+| Apply confirmation   | File scope and >25 changes never auto-apply                | `ui/fontsPanel`                                            | —                                                          | ⏳            |
 | Report text          | Deterministic, no `generatedAt`                            | `report.test`, `router.test`                                 | ✅ copied to clipboard                                     | ⏳            |
 | Report CSV           | RFC 4180, quoted commas/quotes/newlines, unicode           | `report.test` snapshot                                       | ✅ downloaded 548-byte CSV and inspected quoting           | ⏳            |
-| Report after apply   | Audit survives the post-apply rescan                       | `ui/replacePanel`                                            | ✅ report still rendered after apply                       | ⏳            |
+| Report after apply   | Audit survives the post-apply rescan                       | `ui/fontsPanel`                                            | ✅ report still rendered after apply                       | ⏳            |
 | Settings persistence | Validated merge, clamps, corrupt payloads ignored          | `router.test`, `fakeGateway.test`                            | In-memory only; reload resets the harness                  | ⏳            |
 | Undo grouping        | All writes before one `commitUndo`                         | `apply.test`                                                 | Harness `FakeGateway` records labels but cannot undo       | ⏳            |
 | Large file           | Chunked scan, progress, cancel; 1k/5k budgets in P11       | `inventory.test`                                             | —                                                          | ⏳            |
@@ -134,12 +135,12 @@ Fill in before the release tag:
 
 | Check                                     | Result                                           | Evidence                                                                       |
 | ----------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Searchable target pickers                 | ✅ implemented in `e1dbfa3`                      | `ui/fontPicker`, `ui/replacePanel`, `ui/stylesPanel`                           |
-| Intentional empty/busy state on every tab | ✅ implemented                                   | shared `EmptyState`; `ui/replacePanel` asserts the pre-scan and scanning state |
-| Replace hierarchy                         | ✅ scan summary → choose targets → preview/apply | `ui/replacePanel`                                                              |
-| Busy announcement                         | ✅ global busy bar with spinner                  | `ui/replacePanel` role `status` assertion                                      |
+| Searchable target pickers                 | ✅ implemented in `e1dbfa3`                      | `ui/fontPicker`, `ui/fontsPanel`, `ui/stylesPanel`                           |
+| Intentional empty/busy state on every tab | ✅ implemented                                   | shared `EmptyState`; `ui/fontsPanel` asserts the pre-scan and scanning state |
+| Fonts hierarchy                         | ✅ scan summary → choose targets → preview/apply | `ui/fontsPanel`                                                              |
+| Busy announcement                         | ✅ global busy bar with spinner                  | `ui/fontsPanel` role `status` assertion                                      |
 | 360px / no clipped controls               | ✅ CSS card tables and full-width controls       | browser screenshot still owned by `FSW-262`                                    |
-| Long font names at 720px                  | ✅ names wrap instead of truncating              | inventory/mapping/style tables                                                 |
+| Long font names at 720px                  | ✅ names wrap instead of truncating              | family/style tables                                                 |
 | Light and dark themes                     | ✅ Figma tokens plus harness fallbacks           | `prefers-color-scheme` token block                                             |
 
 The browser screenshot matrix and `docs/UI-QA.md` checklist are the remaining P12-T4
@@ -174,15 +175,30 @@ skipped the whole plan. Fixed in `77a200f` by normalizing empty/mixed style ids 
 and inventory guard in `64bf3f9`. Apply also now reports the no-change outcome
 explicitly (`785cdcb`) so the skipped path is visible.
 
+## P14 one-screen Fonts addendum (2026-12-10, local commits, `1.0.14`)
+
+| Check                            | Result                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------- |
+| One place for scan and replace   | ✅ Inventory and Replace tabs merged into Fonts; one table, one action bar             |
+| No separate scan step            | ✅ the panel scans the active scope when the document is ready; scope switches rescan |
+| Per-family targets               | ✅ one row per source family; no forced consolidation to a single font                |
+| Weight-preserving mapping        | ✅ Regular/Medium/Semi Bold/Italic resolve to the nearest style in the target family  |
+| Weight fallback is visible       | ✅ rows show e.g. `Semi Bold → Regular` when the target family lacks the weight       |
+| Missing-family suggestions       | ✅ inline `Try` chips plus Skip/Unskip; unmapped missing families never block Apply   |
+| Variable targets                 | ✅ per-row `Vars` opens the family/style/weight selects                               |
+| Mixed-node drilldown             | ✅ `mixed ×N` expands runs with Show runs / Locate                                    |
+| Compact rows                     | ✅ picker and `Vars` aligned on one line; styles column wraps cleanly at 720px        |
+| 360px card layout                | ✅ labels use `data-label`; picker and actions stay full width                        |
+| Apply from the same screen       | ✅ one-click plan → apply; confirmation only for file scope or >25 changes            |
+| Harness fixture                  | ✅ Poppins Regular/Semi Bold added so weight matching is visible in the demo          |
+
 ## Known issues recorded during QA
 
-- **Scope chip shows document-wide text count.** In selection scope the harness showed
-  `7 text nodes` (the document total) while the scan listed 4 fonts from the selection.
-  The scan results are correct; the chip uses `DocumentInfo.textNodeCount`. Tracked as
-  `FSW-254`.
+- **Scope chip shows document-wide text count** — resolved in `1.0.14`. The old status
+  header mixed `DocumentInfo.textNodeCount` with scan results; the Fonts bar now reports
+  only the scanned families, fonts and nodes. (`FSW-254`)
 - **File scope uses the current page name** in scan metadata until the per-page audit
   work lands.
-- **`overrides-only` instance policy** is disabled in the UI until P10.
 - The browser harness cannot verify native Figma undo; that requires the desktop pass.
 
 ## Sign-off

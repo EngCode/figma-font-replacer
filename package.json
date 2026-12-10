@@ -1,6 +1,6 @@
 {
   "name": "figma-font-replacer",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "private": true,
   "description": "Figma plugin for auditing and replacing fonts across text nodes",
   "type": "module",

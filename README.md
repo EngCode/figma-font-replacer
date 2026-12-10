@@ -7,14 +7,15 @@ A Figma plugin to **audit and replace fonts** across text nodes — safely, with
 dry-run preview, a per-node plan, and one native undo step. No network access, no
 font downloads, no telemetry.
 
-- **Inventory** every font in a selection, page or file, with usage counts and risk
-  signals (missing, mixed, style-linked, inside instances).
-- **Consolidate** any number of source fonts onto one target on single-font text
-  nodes, with a live plan preview.
-- **Inspect** mixed-font nodes run by run before the later per-range rewrite phases
-  land.
-- **Apply** only after explicit confirmation; every target font is loaded before the
-  first write so Figma records a single undoable change.
+- **One screen**: the Fonts tab scans the current scope automatically and lists every
+  font family with its styles, usage counts and risk signals (missing, mixed,
+  style-linked, inside instances).
+- **Match by family, keep weights**: pick a target family per source family. Every
+  source weight and italic resolves to the closest style in the target family, so
+  Semi Bold stays Semi Bold instead of collapsing into one font.
+- **Inspect** mixed-font nodes run by run before the per-range rewrite.
+- **Apply** from the same screen; every target font is loaded before the first write
+  so Figma records a single undoable change.
 
 ---
 
@@ -65,7 +66,8 @@ continues through `v1.9.15` before any `2.0.0` decision.
 | P10   | Component-instance policy engine                                     | ✅ policies + selector — `1.0.9`          |
 | P11   | Performance hardening and v1.0                                       | ✅ benchmark `1.0.10` · released `1.0.11` |
 | P12   | UI improvements                                                      | ✅ searchable font select `1.0.12`        |
-| P13   | Unified Replace flow: one-click apply, variable targets, no tab      | 🚧 `FSW-316`-`FSW-319` — `1.0.13`         |
+| P13   | Unified Replace flow: one-click apply, variable targets, no tab      | ✅ shipped — `1.0.13`                     |
+| P14   | One-screen Fonts flow: family targets with weight matching          | 🚧 `TASK-366`-`TASK-368` — `1.0.14`       |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
@@ -175,14 +177,14 @@ a typed reason:
 `not-text`, `no-mapping`, `already-target`, `missing-target-font`.
 
 Mixed-font nodes resolve per range through `resolveSegments`. Mappings can point
-different runs at different targets; the Replace tab adds a segment review where each
+different runs at different targets; the Fonts tab adds a segment review where each
 range can be excluded or given its own target. Unmapped or missing-target ranges stay
 in the review but are not written. Missing fonts are detected, ranked by
-`substitute.ts`, and resolved in the Replace tab: the wizard suggests substitutes and
-lets you confirm or override each one. Missing fonts can also be ignored; ignored keys
-are excluded from missing counts and never proposed as targets. A missing font with no
-mapping, and not ignored, is reported as `missing-source-font` and skipped by the plan —
-it never blocks mapped replacements from applying.
+`substitute.ts`, and suggested inline on their family row: pick a suggested family or
+map one manually. Missing fonts can also be ignored; ignored keys are excluded from
+missing counts and never proposed as targets. A missing font with no mapping, and not
+ignored, is reported as `missing-source-font` and skipped by the plan — it never
+blocks mapped replacements from applying.
 Locked nodes and style-linked text are skipped by default so the preview never
 promises a write that apply would refuse or silently turn into a local override.
 Style-linked replacement can be enabled in Settings; locked nodes stay skipped until
@@ -193,7 +195,7 @@ edits only direct `fontName` overrides and protects main-component text,
 `push-to-main` edits main-component text and skips instances, and `all` includes
 inherited instance text too. Plain text is always eligible.
 
-The Replace tab’s scope selector narrows the plan to a page, component tree or single
+The Fonts tab’s scope selector narrows the plan to a page, component tree or single
 instance before apply; results are grouped by that scope. Snapshots carry the nearest
 instance, owning main component and per-node page so file-scope selection is accurate.
 
@@ -204,10 +206,11 @@ library styles are read-only and skipped; local updates keep every linked node's
 `textStyleId`.
 
 Font variables are discovered from actual bindings, not names: `fontFamily` and
-`fontStyle` STRING variables plus `fontWeight` FLOAT variables. The Replace tab's
-“Variables in this file” section shows a modes × values matrix, edits one mode at a
-time, and offers “All modes” when the same value should be written everywhere. Updates
-only change the requested mode values, so node bindings stay intact. Other variables are
+`fontStyle` STRING variables plus `fontWeight` FLOAT variables. Any local STRING or
+FLOAT variable can be chosen for its field, bound or not. The Fonts tab’s “Variables
+in this file” editor shows a modes × values matrix, edits one mode at a time, and
+offers “All modes” when the same value should be written everywhere. Updates only
+change the requested mode values, so node bindings stay intact. Other variables are
 surfaced as unsupported.
 
 The plan is a dry run: no document writes happen while scanning or planning.
@@ -290,16 +293,18 @@ src/
       styleApply.ts       preload-then-set style definitions, one undo step
       variableApply.ts    per-mode variable values, one undo step
   ui/
-    main.tsx, App.tsx     React shell, tabs, status header
+    main.tsx, App.tsx     React shell, tabs, scan/apply orchestration
     transport.ts          typed parent.postMessage transport
     clipboard.ts          clipboard copy + in-memory file download
-    components/           Tabs, StatusHeader, FontPicker, Panel, ReportPanel, tables
+    components/           Tabs, Panel, FontPicker, ReportPanel, tables
+    components/FontsPanel.tsx  one-screen scan → family targets → apply
+    components/FamilyPicker.tsx  searchable family target combobox
+    components/FamilyTargetPicker.tsx  family or variable bindings per row
+    components/VariableFields.tsx  family/style/weight variable selects
     components/SegmentReview.tsx  per-range target and exclusion editor
-    components/MissingFontWizard.tsx  suggested substitutes + apply gate
     components/StylesPanel.tsx  style list, targets and style plan
     components/ScopeSelector.tsx  page/component/instance scope filter
-    components/TargetPicker.tsx   font-or-variables replacement picker
-    components/VariablesPanel.tsx  collection × mode value matrix (embedded in Replace)
+    components/VariablesPanel.tsx  collection × mode value matrix (embedded in Fonts)
     dev/mockTransport.ts  browser harness (same router, FakeGateway)
 tests/                    Vitest specs, no Figma runtime
 ```
@@ -356,7 +361,7 @@ validated on load and merge:
 | Setting             | Default     | Notes                                                                                                 |
 | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------- |
 | `scope`             | `selection` | `selection`, `page` or `file`.                                                                        |
-| `mappings`          | `[]`        | Persisted mappings; restoring them into the Replace tab is still pending.                             |
+| `mappings`          | `[]`        | Persisted mappings; restoring them into the Fonts tab is still pending.                               |
 | `uiWidth`           | `720`       | Clamped to 360–1400.                                                                                  |
 | `uiHeight`          | `560`       | Clamped to 320–1000.                                                                                  |
 | `showMixed`         | `true`      | Filter mixed-only font groups in the inventory.                                                       |
@@ -449,11 +454,11 @@ Key invariants asserted by the suite:
 - Editing a mapping or a planning setting discards the current plan.
 - File-wide and 25+ change runs never send `apply` before confirmation.
 
-Coverage baseline (`pnpm coverage`, v8): **86.04% statements / 83.63% branches /
-87.82% functions**. The safety-critical modules are above 90% statements -
-`report.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.4%, `substitute.ts` 98.4%,
-`styleApply.ts` 97.3%, `variableApply.ts` 96.1%, `StylesPanel.tsx` 94.7%,
-`apply.ts` 94.9%, `planner.ts` 92.5%, `ReplacePanel.tsx` 91.3%, `router.ts` 92.4%.
+Coverage baseline (`pnpm coverage`, v8): **90.33% statements / 85.13% branches /
+88.69% functions**. The safety-critical modules are above 90% statements -
+`report.ts` 100%, `family.ts` 100%, `stylePlanner.ts` 100%, `segments.ts` 98.5%,
+`substitute.ts` 98.5%, `styleApply.ts` 97.3%, `variableApply.ts` 96.3%,
+`apply.ts` 95.5%, `router.ts` 93.5%, `planner.ts` 92.4%, `StylesPanel.tsx` 90.5%.
 Coverage is reported, not gated.
 
 ### Performance
@@ -487,8 +492,11 @@ Remaining work, mirrored in Axiom project **FSW**:
 | P11-T2 | `FSW-250` | v1.0 docs, changelog, release verification.                         |
 | P13-T1 | `FSW-316` | One-click plan → apply; missing fonts never gate the whole plan.    |
 | P13-T2 | `FSW-317` | Variable replacement targets (family/style/weight bindings).        |
-| P13-T3 | `FSW-318` | Unified font-or-variables picker; Variables tab folded into Replace. |
+| P13-T3 | `FSW-318` | Unified font-or-variables picker; Variables tab removed.            |
 | P13-T4 | `FSW-319` | Regression fixtures, docs and `1.0.13` QA.                          |
+| P14-T1 | `TASK-366` | Merge scan and replacement into one auto-scanned Fonts screen.     |
+| P14-T2 | `TASK-367` | Family targets with automatic weight-equivalent style matching.    |
+| P14-T3 | `TASK-368` | Compact layout, fixtures, docs and `1.0.14`.                       |
 
 Each task has a deliverable and an acceptance checklist in `docs/PLAN.md`; a task is
 done only after `pnpm typecheck && pnpm test && pnpm build` pass.
@@ -503,14 +511,14 @@ These are intentional, not bugs:
   the review but are not written until a target is chosen.
 - Missing fonts are **detected, ranked, resolved or ignored**; ignored keys are
   persisted and never appear as targets.
-- Font variables are **enumerated and updated per mode** in the Replace tab's
+- Font variables are **enumerated and updated per mode** in the Fonts tab’s
   “Variables in this file” editor, with an optional all-modes copy. Non-binding
   variables stay read-only.
 - Locked nodes are **skipped** by the planner; Figma itself would allow the write, but
   the preview and apply stay consistent until a lock setting exists.
 - Component-instance text is **policy-driven**; `overrides-only` handles direct font
   overrides, `push-to-main` edits masters and skips instances, and `all` includes
-  inherited text. The Replace tab can narrow applies to a page, component or instance.
+  inherited text. The Fonts tab can narrow applies to a page, component or instance.
 - No multi-file batch runs, no font fetching, no pairing recommendations.
 
 ---
