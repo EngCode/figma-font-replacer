@@ -20,6 +20,18 @@ const server = createServer(async (req, res) => {
     res.end(html);
     return;
   }
+  if (pathname === '/publish') {
+    const html = await readFile(new URL('./publish.html', import.meta.url), 'utf8');
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(html);
+    return;
+  }
+  if (pathname === '/icon.png') {
+    const icon = await readFile(new URL('../assets/icon.png', import.meta.url));
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+    res.end(icon);
+    return;
+  }
   if (pathname === '/frame') {
     const width = Math.min(720, Math.max(320, Number(requestUrl.searchParams.get('width') ?? 360)));
     const fixture = requestUrl.searchParams.get('fixture') ?? 'default';

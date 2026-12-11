@@ -66,46 +66,49 @@ variables, missing fonts, font audit, bulk replace
 
 ## 2. Icon (128 × 128)
 
-The icon is supplied at [`assets/icon.png`](../assets/icon.png) — the dark rounded square
-with a white `A`, blue `a` and a blue swap arrow. It is already the in-plugin header
-mark. Export a 256 px copy for the repo if you want a retina source; the Community icon
-itself must be **128 × 128**.
+The Community icon is at [`publish/icon-128x128.png`](publish/icon-128x128.png) — a copy
+of [`assets/icon.png`](../assets/icon.png), the dark rounded square with a white `A`, blue
+`a` and a blue swap arrow. It is also the in-plugin header mark.
 
-Before uploading, shrink it to 24 px and check that the two letterforms and the arrow
-still read. Keep the safe margin at 12 px (inside 104 × 104). Do not add labels or a
-second background colour.
+Upload the 128 × 128 PNG as-is. Check it at 24 px before submitting: the two letterforms
+and the arrow should still read. Keep the 12 px safe margin (inside 104 × 104).
 
 ---
 
 ## 3. Thumbnail and carousel (1920 × 1080)
 
-Figma recommends a **1920 × 1080 px** thumbnail (PNG or JPG). Keep 96 px safe margins.
+The generated assets are in [`publish/`](publish/). All are **1920 × 1080 PNG** with
+96 px safe margins, captured from the `1.0.15` build.
 
-### Thumbnail
+| Asset                  | File                                                              | Use                    |
+| ---------------------- | ----------------------------------------------------------------- | ---------------------- |
+| Thumbnail / cover      | [`publish/thumbnail-1920x1080.png`](publish/thumbnail-1920x1080.png) | Main Community image   |
+| 1. Map fonts           | [`publish/01-map-fonts-1920x1080.png`](publish/01-map-fonts-1920x1080.png) | Carousel         |
+| 2. Review changes      | [`publish/02-review-changes-1920x1080.png`](publish/02-review-changes-1920x1080.png) | Carousel |
+| 3. Variables           | [`publish/03-variables-1920x1080.png`](publish/03-variables-1920x1080.png) | Carousel       |
+| 4. Text styles         | [`publish/04-text-styles-1920x1080.png`](publish/04-text-styles-1920x1080.png) | Carousel     |
+| 5. Report              | [`publish/05-report-1920x1080.png`](publish/05-report-1920x1080.png) | Carousel           |
+| 6. Settings            | [`publish/06-settings-1920x1080.png`](publish/06-settings-1920x1080.png) | Carousel         |
+| 7. Dark mode           | [`publish/07-dark-1920x1080.png`](publish/07-dark-1920x1080.png) | Carousel             |
 
-- Left/top: headline **“Swap fonts by family.”** with the subline
-  **“Keep every weight. One undo step.”**
-- Right/bottom: the light Map fonts screen from
-  [`screenshots/fonts-light.jpg`](screenshots/fonts-light.jpg), cropped to the family
-  table and a mapped row.
-- Small footer: `Font Swap · Figma plugin` + `No network access`.
-- Use the ink header (`#172A38`) and light content palette; one blue accent. Text must
-  stay readable at 400 px wide.
+The cover uses the ink stage with the headline **“Swap fonts by family. Keep every
+weight.”** and the Map fonts panel. The carousel pairs a short headline with the live
+screen for that feature. Do not include mockups of features that are not in the build.
 
-### Carousel (optional, up to 9)
+### Regenerate
 
-Use the existing evidence images as a truthful sequence:
+The generator is `scripts/publish.html`; the dev server exposes it at `/publish`:
 
-1. `screenshots/fonts-light.jpg` — Map fonts
-2. `screenshots/review-light.jpg` — Review changes
-3. `screenshots/fonts-dark.jpg` — dark theme
-4. `screenshots/styles-light.jpg` — text-style updates
-5. `screenshots/report-light.jpg` — audit report
-6. `screenshots/fixture-360-long-names.jpg` — 360 px layout
+```bash
+pnpm build
+pnpm dev:ui
+# open http://127.0.0.1:5175/publish?shot=cover
+```
 
-Do not include mockups of features that are not in the build. The design frames used for
-the implementation are in [`design/`](design/), and [`DESIGN-HANDOFF.md`](DESIGN-HANDOFF.md)
-explains how to connect Figma for exact exports.
+`shot` is one of `cover`, `map`, `review`, `variables`, `styles`, `report`, `settings`,
+`dark`. The page waits for the live UI and sets `data-ready`; capture at 1920 × 1080. The
+design frames used for the implementation are in [`design/`](design/), and
+[`DESIGN-HANDOFF.md`](DESIGN-HANDOFF.md) explains how to connect Figma for exact exports.
 
 ---
 

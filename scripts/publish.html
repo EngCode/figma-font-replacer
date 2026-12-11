@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Font Swap — publishing assets</title>
+    <style>
+      :root {
+        --ink: #172a38;
+        --ink-2: #17242d;
+        --accent: #8cd0ff;
+        --link: #2f80ed;
+        --muted: #e9f0f5;
+        --line: #e3e9ee;
+        --card: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        margin: 0;
+        overflow: hidden;
+        font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+
+      body {
+        background: #f4f8fb;
+        color: var(--ink-2);
+      }
+
+      body.dark {
+        background: #0b1219;
+        color: #f2f7fb;
+      }
+
+      .stage {
+        position: relative;
+        display: grid;
+        grid-template-columns: 520px 1fr;
+        gap: 64px;
+        align-items: center;
+        width: 1920px;
+        height: 1080px;
+        padding: 96px;
+        overflow: hidden;
+      }
+
+      .stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(900px 600px at 86% 8%, rgba(140, 208, 255, 0.24), transparent 65%),
+          radial-gradient(700px 520px at 8% 100%, rgba(47, 128, 237, 0.1), transparent 70%);
+        pointer-events: none;
+      }
+
+      body.dark .stage::before {
+        background:
+          radial-gradient(900px 600px at 86% 8%, rgba(140, 208, 255, 0.18), transparent 65%),
+          radial-gradient(700px 520px at 8% 100%, rgba(47, 128, 237, 0.16), transparent 70%);
+      }
+
+      .copy {
+        position: relative;
+        z-index: 2;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 44px;
+      }
+
+      .brand img {
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+        box-shadow: 0 12px 32px rgba(16, 32, 45, 0.22);
+      }
+
+      .brandName {
+        font-size: 25px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      body.dark .brandName {
+        color: #ffffff;
+      }
+
+      .brandSub {
+        margin-top: 2px;
+        font-size: 15px;
+        color: #5a6b78;
+      }
+
+      body.dark .brandSub {
+        color: #a9b6c1;
+      }
+
+      .eyebrow {
+        margin: 0 0 18px;
+        color: var(--link);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      body.dark .eyebrow {
+        color: var(--accent);
+      }
+
+      h1 {
+        margin: 0 0 22px;
+        color: var(--ink);
+        font-size: 64px;
+        font-weight: 750;
+        letter-spacing: -0.045em;
+        line-height: 1.03;
+      }
+
+      body.dark h1 {
+        color: #ffffff;
+      }
+
+      .lede {
+        max-width: 470px;
+        margin: 0 0 30px;
+        color: #43525e;
+        font-size: 20px;
+        line-height: 1.5;
+      }
+
+      body.dark .lede {
+        color: #a9b6c1;
+      }
+
+      ul {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin: 0 0 38px;
+        padding: 0;
+        list-style: none;
+      }
+
+      li {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        color: #33414d;
+        font-size: 16px;
+        line-height: 1.35;
+      }
+
+      body.dark li {
+        color: #c4d0da;
+      }
+
+      li::before {
+        content: '';
+        flex: 0 0 auto;
+        width: 19px;
+        height: 19px;
+        margin-top: 1px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: inset 0 0 0 1px rgba(16, 32, 45, 0.08);
+      }
+
+      .note {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #ffffff;
+        color: #5a6b78;
+        font-size: 14px;
+      }
+
+      .note b {
+        color: var(--ink);
+      }
+
+      body.dark .note {
+        border-color: #263440;
+        background: rgba(255, 255, 255, 0.06);
+        color: #a9b6c1;
+      }
+
+      body.dark .note b {
+        color: #ffffff;
+      }
+
+      .device {
+        position: relative;
+        z-index: 2;
+        justify-self: end;
+        width: 1040px;
+      }
+
+      .card {
+        width: 1040px;
+        height: 854px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--card);
+        box-shadow:
+          0 44px 110px rgba(16, 32, 45, 0.22),
+          0 1px 0 rgba(255, 255, 255, 0.7) inset;
+      }
+
+      body.dark .card {
+        border-color: #263440;
+        background: #0f1720;
+        box-shadow: 0 44px 110px rgba(0, 0, 0, 0.5);
+      }
+
+      iframe {
+        display: block;
+        width: 1040px;
+        height: 854px;
+        border: 0;
+        background: #ffffff;
+      }
+
+      body.dark iframe {
+        background: #0f1720;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="copy">
+        <div class="brand">
+          <img src="/icon.png" alt="" />
+          <div>
+            <div class="brandName">Font Swap</div>
+            <div class="brandSub">Replace fonts across your design</div>
+          </div>
+        </div>
+        <p class="eyebrow" id="eyebrow">Figma plugin</p>
+        <h1 id="title"></h1>
+        <p class="lede" id="lede"></p>
+        <ul id="points"></ul>
+        <div class="note"><b>No network access</b> · Local scan · One undo step</div>
+      </section>
+      <section class="device">
+        <div class="card">
+          <iframe id="ui" title="Font Swap UI"></iframe>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const params = new URLSearchParams(location.search);
+      const shot = params.get('shot') || 'cover';
+
+      const configs = {
+        cover: {
+          darkStage: true,
+          uiTheme: 'light',
+          eyebrow: 'Figma plugin',
+          title: 'Swap fonts by family.<br />Keep every weight.',
+          lede: 'Audit every font in your file, pick a target family, and apply in one undoable step.',
+          points: [
+            'One row per family, not one per style',
+            'Weights and italics matched automatically',
+            'Font families or family/style/weight variables',
+            'One undoable step — no network access',
+          ],
+          setup: 'map',
+        },
+        map: {
+          darkStage: false,
+          uiTheme: 'light',
+          eyebrow: 'Map fonts',
+          title: 'One row per family.',
+          lede: 'Pick a target family and Font Swap matches each weight and italic to the closest style it offers.',
+          points: [
+            'Family-level targets with usage counts',
+            'Family, style and weight variable targets',
+            'Inline substitute suggestions for missing fonts',
+            'Review only when you want to',
+          ],
+          setup: 'map',
+        },
+        review: {
+          darkStage: false,
+          uiTheme: 'light',
+          eyebrow: 'Review changes',
+          title: 'Know before you apply.',
+          lede: 'A clear plan: text layers, families, instance layers and the exact mapping from source to target.',
+          points: [
+            'Current font → target family or variable',
+            '“Resolves to …” for variable targets',
+            'Automatic weight-matching callout',
+            'Back to fonts or apply in place',
+          ],
+          setup: 'review',
+        },
+        variables: {
+          darkStage: false,
+          uiTheme: 'light',
+          eyebrow: 'Variables',
+          title: 'Bind the design tokens.',
+          lede: 'Family, style and weight variables stay editable from the same screen, without leaving the flow.',
+          points: [
+            'STRING family/style and FLOAT weight',
+            'Per-mode values and an All modes switch',
+            'Workspace variables, bound or unbound',
+            'Values update independently from the font run',
+          ],
+          setup: 'variables',
+        },
+        styles: {
+          darkStage: false,
+          uiTheme: 'light',
+          eyebrow: 'Text styles',
+          title: 'Update styles safely.',
+          lede: 'Change local text-style definitions without breaking the textStyleId links on every node.',
+          points: [
+            'Local definitions only',
+            'Linked-node counts from the scan',
+            'Remote and library styles read-only',
+            'One undoable step',
+          ],
+          setup: 'styles',
+        },
+        report: {
+          darkStage: false,
+          uiTheme: 'light',
+          eyebrow: 'Audit',
+          title: 'Export every change.',
+          lede: 'Copy the audit or download a CSV with every planned and applied change.',
+          points: [
+            'Document, page and scope totals',
+            'Per-node replace and skip entries',
+            'RFC 4180 CSV export',
+            'No document writes',
+          ],
+          setup: 'report',
+        },
+        settings: {
+          darkStage: false,
+          uiTheme: 'light',
+          eyebrow: 'Settings',
+          title: 'Your defaults.',
+          lede: 'Scan scope, replacement policies and appearance — remembered per user.',
+          points: [
+            'Auto, Light or Dark appearance',
+            'Instance and style-linked policies',
+            'Missing-font ignore list',
+            'Resizable window with saved size',
+          ],
+          setup: 'settings',
+        },
+        dark: {
+          darkStage: true,
+          uiTheme: 'dark',
+          eyebrow: 'Dark mode',
+          title: 'Made for every theme.',
+          lede: 'Follow Figma automatically or lock Font Swap to light or dark from Settings.',
+          points: [
+            'Auto follows Figma or the OS',
+            'Light and dark tokens',
+            'Clear switches, chips and focus rings',
+            'Same one-screen flow',
+          ],
+          setup: 'map',
+        },
+      };
+
+      const config = configs[shot] || configs.cover;
+      document.body.classList.toggle('dark', Boolean(config.darkStage));
+      document.getElementById('eyebrow').textContent = config.eyebrow;
+      document.getElementById('title').innerHTML = config.title;
+      document.getElementById('lede').textContent = config.lede;
+      document.getElementById('points').innerHTML = config.points
+        .map((point) => `<li>${point}</li>`)
+        .join('');
+
+      const frame = document.getElementById('ui');
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      async function waitFor(check, timeout = 20000) {
+        const start = performance.now();
+        while (performance.now() - start < timeout) {
+          try {
+            const value = check();
+            if (value) return value;
+          } catch {
+            // The iframe document is not ready yet.
+          }
+          await sleep(60);
+        }
+        throw new Error('Timed out waiting for the UI');
+      }
+
+      function fire(element, type) {
+        element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+      }
+
+      function doc() {
+        return frame.contentDocument;
+      }
+
+      async function chooseFamily(optionName) {
+        const input = await waitFor(() => doc().querySelector('input[aria-label="Replace Inter with"]'));
+        input.focus();
+        input.click();
+        const option = await waitFor(() =>
+          doc().querySelector(`li[role="option"][aria-label="${optionName}"]`),
+        );
+        fire(option, 'mousedown');
+        await sleep(200);
+      }
+
+      async function useVariableTarget() {
+        await chooseFamily('Use variables');
+        const select = await waitFor(() =>
+          doc().querySelector('select[aria-label="Family variable for Replacement for Inter"]'),
+        );
+        select.value = 'V:family';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        await sleep(250);
+        const done = [...doc().querySelectorAll('button')].find(
+          (button) => button.textContent.trim() === 'Done',
+        );
+        if (done) fire(done, 'click');
+        await sleep(250);
+      }
+
+      async function openReview() {
+        const button = await waitFor(() =>
+          [...doc().querySelectorAll('button')].find((candidate) =>
+            candidate.textContent.includes('Review plan'),
+          ),
+        );
+        fire(button, 'click');
+        await waitFor(() =>
+          [...doc().querySelectorAll('h2')].some((heading) =>
+            heading.textContent.includes('Review changes'),
+          ),
+        );
+        await sleep(400);
+      }
+
+      async function openTab(name) {
+        const tab = await waitFor(() =>
+          [...doc().querySelectorAll('[role="tab"]')].find((candidate) =>
+            candidate.textContent.trim().startsWith(name),
+          ),
+        );
+        fire(tab, 'click');
+        await sleep(350);
+      }
+
+      async function setupMap() {
+        await useVariableTarget();
+      }
+
+      async function setupReview() {
+        await useVariableTarget();
+        await openReview();
+      }
+
+      async function setupVariables() {
+        await waitFor(() => doc().querySelector('details.fonts__advanced'));
+        const advanced = doc().querySelector('details.fonts__advanced');
+        advanced.open = true;
+        const variables = doc().querySelector('details.replaceVariables');
+        variables.open = true;
+        await waitFor(() => doc().querySelector('.variables__table'));
+        const firstSwitch = doc().querySelector('.switch__input');
+        if (firstSwitch) firstSwitch.click();
+        const section = doc().querySelector('.replaceVariables');
+        section.scrollIntoView({ block: 'start' });
+        await sleep(400);
+      }
+
+      async function setupReport() {
+        await useVariableTarget();
+        await openReview();
+        await openTab('Report');
+        await waitFor(() => doc().querySelector('[aria-label="Report preview"]'));
+        await sleep(300);
+      }
+
+      async function run() {
+        frame.src = `/?fixture=default&theme=${config.uiTheme}&mock=1`;
+        await waitFor(() => doc()?.querySelector('#root'));
+        if (config.setup === 'map') await setupMap();
+        else if (config.setup === 'review') await setupReview();
+        else if (config.setup === 'variables') await setupVariables();
+        else if (config.setup === 'styles') await openTab('Styles');
+        else if (config.setup === 'report') await setupReport();
+        else if (config.setup === 'settings') await openTab('Settings');
+        frame.contentWindow.focus();
+        await sleep(500);
+        document.documentElement.dataset.ready = 'true';
+      }
+
+      run().catch((error) => {
+        document.documentElement.dataset.ready = 'error';
+        document.documentElement.dataset.error = String(error?.message ?? error);
+      });
+    </script>
+  </body>
+</html>
