@@ -7,6 +7,8 @@ A Figma plugin to **audit and replace fonts** across text nodes — safely, with
 dry-run preview, a per-node plan, and one native undo step. No network access, no
 font downloads, no telemetry.
 
+<img src="docs/publish/thumbnail-1920x1080.png" alt="Font Swap — swap fonts by family, keep every weight" width="100%">
+
 - **One screen**: the Fonts tab scans the current scope automatically and lists every
   font family with its styles, usage counts and risk signals (missing, mixed,
   style-linked, inside instances).
@@ -25,6 +27,7 @@ font downloads, no telemetry.
 ## Table of contents
 
 - [Status](#status)
+- [Screenshots](#screenshots)
 - [Requirements](#requirements)
 - [Setup](#setup)
 - [Scripts](#scripts)
@@ -71,10 +74,45 @@ continues through `v1.9.15` before any `2.0.0` decision.
 | P12   | UI improvements                                                      | ✅ searchable font select `1.0.12`        |
 | P13   | Unified Replace flow: one-click apply, variable targets, no tab      | ✅ shipped — `1.0.13`                     |
 | P14   | One-screen Fonts flow: family targets with weight matching          | ✅ released — `1.0.14`                     |
-| P15   | Supplied Map/Review design refresh and Appearance theme switch      | ✅ released — `1.0.14`                     |
+| P15   | Supplied Map/Review design refresh and Appearance theme switch      | ✅ released — `1.0.15`                     |
 
 `docs/PLAN.md` is the canonical phased plan with contracts, deliverables and
 acceptance checklists.
+
+---
+
+## Screenshots
+
+Captured from the `1.0.15` build; every image is a 1920×1080 PNG. The full listing set
+(icon, cover and seven carousel screens) is in [`docs/publish/`](docs/publish/).
+
+<img src="docs/publish/01-map-fonts-1920x1080.png" alt="Map fonts — one row per family" width="100%">
+
+**Map fonts.** One row per family with its styles and instance count. Pick a target
+family, or bind family/style/weight variables. Weights and italics match automatically.
+
+| Review changes | Variables |
+| -------------- | --------- |
+| <img src="docs/publish/02-review-changes-1920x1080.png" alt="Review changes screen" width="100%"> | <img src="docs/publish/03-variables-1920x1080.png" alt="Variables and the All modes switch" width="100%"> |
+
+**Review changes** shows the exact source → target mapping before applying.
+**Variables** keeps family, style and weight values editable, with a labelled
+**All modes** switch.
+
+<img src="docs/publish/07-dark-1920x1080.png" alt="Font Swap in dark mode" width="100%">
+
+**Dark mode** is a first-class theme. Auto follows Figma or the OS, and Settings can lock
+Light/Dark. The plugin window is resizable from the bottom-right grip.
+
+More screens:
+[text styles](docs/publish/04-text-styles-1920x1080.png) ·
+[report](docs/publish/05-report-1920x1080.png) ·
+[settings](docs/publish/06-settings-1920x1080.png) ·
+[cover](docs/publish/thumbnail-1920x1080.png).
+
+The supplied design frames are in [`docs/design/`](docs/design/);
+[`docs/DESIGN-HANDOFF.md`](docs/DESIGN-HANDOFF.md) explains how to connect Figma for
+exact design context and asset export.
 
 ---
 
@@ -573,5 +611,6 @@ These are intentional, not bugs:
 - [`docs/UI-QA.md`](docs/UI-QA.md) — visual harness fixtures, screenshots and checklist.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release gates, checklist and rollback.
 - [`docs/PUBLISH.md`](docs/PUBLISH.md) — Community listing copy, icon/thumbnail brief and submission checklist.
+- [`docs/publish/`](docs/publish/) — ready-to-upload 1920×1080 cover/carousel images, the 128×128 icon and the upload order.
 - [`docs/DESIGN-HANDOFF.md`](docs/DESIGN-HANDOFF.md) — connect Figma to the project for design context and asset export.
 - [`docs/PERF.md`](docs/PERF.md) — 1k/5k benchmarks and budgets.
